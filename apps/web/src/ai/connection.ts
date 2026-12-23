@@ -1,4 +1,4 @@
-import { AiError } from "@betterbeaver/engine";
+import { AiError, mayUseSource } from "@betterbeaver/engine";
 import {
   SECRETS_STORE,
   openContentDb,
@@ -8,6 +8,7 @@ import {
 import { isPrivateBookId } from "../content/private-store";
 import { isOffline } from "../offline";
 import { t } from "../i18n";
+import { readSourceFile } from "../content/source-files";
 import { audience, mayUse } from "./audience";
 import type { ServiceId } from "./services";
 import {
@@ -32,7 +33,7 @@ const BOOKS_KEY = `${ONLINE_KEYS}books`;
 
 /** Raise it whenever the lists on the consent screen change: everybody is
  * asked again. */
-const CONSENT_VERSION = "1";
+const CONSENT_VERSION = "2";
 
 export interface Connection {
   service: ServiceId;
@@ -153,6 +154,8 @@ export async function authorise(
   bookId: string | null,
   /** A key the user is just trying out. */
   typedKey?: string,
+  /** The user's own files that some of the text comes from. */
+  files: readonly string[] = [],
 ): Promise<string | undefined> {
   const { service, base, model } = target;
   const to = recipient(service, base);
@@ -202,6 +205,16 @@ export async function authorise(
     (await isPrivateBookId(bookId))
   ) {
     throw blocked(t("Online AI isn’t allowed for this private Book."));
+  }
+  // Read again here, whatever the screen that asks believed. A program on this
+  // device counts as online as well: the app can't see where it sends things.
+  for (const id of files) {
+    const file = await readSourceFile(id);
+    if (file === undefined || !mayUseSource(file, "online")) {
+      throw blocked(
+        t("This would send text from a source file that has to stay here."),
+      );
+    }
   }
   const key = typedKey ?? (await readKey(base))?.key;
   if (key === undefined && service !== "custom") {

@@ -12,6 +12,7 @@ import type {
   AiRequest,
   DomainContent,
   ModelStatus,
+  SourceFile,
 } from "@betterbeaver/engine";
 import { AiError } from "@betterbeaver/engine";
 import type { ChatMessage } from "../ai/chat-store";
@@ -26,9 +27,10 @@ import { ChatScreen } from "./ChatScreen";
  * most of this file is run through.
  */
 
-const { models, saved } = vi.hoisted(() => ({
+const { models, saved, sources } = vi.hoisted(() => ({
   models: [] as AiModel[],
   saved: new Map<string, ChatMessage[]>(),
+  sources: { files: [] as SourceFile[], unreadable: false },
 }));
 vi.mock("../ai/models", () => ({ MODELS: models }));
 // jsdom has no IndexedDB; `ChatScreen.e2e.test.ts` covers the real store.
@@ -40,6 +42,28 @@ vi.mock("../ai/chat-store", async (original) => ({
   deleteChat: (id: string) => Promise.resolve(void saved.delete(id)),
   clearChats: () => Promise.resolve(saved.clear()),
 }));
+
+vi.mock("../content/source-files", async (original) => ({
+  ...(await original<typeof import("../content/source-files")>()),
+  readSourceFiles: () =>
+    sources.unreadable
+      ? Promise.reject(new Error("no database here"))
+      : Promise.resolve(sources.files),
+}));
+
+const NOTES =
+  "# Air\n\nThe family sleeps on a dry platform above the waterline.";
+const sourceFile = (more: Partial<SourceFile> = {}): SourceFile => ({
+  id: "b/notes",
+  bookId: "b",
+  title: "Field notes",
+  licence: "protected",
+  allows: [],
+  credit: "",
+  text: NOTES,
+  addedAt: 0,
+  ...more,
+});
 
 function fakeModel(
   id: string,
@@ -152,6 +176,7 @@ const noNotes = () => undefined;
 function open(domain = general, isPrivate = false) {
   const onOpen = vi.fn();
   const onOnlineAi = vi.fn();
+  const onSources = vi.fn();
   render(
     <ChatScreen
       content={content}
@@ -161,13 +186,14 @@ function open(domain = general, isPrivate = false) {
       isPrivate={isPrivate}
       editing={undefined}
       onOpen={onOpen}
+      onSources={onSources}
       onSettings={() => {}}
       onOnlineAi={onOnlineAi}
       onPrivacy={() => {}}
       onBack={() => {}}
     />,
   );
-  return { onOpen, onOnlineAi };
+  return { onOpen, onOnlineAi, onSources };
 }
 
 async function ask(text: string) {
@@ -187,6 +213,8 @@ beforeEach(() => {
   localStorage.clear();
   models.length = 0;
   saved.clear();
+  sources.files = [];
+  sources.unreadable = false;
 });
 afterEach(cleanup);
 
@@ -549,5 +577,111 @@ describe("without a model", () => {
       /A wall of logs\.[^]*Question: What is a dam\?$/,
     );
     vi.unstubAllGlobals();
+  });
+});
+
+describe("the user's own files", () => {
+  const question = "Where do they sleep?";
+  // [1] is the unit, [2] and [3] the cards, [4] the file.
+  const FROM_FILE = "On a dry platform [4].";
+
+  it("are read by a model on this device, and shown where it cites one", async () => {
+    sources.files = [sourceFile()];
+    const model = fakeModel("a", says(FROM_FILE));
+    const { onSources } = open();
+    await ask(question);
+    fireEvent.click(
+      await screen.findByRole("button", { name: "1 Field notes: Air" }),
+    );
+    const sheet = screen.getByRole("dialog");
+    expect(sheet.querySelector("mark")?.textContent).toBe(
+      "The family sleeps on a dry platform above the waterline.",
+    );
+    expect(sheet.textContent).toContain("Section “Air” · Protected");
+    expect(sheet.textContent).toContain("This Book is public");
+    expect(screen.queryByText("Open in the unit")).toBeNull();
+    screen.getByText(/knows 2 cards, 1 source file/);
+    const request = model.answer.mock.calls[0]?.[0] as AiRequest;
+    expect(request.files).toEqual(["b/notes"]);
+    expect(saved.get("b/l/u")?.[1]?.files).toEqual(["b/notes"]);
+    fireEvent.click(screen.getByRole("button", { name: "Source files" }));
+    expect(onSources).toHaveBeenCalled();
+  });
+
+  it("don't reach an online model unless the licence allows it", async () => {
+    sources.files = [
+      sourceFile(),
+      sourceFile({
+        id: "b/free",
+        title: "Free notes",
+        licence: "free",
+        credit: "A. Author, CC BY 4.0",
+        text: "Beavers rest in their lodge by day.",
+      }),
+    ];
+    // An answer from the time before the model was changed.
+    saved.set("b/l/u", [
+      { role: "user", text: "Is it dry there?" },
+      {
+        role: "assistant",
+        text: "The platform is dry.",
+        files: ["b/notes"],
+        sourceIds: [],
+      },
+    ]);
+    const model = fakeModel(
+      "a",
+      says("In their lodge [4]."),
+      { state: "ready" },
+      "Some service",
+    );
+    open();
+    await ask(question);
+    await screen.findByRole("button", { name: "1 Free notes" });
+    const request = model.answer.mock.calls[0]?.[0] as AiRequest;
+    expect(JSON.stringify(request)).not.toMatch(
+      /platform|Field notes|b\/notes/,
+    );
+    expect(request.files).toEqual(["b/free"]);
+    screen.getByText(
+      "Not sent to Some service, because of the licence: Field notes",
+    );
+    // The licence asks for it, so it stands there without a tap.
+    expect(log()).toContain("Source: A. Author, CC BY 4.0");
+  });
+
+  it("stay out of what is copied for another app", async () => {
+    sources.files = [
+      sourceFile(),
+      sourceFile({
+        id: "b/own",
+        title: "Mine",
+        licence: "own",
+        text: "I saw.",
+      }),
+    ];
+    const writeText = vi.fn<(text: string) => Promise<void>>(() =>
+      Promise.resolve(),
+    );
+    vi.stubGlobal("navigator", { ...navigator, clipboard: { writeText } });
+    open();
+    fireEvent.change(await screen.findByLabelText("Your question"), {
+      target: { value: question },
+    });
+    fireEvent.click(screen.getByText("Copy question and material"));
+    vi.unstubAllGlobals();
+    const [copied] = writeText.mock.calls[0]!;
+    expect(copied).toContain("I saw.");
+    expect(copied).not.toMatch(/platform|Field notes/);
+    screen.getByText("Not copied, because of the licence: Field notes");
+  });
+
+  it("don't stop the chat when they can't be read", async () => {
+    sources.unreadable = true;
+    fakeModel("a", says("A wall of logs [2]."));
+    open();
+    await ask("What is a dam?");
+    await screen.findByRole("button", { name: "1 Dam" });
+    screen.getByText(/source files couldn’t be read/);
   });
 });

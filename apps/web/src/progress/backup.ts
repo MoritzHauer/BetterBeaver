@@ -21,6 +21,7 @@ import {
   readPrivateBookFile,
 } from "../content/private-transfer";
 import { clearCachedDocuments } from "../content/cache";
+import { addSourceFiles, clearSources } from "../content/source-files";
 import { clearChats } from "../ai/chat-store";
 import { ONLINE_KEYS, turnOff } from "../ai/connection";
 
@@ -102,6 +103,8 @@ export async function importBackup(file: File): Promise<number> {
         domain: parsed.domain,
         assets: parsed.assets,
       });
+      // The user's own backup, so their files keep what was said about them.
+      await addSourceFiles(parsed.sources);
     } else {
       skipped += 1;
     }
@@ -112,7 +115,7 @@ export async function importBackup(file: File): Promise<number> {
 /**
  * The nuclear "Erase all my data" action (Settings › Danger): drops every
  * `bb.*` key (progress, settings, author drafts), the content cache, the AI
- * chats, and the private-Book store (plan 0017 §6) — this is the one sweep
+ * chats, the user's source files, and the private-Book store (plan 0017 §6) — this is the one sweep
  * allowed to take private Books with it, since it's already the explicit "erase everything"
  * action behind its own confirm, and it's the one thing here that can't be
  * re-downloaded afterwards. The caller must confirm and nudge an export
@@ -127,5 +130,6 @@ export async function eraseAllData(): Promise<void> {
   await clearCachedDocuments();
   await clearPrivateBooks();
   await clearChats();
+  await clearSources();
   await turnOff();
 }

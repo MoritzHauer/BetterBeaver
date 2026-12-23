@@ -17,6 +17,7 @@ const CASES: [string, View][] = [
   ["/books", started({ screen: "books" })],
   ["/books/demo", started({ screen: "book", bookId: "demo" })],
   ["/books/demo/ask", started({ screen: "chat", bookId: "demo" })],
+  ["/books/demo/sources", started({ screen: "sources", bookId: "demo" })],
   [
     "/books/demo/lessons/l1/ask",
     started({ screen: "chat", bookId: "demo", lessonId: "l1" }),

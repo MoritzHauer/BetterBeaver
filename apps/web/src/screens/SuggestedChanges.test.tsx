@@ -9,7 +9,7 @@ import {
   within,
 } from "@testing-library/react";
 import type { BookDocument, DomainDocument } from "@betterbeaver/schema";
-import type { AiModel, Change } from "@betterbeaver/engine";
+import type { AiModel, Change, SourceFile } from "@betterbeaver/engine";
 import {
   AiError,
   applyChanges,
@@ -28,9 +28,10 @@ import type { EditSessionValue } from "./edit/EditSessionContext";
  * taking back in the whole app is `SuggestedChanges.e2e.test.ts`'.
  */
 
-const { models, saved } = vi.hoisted(() => ({
+const { models, saved, sources } = vi.hoisted(() => ({
   models: [] as AiModel[],
   saved: new Map<string, ChatMessage[]>(),
+  sources: { files: [] as SourceFile[], unreadable: false },
 }));
 vi.mock("../ai/models", () => ({ MODELS: models }));
 vi.mock("../ai/chat-store", async (original) => ({
@@ -39,6 +40,28 @@ vi.mock("../ai/chat-store", async (original) => ({
   saveChat: (id: string, messages: ChatMessage[]) =>
     Promise.resolve(void saved.set(id, messages)),
 }));
+
+vi.mock("../content/source-files", async (original) => ({
+  ...(await original<typeof import("../content/source-files")>()),
+  readSourceFiles: () =>
+    sources.unreadable
+      ? Promise.reject(new Error("no database here"))
+      : Promise.resolve(sources.files),
+}));
+
+const NOTES =
+  "# Air\n\nThe family sleeps on a dry platform above the waterline.";
+const sourceFile = (more: Partial<SourceFile> = {}): SourceFile => ({
+  id: "b/notes",
+  bookId: "b",
+  title: "Field notes",
+  licence: "protected",
+  allows: [],
+  credit: "",
+  text: NOTES,
+  addedAt: 0,
+  ...more,
+});
 
 const book: BookDocument = {
   topic: {
@@ -123,7 +146,7 @@ function Harness({
 }: {
   mode: EditSessionValue["mode"];
   problem: string | null;
-  onAdd: (kept: Change[], restoreChat: () => void) => void;
+  onAdd: (kept: Change[], credits: string[], restoreChat: () => void) => void;
 }) {
   const [on, setOn] = useState(false);
   const [review, setReview] = useState<number | undefined>();
@@ -143,13 +166,14 @@ function Harness({
         onEdit: () => {},
         review,
         onReview: setReview,
-        onAdd: (kept, restoreChat) => {
-          onAdd(kept, restoreChat);
-          setDraft(draftOf(applyChanges(draft, kept), mode));
+        onAdd: (kept, credits, restoreChat) => {
+          onAdd(kept, credits, restoreChat);
+          setDraft(draftOf(applyChanges(draft, kept, credits), mode));
           setReview(undefined);
         },
       }}
       onOpen={() => {}}
+      onSources={() => {}}
       onSettings={() => {}}
       onOnlineAi={() => {}}
       onPrivacy={() => {}}
@@ -203,7 +227,10 @@ async function open({
     answer,
     fillForm,
   });
-  const onAdd = vi.fn<(kept: Change[], restoreChat: () => void) => void>();
+  const onAdd =
+    vi.fn<
+      (kept: Change[], credits: string[], restoreChat: () => void) => void
+    >();
   render(<Harness mode={mode} problem={problem} onAdd={onAdd} />);
   fireEvent.click(await screen.findByRole("button", { name: "Change" }));
   return { answer, fillForm, onAdd };
@@ -227,6 +254,8 @@ beforeEach(() => {
   localStorage.clear();
   models.length = 0;
   saved.clear();
+  sources.files = [];
+  sources.unreadable = false;
 });
 afterEach(cleanup);
 
@@ -351,7 +380,7 @@ describe("reviewing", () => {
     fireEvent.click(suggestion("Dam").getByRole("button", { name: "Keep" }));
     fireEvent.click(button("Add 1 change to the draft"));
     expect(saved.get("b/b-l/b-u")?.at(-1)?.added).toBe(1);
-    onAdd.mock.calls[0]?.[1]();
+    onAdd.mock.calls[0]?.[2]();
     expect(saved.get("b/b-l/b-u")?.at(-1)?.added).toBeUndefined();
   });
 
@@ -373,5 +402,92 @@ describe("reviewing", () => {
     fireEvent.click(button("Back"));
     await screen.findByRole("heading", { name: "2 suggested changes" });
     expect(onAdd).not.toHaveBeenCalled();
+  });
+});
+
+describe("suggesting from the author's own files", () => {
+  const copy = {
+    ...shorter,
+    text: "Here the family sleeps on a dry platform above the waterline.",
+  };
+  const toReview = async () =>
+    fireEvent.click(
+      await screen.findByRole("button", { name: /^Review change/ }),
+    );
+
+  it.each([
+    ["public", "maintain", false],
+    ["private", "private", true],
+  ] as const)(
+    "keeps a protected one out of a %s Book, or lets it in",
+    async (_name, mode, goes) => {
+      sources.files = [sourceFile()];
+      const { fillForm } = await open({ mode });
+      await wish();
+      await screen.findByRole("heading", { name: "2 suggested changes" });
+      const sent = fillForm.mock.calls[0]?.[0];
+      expect(sent?.system.includes("dry platform")).toBe(goes);
+      expect(sent?.files).toEqual(goes ? ["b/notes"] : []);
+      expect(screen.queryByText(/^Not used for changes/) === null).toBe(goes);
+    },
+  );
+
+  it("won't let a copied sentence in, only another try", async () => {
+    // The model never got the file: it can know the same text by itself.
+    sources.files = [sourceFile()];
+    const { fillForm, onAdd } = await open({ reply: replies(copy, question) });
+    await wish();
+    await toReview();
+    const dam = within(screen.getByRole("region", { name: "Dam" }));
+    dam.getByText(
+      "10 words in a row match “Field notes”: “the family sleeps on a dry platform above the waterline”",
+    );
+    expect(dam.queryByRole("button", { name: "Keep" })).toBeNull();
+
+    // What was decided before is still there after the detour.
+    fireEvent.click(button("Keep"));
+    fillForm.mockResolvedValue(replies(shorter));
+    fireEvent.click(dam.getByRole("button", { name: "Reword" }));
+    await screen.findByRole("heading", { name: "1 suggested change" });
+    const [again] = fillForm.mock.calls[1]!;
+    expect(again.messages.at(-1)?.text).toMatch(/“Dam” again, in new words/);
+    fireEvent.click(button("Review changes"));
+    fireEvent.click(button("Add 1 change to the draft"));
+    expect(onAdd.mock.calls[0]?.[0].map(({ type }) => type)).toEqual([
+      "addQuestion",
+    ]);
+  });
+
+  it("credits a CC BY text once, unless the author says no", async () => {
+    sources.files = [sourceFile({ licence: "free", credit: "A, CC BY 4.0" })];
+    const { onAdd } = await open();
+    const line = "Source, reworded: A, CC BY 4.0";
+    await wish();
+    await toReview();
+    const credit = () =>
+      within(screen.getByRole("region", { name: "Name the source" }));
+    credit().getByText(line);
+    fireEvent.click(
+      within(screen.getByRole("region", { name: "Dam" })).getByText("Keep"),
+    );
+    fireEvent.click(credit().getByRole("button", { name: "Skip" }));
+    fireEvent.click(credit().getByRole("button", { name: "Keep" }));
+    fireEvent.click(button("Add 1 change to the draft"));
+    expect(onAdd.mock.calls[0]?.[1]).toEqual([line]);
+
+    // It stands in the description now.
+    await wish("Add a question");
+    await toReview();
+    expect(screen.queryByText(line)).toBeNull();
+  });
+
+  it("doesn't suggest anything it can't compare", async () => {
+    sources.unreadable = true;
+    await open();
+    await screen.findByText(/source files couldn’t be read/);
+    fireEvent.change(screen.getByLabelText("Describe a change to this unit"), {
+      target: { value: "Shorten it" },
+    });
+    expect(send().disabled).toBe(true);
   });
 });

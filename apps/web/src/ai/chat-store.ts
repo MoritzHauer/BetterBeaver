@@ -1,6 +1,7 @@
 import type { Change, ChatScope, DropReason } from "@betterbeaver/engine";
 import {
   CHATS_STORE,
+  keysOfBook,
   openContentDb,
   requestToPromise,
   writeStore,
@@ -17,6 +18,9 @@ export interface ChatMessage {
   text: string;
   /** Ids of the passages the answer named. */
   sourceIds?: string[];
+  /** The user's own files that this answer may repeat something of: all that
+   * were in its request, cited or not. */
+  files?: string[];
   /** Words left out because the Book doesn't have them. */
   replaced?: number;
   /** The user stopped the answer. */
@@ -79,9 +83,7 @@ export function deleteChat(id: string): Promise<void> {
 
 /** Every chat about one Book, for when the Book itself is deleted. */
 export function deleteBookChats(bookId: string): Promise<void> {
-  // "/" ends the Book's id in the key, and "0" is the next character.
-  const all = IDBKeyRange.bound(`${bookId}/`, `${bookId}0`, false, true);
-  return write((store) => store.delete(all));
+  return write((store) => store.delete(keysOfBook(bookId)));
 }
 
 export function clearChats(): Promise<void> {

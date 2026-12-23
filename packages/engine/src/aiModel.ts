@@ -18,6 +18,9 @@ export interface AiRequest {
    * Never sent anywhere: whoever would pass the text on checks with it
    * whether this Book may leave the device. */
   bookId: string | null;
+  /** The user's own files that some of the text comes from. Not sent either:
+   * each has a licence that says whether it may leave the device. */
+  files: readonly string[];
 }
 
 /**

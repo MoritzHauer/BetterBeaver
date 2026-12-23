@@ -57,9 +57,10 @@ async function open(
   connection: Pick<Connection, "service" | "base"> & { model?: string },
   bookId: string | null,
   typedKey: string | undefined,
+  files: readonly string[] = [],
 ): Promise<{ target: Target; format: Format }> {
   const { service, base } = connection;
-  const key = await authorise(connection, bookId, typedKey);
+  const key = await authorise(connection, bookId, typedKey, files);
   return {
     target: {
       service,
@@ -83,7 +84,12 @@ export async function sendOnline(
   signal: AbortSignal,
   { typedKey, form }: { typedKey?: string | undefined; form?: object } = {},
 ): Promise<string> {
-  const { target, format } = await open(connection, request.bookId, typedKey);
+  const { target, format } = await open(
+    connection,
+    request.bookId,
+    typedKey,
+    request.files,
+  );
   return format.answer(
     target,
     connection,

@@ -15,6 +15,8 @@ import {
   type ContentSource,
   type ContentUpdate,
   type DocumentContentSource,
+  type SourceFile,
+  receivedSource,
 } from "@betterbeaver/engine";
 import {
   allAssetStems,
@@ -36,6 +38,7 @@ import {
   deletePrivateBook,
   type PrivateBookRecord,
 } from "./private-store";
+import { addSourceFiles, deleteBookSources } from "./source-files";
 import { newEntityId } from "./entity-ids";
 import { newPrivateId } from "./private-ids";
 import { registerPrivateAssets, privateAssetStems } from "./private-assets";
@@ -131,6 +134,7 @@ export interface ContentInit {
     book: BookDocument,
     domain: DomainDocument,
     assets: Record<string, Blob>,
+    sources: readonly SourceFile[],
   ): Promise<void>;
   /** Drops the Book from My Books (added or archived) and evicts its cache; reloads. Progress is untouched. */
   removeBook(bookId: string): Promise<void>;
@@ -1241,6 +1245,7 @@ export async function initContentSource(): Promise<ContentInit> {
       book: BookDocument,
       domain: DomainDocument,
       assets: Record<string, Blob>,
+      sources: readonly SourceFile[],
     ): Promise<void> {
       // Dry-run against the current added Books, the imported Book appended
       // last (mirrors addBook/createPrivateBook: earliest wins, so an
@@ -1280,6 +1285,10 @@ export async function initContentSource(): Promise<ContentInit> {
         throw new Error(t("can't import this book: {detail}", { detail }));
       }
 
+      // Before the Book, so that it isn't there without them if one doesn't
+      // fit. Whoever sent it said what may be done with these about
+      // themselves.
+      await addSourceFiles(sources.map(receivedSource));
       await putPrivateBook({ id: bookId, book, domain, assets });
       addToMyBooks(bookId);
       reloadAfterMembershipChange();
@@ -1306,6 +1315,9 @@ export async function initContentSource(): Promise<ContentInit> {
         });
 
       removeFromMembership(bookId);
+      // With the Book gone, nothing would show them or let anybody delete
+      // them. Failing here must not keep the Book.
+      await deleteBookSources(bookId).catch(() => {});
 
       if (privateById.has(bookId)) {
         // A private Book has no cached document — purgeUnmembered-style

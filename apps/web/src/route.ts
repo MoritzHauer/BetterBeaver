@@ -30,6 +30,7 @@
  *   #/books/demo/exams/dx-exam-mock       an exam  (?q=…, ?end=1)
  *   #/books/demo/ask                       the AI chat; also …/lessons/l1/ask
  *                                          and …/units/u1/ask
+ *   #/books/demo/sources                   the user's own files for a Book
  *   #/domains/demo/review
  *   #/library #/author #/settings #/stats #/about #/impressum #/privacy
  *   #/online-ai
@@ -148,6 +149,9 @@ export type Screen =
       /** Which message's suggested changes are being reviewed. */
       review?: number | undefined;
     }
+  // The texts a user keeps next to a Book (plan 0030 step 4), reached from
+  // the chat and from the Book settings; `back` is a hint like below.
+  | { screen: "sources"; bookId: string; back?: Screen }
   // Daily Review is domain-scoped (plan 0006): the
   // review queue, lists, and streak all key on the domain now, not the book.
   | { screen: "review"; domainId: string }
@@ -246,6 +250,8 @@ export function toPath(view: View): string {
         ...(screen.unitId === undefined ? [] : [`units/${screen.unitId}`]),
         `ask${flags({ edit: e(screen.editing), review: screen.review?.toString(), sheet })}`,
       ].join("/");
+    case "sources":
+      return `/books/${screen.bookId}/sources`;
     case "review":
       return `/domains/${screen.domainId}/review${flags({ sheet })}`;
     default:
@@ -312,6 +318,9 @@ export function fromPath(path: string): View | null {
     }
     if (rest[1] === "ask" && rest.length === 2) {
       return chat({ bookId });
+    }
+    if (rest[1] === "sources" && rest.length === 2) {
+      return view({ screen: "sources", bookId });
     }
     if (rest[1] === "exams" && rest[2] !== undefined && rest.length === 3) {
       const q = query.get("q");

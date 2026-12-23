@@ -11,6 +11,8 @@ import {
 import { diffContent } from "./diffContent.js";
 import { documentProblems } from "./documentProblems.js";
 import { draftContent } from "./draftContent.js";
+import { sourcePassages } from "./sourcePassages.js";
+import type { SourceFile, SourceLicence } from "./sourceRules.js";
 import { bookWords } from "./tutorContext.js";
 
 /** Suggested changes (spec 0030-3): what a model can and can't do to a draft. */
@@ -580,5 +582,96 @@ describe("a language Book", () => {
       null,
     );
     expect(usable[0]?.notes).toContainEqual({ kind: "unchecked-words" });
+  });
+});
+
+describe("the author's own files", () => {
+  const NOTES =
+    "The family sleeps on a dry platform above the waterline, and air gets in.";
+  const file = (licence: SourceLicence, text = NOTES): SourceFile => ({
+    id: "b/notes",
+    bookId: "b",
+    title: "Field notes",
+    licence,
+    allows: [],
+    credit: "",
+    text,
+    addedAt: 0,
+  });
+  const copy = {
+    ...shorten,
+    text: "A family sleeps on a dry platform above the waterline.",
+  };
+  const notesOn = (change: object, files: SourceFile[]) => {
+    const draft = draftOf();
+    const read = readChanges(
+      JSON.stringify(form(change)),
+      changeTargets(draft, {}),
+      draft,
+      (code) => `${code}-new`,
+    );
+    return checkChanges(draft, read?.changes ?? [], null, files)
+      .usable.flatMap(({ notes }) => notes)
+      .filter(({ kind }) => kind === "copied");
+  };
+
+  it("are material without a number, so nothing can be changed in them", () => {
+    const targets = changeTargets(draftOf(), {});
+    const input = {
+      bookId: "b",
+      title: "Beavers",
+      targets,
+      history: [],
+      wish: "Add a question about air",
+      domain: draftOf().domainContent,
+      contextTokens: 12_000,
+    };
+    const { request, targets: sent } = buildChangeRequest({
+      ...input,
+      sources: sourcePassages(file("own")),
+    });
+    expect(request.system).toContain(`Sources:\n- Field notes\n${NOTES}`);
+    expect(request.system).toContain("never their sentences");
+    expect(request.files).toEqual(["b/notes"]);
+    expect(sent).toHaveLength(targets.length);
+    expect(buildChangeRequest(input).request.system).not.toContain("Sources:");
+  });
+
+  it.each(["protected", "cc", "permission"] as const)(
+    "stop a suggestion that repeats one that is %s",
+    (licence) => {
+      expect(notesOn(copy, [file(licence)])).toEqual([
+        {
+          kind: "copied",
+          words: 9,
+          passage: "family sleeps on a dry platform above the waterline",
+          from: "Field notes",
+        },
+      ]);
+    },
+  );
+
+  it("may be repeated when they are free or the author's own", () => {
+    expect(notesOn(copy, [file("own"), file("free")])).toEqual([]);
+  });
+
+  it("are compared with every text of a new question", () => {
+    const why = "Because the family sleeps on a dry platform above the water.";
+    const change = {
+      ...ask,
+      options: [ask.options[0], { ...ask.options[1], why }],
+    };
+    expect(notesOn(change, [file("protected")])).toMatchObject([{ words: 9 }]);
+    expect(notesOn(ask, [file("protected")])).toEqual([]);
+  });
+
+  it("are credited in the Book's description, after what stands there", () => {
+    const draft = draftOf();
+    const { book: after } = applyChanges(draft, [], ["Source: A, CC BY"]);
+    expect(after.topic).toMatchObject({ description: "Source: A, CC BY" });
+    expect(
+      applyChanges({ book: after, domain }, [], ["Source: B"]).book.topic,
+    ).toMatchObject({ description: "Source: A, CC BY\nSource: B" });
+    expect(applyChanges(draft, []).book).toBe(book);
   });
 });

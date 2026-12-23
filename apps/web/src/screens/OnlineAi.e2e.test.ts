@@ -183,7 +183,7 @@ describe("online AI", () => {
   it("sends nothing about a private Book before that Book is allowed", async () => {
     // Connected as above, but for the key, which only the gate looks at.
     await page.evaluate(() => {
-      localStorage.setItem("bb.ai.online.consent", "1");
+      localStorage.setItem("bb.ai.online.consent", "2");
       localStorage.setItem("bb.ai.model", "online");
       localStorage.setItem(
         "bb.ai.online.connection",

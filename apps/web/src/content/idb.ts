@@ -1,9 +1,10 @@
 /**
- * Shared IndexedDB opener for the content database (plan 0017 §2). Four
+ * Shared IndexedDB opener for the content database (plan 0017 §2). Five
  * object stores live here: `documents` (backend + bundled content, evictable
  * and re-downloadable), `private` (user-authored Books that exist nowhere
- * else), `chats` (AI chats, plan 0030) and `secrets` (the user's key for an
- * AI service, here because the progress export copies all of localStorage).
+ * else), `chats` (AI chats, plan 0030), `secrets` (the user's key for an
+ * AI service, here because the progress export copies all of localStorage)
+ * and `sources` (texts the user added to a Book, which are never part of it).
  * They are deliberately separate stores rather than one store with a provenance flag, so that the cache sweeps — `clearCachedDocuments` behind
  * "erase all my data", and `purgeUnmembered` on Remove — cannot reach
  * private content by construction rather than by remembering a boolean.
@@ -16,12 +17,13 @@
 import { recordNav } from "../nav-diary";
 
 const DB_NAME = "bb-content";
-const DB_VERSION = 4;
+const DB_VERSION = 5;
 
 export const DOCUMENTS_STORE = "documents";
 export const PRIVATE_STORE = "private";
 export const CHATS_STORE = "chats";
 export const SECRETS_STORE = "secrets";
+export const SOURCES_STORE = "sources";
 
 /** How long an open may take before it is called a failure. Generous by an
  * order of magnitude — a real open is milliseconds, cold cache included —
@@ -78,6 +80,9 @@ export function openContentDb(): Promise<IDBDatabase> {
       if (!db.objectStoreNames.contains(SECRETS_STORE)) {
         db.createObjectStore(SECRETS_STORE, { keyPath: "id" });
       }
+      if (!db.objectStoreNames.contains(SOURCES_STORE)) {
+        db.createObjectStore(SOURCES_STORE, { keyPath: "id" });
+      }
     };
     request.onsuccess = () => finish(() => resolve(request.result));
     request.onerror = () =>
@@ -90,6 +95,11 @@ export function openContentDb(): Promise<IDBDatabase> {
     };
   });
 }
+
+/** Every key that starts with a Book's id and a slash. */
+export const keysOfBook = (bookId: string): IDBKeyRange =>
+  // "0" is the character after "/".
+  IDBKeyRange.bound(`${bookId}/`, `${bookId}0`, false, true);
 
 /** Runs one write and waits until it is really stored. */
 export async function writeStore(

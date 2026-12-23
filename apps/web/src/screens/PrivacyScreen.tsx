@@ -8,7 +8,8 @@ const MAIL = <a href="mailto:info@betterbeaver.de">info@betterbeaver.de</a>;
  * fetch on launch), `backend/storage.ts` (assets), `backend/feedback.ts` +
  * `identity.ts` (device id, display name), `backend/supabase.ts`
  * (magic-link author accounts), `ai/` (the chat and its models), `offline.ts`
- * (what offline mode does and does not cover). Change any of those and this
+ * (what offline mode does and does not cover), `content/source-files.ts` (the
+ * user's own files). Change any of those and this
  * page has to change with them.
  *
  * Controller identity lives in the Impressum and is not duplicated here.
@@ -50,6 +51,13 @@ export function PrivacyScreen({ onBack }: { onBack: () => void }) {
           )}
         </p>
 
+        <h2>{t("Source files")}</h2>
+        <p>
+          {t(
+            "Texts you add to a Book are saved in your browser until you delete them or remove the Book. We never get them, and they are never published with the Book. An export has only those you chose to pass on.",
+          )}
+        </p>
+
         <h2>{t("Online AI")}</h2>
         <p>
           {t(
@@ -58,7 +66,7 @@ export function PrivacyScreen({ onBack }: { onBack: () => void }) {
         </p>
         <p>
           {t(
-            "With every question the service gets the question, earlier messages of the same chat, the parts of the Book picked to answer it, and the model’s name. Like any website it also gets your IP address, the address of this app and the usual technical data about your browser. “What was sent” under each question shows the text. The app never adds your name, email address, learning progress, exams or other Books, and it sends parts of a private Book only if you allow it for that Book.",
+            "With every question the service gets the question, earlier messages of the same chat, the parts of the Book picked to answer it, and the model’s name. Like any website it also gets your IP address, the address of this app and the usual technical data about your browser. “What was sent” under each question shows the text. The app never adds your name, email address, learning progress, exams or other Books, and it sends parts of a private Book only if you allow it for that Book. Parts of a source file you added are sent only if the licence you picked for it allows that.",
           )}
         </p>
         <p>

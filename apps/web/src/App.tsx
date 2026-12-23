@@ -104,6 +104,7 @@ import { installHistoryNav, viewFromUrl, type HistoryNav } from "./history-nav";
 import type { Screen, View } from "./route";
 import { recordNav } from "./nav-diary";
 import { SettingsScreen } from "./screens/SettingsScreen";
+import { SourcesScreen } from "./screens/SourcesScreen";
 import { StatsScreen } from "./screens/StatsScreen";
 import { LessonSummaryScreen } from "./screens/LessonSummaryScreen";
 import {
@@ -1435,7 +1436,7 @@ export function App({ contentInit }: { contentInit: ContentInit }) {
     page: string | undefined;
   } | null>(null);
   useEffect(() => {
-    if (!["chat", "unit", "online-ai"].includes(screen.screen)) {
+    if (!["chat", "unit", "online-ai", "sources"].includes(screen.screen)) {
       setAskedFrom(null);
     }
   }, [screen]);
@@ -1451,7 +1452,7 @@ export function App({ contentInit }: { contentInit: ContentInit }) {
     restoreChat: () => void;
   } | null>(null);
   useEffect(() => {
-    if (screen.screen !== "chat") {
+    if (screen.screen !== "chat" && screen.screen !== "sources") {
       setChatTab(null);
     }
   }, [screen]);
@@ -2210,6 +2211,7 @@ export function App({ contentInit }: { contentInit: ContentInit }) {
       screen.screen === "recall-session" ||
       screen.screen === "lesson-summary" ||
       screen.screen === "chat" ||
+      screen.screen === "sources" ||
       // An exam is a lesson-level sibling under the Book (plan 0027 §3), so
       // it loads its Book's content exactly as a lesson does.
       screen.screen === "exam";
@@ -2710,6 +2712,7 @@ export function App({ contentInit }: { contentInit: ContentInit }) {
     screen.screen === "recall-session" ||
     screen.screen === "lesson-summary" ||
     screen.screen === "chat" ||
+    screen.screen === "sources" ||
     screen.screen === "exam"
   ) {
     // domainContent is gated here too (not just content): unit notes and
@@ -2965,6 +2968,13 @@ export function App({ contentInit }: { contentInit: ContentInit }) {
               editing: screen.editing,
             })
           }
+          onSources={() =>
+            setScreen({
+              screen: "sources",
+              bookId: screen.bookId,
+              back: { ...screen, atSettings: true },
+            })
+          }
           onEdit={
             canEdit(screen.bookId) && screen.editing !== true
               ? () => setScreen({ ...screen, editing: true })
@@ -3162,13 +3172,13 @@ export function App({ contentInit }: { contentInit: ContentInit }) {
                   onEdit: () => setScreen({ ...from, editing: true }),
                   review: screen.review,
                   onReview: (review) => setScreen({ ...screen, review }),
-                  onAdd: (kept, restoreChat) => {
+                  onAdd: (kept, credits, restoreChat) => {
                     const [first] = kept;
                     if (draft === null || first === undefined) {
                       return;
                     }
                     const before = { book: draft.book, domain: draft.domain };
-                    const after = applyChanges(before, kept);
+                    const after = applyChanges(before, kept, credits);
                     replaceDocuments(draft, after);
                     setAdded({
                       before,
@@ -3201,10 +3211,29 @@ export function App({ contentInit }: { contentInit: ContentInit }) {
               editing,
             })
           }
+          onSources={() =>
+            setScreen({ screen: "sources", bookId, back: screen })
+          }
           onSettings={() => setScreen({ screen: "settings" })}
           onOnlineAi={() => setScreen({ screen: "online-ai", back: screen })}
           onPrivacy={() => setScreen({ screen: "privacy", back: screen })}
           onBack={() => setScreen(from)}
+        />
+      );
+    }
+
+    if (screen.screen === "sources") {
+      const { bookId } = screen;
+      const back = screen.back ?? { screen: "book" as const, bookId };
+      return (
+        <SourcesScreen
+          bookId={bookId}
+          bookTitle={shown.topic.title}
+          isPrivate={isPrivateBook(bookId)}
+          named={
+            canEdit(bookId) ? shown.resources.map(({ title }) => title) : []
+          }
+          onBack={() => setScreen(back)}
         />
       );
     }

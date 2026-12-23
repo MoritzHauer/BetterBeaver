@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { Content, Item } from "@betterbeaver/schema";
 import type { DomainContent } from "./domain.js";
-import type { Passage } from "./tutorContext.js";
+import { sourcePassages } from "./sourcePassages.js";
 import {
   UNKNOWN_WORD,
   addWords,
@@ -132,7 +132,7 @@ const kyrgyzContent: Content = {
   items: [lexeme("c1", "салам", "hello"), lexeme("c2", "жакшы", "good")],
 };
 
-const ids = (passages: readonly Passage[]) => passages.map((p) => p.id);
+const ids = (passages: readonly { id: string }[]) => passages.map((p) => p.id);
 
 describe("buildPassages", () => {
   it("puts diagrams into words, in notes and in questions", () => {
@@ -290,6 +290,89 @@ describe("buildAnswerRequest", () => {
     expect(bookLanguage(kyrgyz)).toBe("Kyrgyz");
     expect(request.system).toContain("This Book teaches Kyrgyz.");
     expect(buildAnswerRequest(input).request.system).not.toContain("teaches");
+  });
+});
+
+describe("the user's own files", () => {
+  const passages = buildPassages(content, { unitId: "u1" }, markdown);
+  const notes = sourcePassages({
+    id: "b/notes",
+    title: "Field notes",
+    text: "# Air\n\nThe roof is thin, so air gets in.",
+  });
+  const input = {
+    bookId: "b",
+    title: "Title u1",
+    passages,
+    history: [],
+    question: "How does air get in?",
+    domain: general,
+    contextTokens: 6000,
+  };
+
+  it("come after the Book, marked, and are named in the request", () => {
+    const { request, passages: sent } = buildAnswerRequest({
+      ...input,
+      sources: notes,
+    });
+    expect(sent.at(-1)).toMatchObject({
+      kind: "source",
+      fileTitle: "Field notes",
+      section: "Air",
+    });
+    expect(request.system).toContain(
+      `[${sent.length}] Field notes: Air (source file)\nThe roof is thin`,
+    );
+    expect(request.files).toEqual(["b/notes"]);
+    expect(buildAnswerRequest(input).request.files).toEqual([]);
+  });
+
+  it("leave room for the Book, however long they are", () => {
+    const long = sourcePassages({
+      id: "b/long",
+      title: "Long",
+      text: "The dam holds the water back and beavers build it. ".repeat(2000),
+    });
+    const { passages: sent } = buildAnswerRequest({
+      ...input,
+      question: "What is a dam?",
+      sources: long,
+      contextTokens: 3000,
+    });
+    expect(ids(sent)).toEqual(
+      expect.arrayContaining(passages.map(({ id }) => id)),
+    );
+    expect(sent.some(({ kind }) => kind === "source")).toBe(true);
+    expect(sent.length).toBeLessThan(passages.length + long.length);
+  });
+
+  it("don't travel in an answer when they may not come along themselves", () => {
+    const history = [
+      { role: "user" as const, text: "Is there air?" },
+      {
+        role: "assistant" as const,
+        text: "The roof is thin, so air gets in.",
+        files: ["b/notes"],
+      },
+      { role: "user" as const, text: "What is a dam?" },
+      { role: "assistant" as const, text: "A wall of logs.", files: [] },
+    ];
+    const without = buildAnswerRequest({ ...input, history }).request;
+    expect(JSON.stringify(without)).not.toContain("roof");
+    expect(without.messages.map(({ text }) => text)).toEqual([
+      "What is a dam?",
+      "A wall of logs.",
+      input.question,
+    ]);
+    expect(without.files).toEqual([]);
+    const { request } = buildAnswerRequest({
+      ...input,
+      history,
+      sources: notes,
+    });
+    expect(request.messages).toHaveLength(5);
+    // Only what a model needs to know, or it would be sent as well.
+    expect(Object.keys(request.messages[1] ?? {})).toEqual(["role", "text"]);
   });
 });
 

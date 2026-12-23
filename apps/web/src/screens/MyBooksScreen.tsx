@@ -99,11 +99,11 @@ export function MyBooksScreen({
     // public copy's "restored if you add it again" promise is false for it.
     const message = privateBookIds.has(bookId)
       ? t(
-          '"{title}" only exists on this device. Removing it deletes it permanently — it cannot be downloaded again. Your learning progress is kept. Export it first if you want a copy. Continue?',
+          '"{title}" only exists on this device. Removing it deletes it permanently — it cannot be downloaded again. Its source files are deleted too, and an export has only those you chose to pass on. Your learning progress is kept. Export it first if you want a copy. Continue?',
           { title },
         )
       : t(
-          "This removes the downloaded book from this device. Your learning progress is kept, and restored if you add it again. Continue?",
+          "This removes the downloaded book from this device, and deletes the source files you added to it. Your learning progress is kept, and restored if you add it again. Continue?",
         );
     if (!window.confirm(message)) {
       return;

@@ -5,6 +5,7 @@ import type {
   ChangeNote,
   DropReason,
   QuestionOption,
+  SourceFile,
 } from "@betterbeaver/engine";
 import {
   DEFINITION_WORDS,
@@ -164,8 +165,13 @@ export function ReviewChanges({
   draft,
   changes,
   known,
+  files,
+  used,
+  kept,
+  onKept,
   lookup,
   showUnit,
+  onReword,
   onAdd,
   onBack,
 }: {
@@ -173,23 +179,37 @@ export function ReviewChanges({
   changes: readonly Change[];
   /** The words the chat may use, `null` when the app can't tell. */
   known: ReadonlySet<string> | null;
+  /** All the author has added to this Book. */
+  files: readonly SourceFile[];
+  /** The ids of those the AI had for these suggestions. */
+  used: readonly string[];
+  /** What the author has decided so far. */
+  kept: ReadonlyMap<Change, boolean>;
+  onKept: (kept: ReadonlyMap<Change, boolean>) => void;
   /** With the draft's own words in it. */
   lookup: TapLookup;
   /** Whether the chat is about more than one unit. */
   showUnit: boolean;
-  onAdd: (kept: Change[]) => void;
+  /** Asks the AI for another try, in these words. */
+  onReword: (wish: string) => void;
+  onAdd: (kept: Change[], credits: string[]) => void;
   onBack: () => void;
 }) {
   const { book, domain } = draft;
   // Tried again on the draft as it is now: the chat may be from last week.
   const { usable, dropped } = useMemo(
-    () => checkChanges(draft, changes, known),
-    [book, domain, changes],
+    () => checkChanges(draft, changes, known, files),
+    [book, domain, changes, files],
   );
-  const [kept, setKept] = useState<ReadonlyMap<Change, boolean>>(new Map());
   const chosen = usable
+    .filter((entry) => copiedIn(entry.notes) === undefined)
     .map(({ change }) => change)
     .filter((change) => kept.get(change) === true);
+  const credits = files
+    .filter(({ id, credit }) => credit !== "" && used.includes(id))
+    .map(({ credit }) => t("Source, reworded: {credit}", { credit }))
+    .filter((line) => !draft.content.topic.description.includes(line));
+  const [named, setNamed] = useState(true);
   const isPrivate = draft.mode === "private";
   const n = chosen.length;
 
@@ -224,10 +244,29 @@ export function ReviewChanges({
               lookup={lookup}
               showUnit={showUnit}
               kept={kept.get(change)}
-              onChoose={(keep) => setKept(new Map(kept).set(change, keep))}
+              onChoose={(keep) => onKept(new Map(kept).set(change, keep))}
+              onReword={onReword}
             />
           </li>
         ))}
+        {usable.length > 0 && credits.length > 0 && (
+          <li>
+            <section className="card" aria-label={t("Name the source")}>
+              <h2>{t("Name the source")}</h2>
+              <p className="status">
+                {t(
+                  "The AI had this text for its suggestions, and its licence asks for a credit. It goes into the Book’s description.",
+                )}
+              </p>
+              <ins className="diff-new" aria-label={t("Suggested")}>
+                {credits.map((line) => (
+                  <p key={line}>{line}</p>
+                ))}
+              </ins>
+              <KeepOrSkip kept={named} onChoose={setNamed} />
+            </section>
+          </li>
+        )}
       </ul>
       {usable.length > 0 && (
         <div className="action-bar">
@@ -235,7 +274,7 @@ export function ReviewChanges({
             <button
               className="primary"
               disabled={n === 0}
-              onClick={() => onAdd(chosen)}
+              onClick={() => onAdd(chosen, named ? credits : [])}
             >
               {isPrivate
                 ? n === 1
@@ -277,6 +316,7 @@ function ChangeCard({
   showUnit,
   kept,
   onChoose,
+  onReword,
 }: {
   change: Change;
   notes: readonly ChangeNote[];
@@ -285,7 +325,9 @@ function ChangeCard({
   showUnit: boolean;
   kept: boolean | undefined;
   onChoose: (keep: boolean) => void;
+  onReword: (wish: string) => void;
 }) {
+  const copied = copiedIn(notes);
   const title = change.type === "reword" ? change.title : summary(change).title;
   const unit = draft.content.units.find(({ id }) => id === change.unitId);
   const right =
@@ -321,20 +363,57 @@ function ChangeCard({
       <ins className="diff-new" aria-label={t("Suggested")}>
         <Suggested change={change} lookup={lookup} />
       </ins>
-      {notes.map((note) => (
-        <Note key={note.kind} note={note} lookup={lookup} />
+      {notes.map((note, index) => (
+        <Note key={index} note={note} lookup={lookup} />
       ))}
-      <div className="change-choice">
-        <button aria-pressed={kept === true} onClick={() => onChoose(true)}>
-          {t("Keep")}
-        </button>
-        <button aria-pressed={kept === false} onClick={() => onChoose(false)}>
-          {t("Skip")}
-        </button>
-      </div>
+      {copied === undefined ? (
+        <KeepOrSkip kept={kept} onChoose={onChoose} />
+      ) : (
+        <div className="change-choice">
+          <button
+            // The passage itself stays out of it: the next request may go to
+            // another model than the one that wrote it.
+            onClick={() =>
+              onReword(
+                t(
+                  "Make your suggestion for “{title}” again, in new words. It was too close to a source.",
+                  { title: change.title },
+                ),
+              )
+            }
+          >
+            {t("Reword")}
+          </button>
+          <button aria-pressed={kept === false} onClick={() => onChoose(false)}>
+            {t("Skip")}
+          </button>
+        </div>
+      )}
     </section>
   );
 }
+
+const copiedIn = (
+  notes: readonly ChangeNote[],
+): Extract<ChangeNote, { kind: "copied" }> | undefined =>
+  notes.find((note) => note.kind === "copied");
+
+const KeepOrSkip = ({
+  kept,
+  onChoose,
+}: {
+  kept: boolean | undefined;
+  onChoose: (keep: boolean) => void;
+}) => (
+  <div className="change-choice">
+    <button aria-pressed={kept === true} onClick={() => onChoose(true)}>
+      {t("Keep")}
+    </button>
+    <button aria-pressed={kept === false} onClick={() => onChoose(false)}>
+      {t("Skip")}
+    </button>
+  </div>
+);
 
 function Suggested({
   change,
@@ -437,6 +516,15 @@ function Note({ note, lookup }: { note: ChangeNote; lookup: TapLookup }) {
         return note.all
           ? [true, t("Has a right and a wrong option, each explained")]
           : [false, t("Not every option is explained")];
+      case "copied":
+        return [
+          false,
+          t("{n} words in a row match “{title}”: “{passage}”", {
+            n: note.words,
+            title: note.from,
+            passage: note.passage,
+          }),
+        ];
       case "unchecked-words":
         return [
           false,

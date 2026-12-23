@@ -456,10 +456,10 @@ export const de = {
   Added: "Hinzugefügt",
   "Adding…": "Wird hinzugefügt …",
   Add: "Hinzufügen",
-  '"{title}" only exists on this device. Removing it deletes it permanently — it cannot be downloaded again. Your learning progress is kept. Export it first if you want a copy. Continue?':
-    "„{title}“ gibt es nur auf diesem Gerät. Beim Entfernen wird es endgültig gelöscht und kann nicht erneut heruntergeladen werden. Dein Lernfortschritt bleibt erhalten. Exportiere es vorher, wenn du eine Kopie möchtest. Fortfahren?",
-  "This removes the downloaded book from this device. Your learning progress is kept, and restored if you add it again. Continue?":
-    "Das heruntergeladene Buch wird von diesem Gerät entfernt. Dein Lernfortschritt bleibt erhalten und ist wieder da, wenn du es erneut hinzufügst. Fortfahren?",
+  '"{title}" only exists on this device. Removing it deletes it permanently — it cannot be downloaded again. Its source files are deleted too, and an export has only those you chose to pass on. Your learning progress is kept. Export it first if you want a copy. Continue?':
+    "„{title}“ gibt es nur auf diesem Gerät. Beim Entfernen wird es endgültig gelöscht und kann nicht erneut heruntergeladen werden. Seine Quelldateien werden mitgelöscht, und ein Export enthält nur die, die du weitergeben willst. Dein Lernfortschritt bleibt erhalten. Exportiere es vorher, wenn du eine Kopie möchtest. Fortfahren?",
+  "This removes the downloaded book from this device, and deletes the source files you added to it. Your learning progress is kept, and restored if you add it again. Continue?":
+    "Das heruntergeladene Buch wird von diesem Gerät entfernt, und die Quelldateien, die du dazu hinzugefügt hast, werden gelöscht. Dein Lernfortschritt bleibt erhalten und ist wieder da, wenn du es erneut hinzufügst. Fortfahren?",
   Stats: "Statistik",
   Settings: "Einstellungen",
   Continue: "Weiter",
@@ -1317,14 +1317,14 @@ export const de = {
     "Das Modell kommt vom Hersteller deines Browsers: Chrome lädt es von Google herunter, wenn du auf „Herunterladen“ tippst, und Google sieht dabei deine IP-Adresse. Wir erhalten dadurch keine Daten. Wenn du eine Frage stattdessen in eine andere KI-App kopierst, geht das, was du dort einfügst, an deren Anbieter, und es gelten dessen Regeln.",
   "Online AI is off until you turn it on in Settings or in a chat. You then choose a service and use your own account there. Your browser talks to that service directly, not through us, and we never see your questions, the answers or your key.":
     "Online-KI ist aus, bis du sie in den Einstellungen oder in einem Chat einschaltest. Du wählst dann einen Dienst und nutzt dort dein eigenes Konto. Dein Browser spricht direkt mit diesem Dienst, nicht über uns, und wir sehen nie deine Fragen, die Antworten oder deinen Schlüssel.",
-  "With every question the service gets the question, earlier messages of the same chat, the parts of the Book picked to answer it, and the model’s name. Like any website it also gets your IP address, the address of this app and the usual technical data about your browser. “What was sent” under each question shows the text. The app never adds your name, email address, learning progress, exams or other Books, and it sends parts of a private Book only if you allow it for that Book.":
-    "Mit jeder Frage bekommt der Dienst die Frage, frühere Nachrichten aus demselben Chat, die für die Antwort ausgewählten Teile des Buchs und den Namen des Modells. Wie jede Website bekommt er außerdem deine IP-Adresse, die Adresse dieser App und die üblichen technischen Daten über deinen Browser. „Was gesendet wurde“ unter jeder Frage zeigt den Text. Die App fügt nie deinen Namen, deine E-Mail-Adresse, deinen Lernfortschritt, Prüfungen oder andere Bücher hinzu, und Teile eines privaten Buchs sendet sie nur, wenn du es für dieses Buch erlaubst.",
+  "With every question the service gets the question, earlier messages of the same chat, the parts of the Book picked to answer it, and the model’s name. Like any website it also gets your IP address, the address of this app and the usual technical data about your browser. “What was sent” under each question shows the text. The app never adds your name, email address, learning progress, exams or other Books, and it sends parts of a private Book only if you allow it for that Book. Parts of a source file you added are sent only if the licence you picked for it allows that.":
+    "Mit jeder Frage bekommt der Dienst die Frage, frühere Nachrichten aus demselben Chat, die für die Antwort ausgewählten Teile des Buchs und den Namen des Modells. Wie jede Website bekommt er außerdem deine IP-Adresse, die Adresse dieser App und die üblichen technischen Daten über deinen Browser. „Was gesendet wurde“ unter jeder Frage zeigt den Text. Die App fügt nie deinen Namen, deine E-Mail-Adresse, deinen Lernfortschritt, Prüfungen oder andere Bücher hinzu, und Teile eines privaten Buchs sendet sie nur, wenn du es für dieses Buch erlaubst. Teile einer Quelldatei, die du hinzugefügt hast, sendet sie nur, wenn die gewählte Lizenz das erlaubt.",
   "The services are {openrouter} (OpenRouter, Inc., USA), which passes the text on to the provider of the model you picked, and any other service whose address you enter. Content creators can also choose {anthropic} (Anthropic, PBC, USA). Your data may be processed outside the EU, for example in the USA. How long it is kept and what it is used for is up to the service you choose.":
     "Die Dienste sind {openrouter} (OpenRouter, Inc., USA), der den Text an den Anbieter des gewählten Modells weitergibt, und jeder andere Dienst, dessen Adresse du eingibst. Autorinnen und Autoren können auch {anthropic} (Anthropic, PBC, USA) wählen. Deine Daten können außerhalb der EU verarbeitet werden, zum Beispiel in den USA. Wie lange sie aufbewahrt und wofür sie verwendet werden, bestimmt der Dienst, den du wählst.",
   "Legal basis: your consent, Art. 6(1)(a) GDPR. You can withdraw it at any time with “Turn off and forget key” in Settings, or pause it with Offline mode. That doesn’t undo what was already sent. Your key stays in your browser: until you close the app, or until you delete it if you chose to remember it. It is never part of an export.":
     "Rechtsgrundlage: deine Einwilligung, Art. 6 Abs. 1 lit. a DSGVO. Du kannst sie jederzeit mit „Ausschalten und Schlüssel vergessen“ in den Einstellungen widerrufen oder mit dem Offline-Modus pausieren. Was bereits gesendet wurde, macht das nicht rückgängig. Dein Schlüssel bleibt in deinem Browser: bis du die App schließt, oder bis du ihn löschst, falls du ihn dort merken lässt. Er ist nie Teil eines Exports.",
-  "This erases all your progress, settings, drafts, AI chats and your AI key on this device, including any Books you created here — those can't be downloaded again. Export first if you want a backup. Continue?":
-    "Dadurch werden dein gesamter Fortschritt, alle Einstellungen, Entwürfe, KI-Chats und dein KI-Schlüssel auf diesem Gerät gelöscht, auch Bücher, die du hier erstellt hast – die lassen sich nicht erneut herunterladen. Exportiere vorher, wenn du eine Sicherung möchtest. Fortfahren?",
+  "This erases all your progress, settings, drafts, AI chats, source files and your AI key on this device, including any Books you created here — those can't be downloaded again. Export first if you want a backup. Continue?":
+    "Dadurch werden dein gesamter Fortschritt, alle Einstellungen, Entwürfe, KI-Chats, Quelldateien und dein KI-Schlüssel auf diesem Gerät gelöscht, auch Bücher, die du hier erstellt hast – die lassen sich nicht erneut herunterladen. Exportiere vorher, wenn du eine Sicherung möchtest. Fortfahren?",
   "No content updates, no connection to the database, no online AI and no AI model downloads. Your downloaded Books, vocabulary and progress all keep working, and so does an AI model that is already on this device; the Library, content editing and feedback are hidden while this is on.":
     "Keine neuen Inhalte, keine Verbindung zur Datenbank, keine Online-KI und keine Downloads von KI-Modellen. Deine heruntergeladenen Bücher, Wörter und dein Fortschritt funktionieren weiter, ebenso ein KI-Modell, das schon auf diesem Gerät ist; Bibliothek, Bearbeiten und Feedback sind solange ausgeblendet.",
   "The export includes any Books you created on this device. Importing restores your progress and adds those Books back; it never deletes a Book you created since. AI chats and your AI key are never part of it.":
@@ -1415,4 +1415,130 @@ export const de = {
   "Not every option is explained": "Nicht jede Antwort ist erklärt",
   "The app can’t check the {language} words in it.":
     "Die App kann die Wörter auf {language} darin nicht prüfen.",
+  "This would send text from a source file that has to stay here.":
+    "Damit würde Text aus einer Quelldatei gesendet, die hier bleiben muss.",
+  Protected: "Geschützt",
+  "Your own text": "Dein eigener Text",
+  "Free to use": "Frei nutzbar",
+  "Creative Commons with conditions": "Creative Commons mit Bedingungen",
+  "With permission": "Mit Erlaubnis",
+  "Section “{title}”": "Abschnitt „{title}“",
+  "Source: {credit}": "Quelle: {credit}",
+  "Source files": "Quelldateien",
+  "Your own copies of texts, so the AI can use them too. They stay on this device and aren’t part of the Book.":
+    "Deine eigenen Kopien von Texten, damit auch die KI sie nutzen kann. Sie bleiben auf diesem Gerät und gehören nicht zum Buch.",
+  "Open source files": "Quelldateien öffnen",
+  "Not copied, because of the licence: {titles}":
+    "Wegen der Lizenz nicht mitkopiert: {titles}",
+  "1 source file": "1 Quelldatei",
+  "{n} source files": "{n} Quelldateien",
+  "Your source files couldn’t be read. Reload the app.":
+    "Deine Quelldateien konnten nicht gelesen werden. Lade die App neu.",
+  "Not sent to {service}, because of the licence: {titles}":
+    "Wegen der Lizenz nicht an {service} gesendet: {titles}",
+  "Not used for changes to this public Book, because of the licence: {titles}":
+    "Wegen der Lizenz nicht für Änderungen an diesem öffentlichen Buch genutzt: {titles}",
+  "{language} words here come only from this Book and your source files. The AI explains in {glosses} and doesn’t write new {language}.":
+    "Wörter auf {language} kommen hier nur aus diesem Buch und deinen Quelldateien. Die KI erklärt auf {glosses} und schreibt nichts Neues auf {language}.",
+  "This Book is public, so the AI doesn’t use this text to suggest changes to it.":
+    "Dieses Buch ist öffentlich, deshalb nutzt die KI diesen Text nicht, um Änderungen daran vorzuschlagen.",
+  "Parts of your source files, if their licence allows it":
+    "Teile deiner Quelldateien, wenn ihre Lizenz es erlaubt",
+  "Texts you add to a Book are saved in your browser until you delete them or remove the Book. We never get them, and they are never published with the Book. An export has only those you chose to pass on.":
+    "Texte, die du zu einem Buch hinzufügst, werden in deinem Browser gespeichert, bis du sie löschst oder das Buch entfernst. Wir bekommen sie nie, und sie werden nie mit dem Buch veröffentlicht. Ein Export enthält nur die, die du weitergeben willst.",
+  "The file couldn’t be saved. There may be no space left for it.":
+    "Die Datei konnte nicht gespeichert werden. Vielleicht ist kein Platz mehr dafür da.",
+  "The file couldn’t be deleted. Try again.":
+    "Die Datei konnte nicht gelöscht werden. Versuch es noch einmal.",
+  "Change licence": "Lizenz ändern",
+  "Delete this file?": "Diese Datei löschen?",
+  "“{title}” is deleted from this device. The Book stays as it is.":
+    "„{title}“ wird von diesem Gerät gelöscht. Das Buch bleibt, wie es ist.",
+  "Texts of your own choice that give the AI more to go on when you ask about “{title}”.":
+    "Texte, die du selbst aussuchst, damit die KI mehr weiß, wenn du nach „{title}“ fragst.",
+  "Open “{title}”": "„{title}“ öffnen",
+  Open: "Öffnen",
+  "No file added": "Keine Datei hinzugefügt",
+  "Add a file for “{title}”": "Datei für „{title}“ hinzufügen",
+  "Add file": "Hinzufügen",
+  "+ source file": "+ Quelldatei",
+  "Files stay on this device and are never published with the Book. The licence you pick decides whether parts of them may go to an online AI.":
+    "Die Dateien bleiben auf diesem Gerät und werden nie mit dem Buch veröffentlicht. Ob Teile davon an eine Online-KI gehen dürfen, entscheidet die Lizenz, die du auswählst.",
+  "online AI may read it": "Online-KI darf sie lesen",
+  "never sent to online AI": "geht nie an Online-KI",
+  "This file is too big. The app takes up to 2 MB of text.":
+    "Diese Datei ist zu groß. Die App nimmt bis zu 2 MB Text.",
+  "This isn’t a text file. Save it as Markdown or plain text.":
+    "Das ist keine Textdatei. Speichere sie als Markdown oder reinen Text.",
+  "This text is too long. The app takes up to 2 MB of text.":
+    "Dieser Text ist zu lang. Die App nimmt bis zu 2 MB Text.",
+  "There is no text in it.": "Darin ist kein Text.",
+  "Add a source file": "Quelldatei hinzufügen",
+  "It’s saved on this device only.":
+    "Sie wird nur auf diesem Gerät gespeichert.",
+  "Choose a file": "Datei auswählen",
+  "Markdown or plain text": "Markdown oder reiner Text",
+  "Or paste text": "Oder Text einfügen",
+  "Paste a chapter or your own notes":
+    "Füge ein Kapitel oder eigene Notizen ein",
+  "Next: licence": "Weiter: Lizenz",
+  "Protected, or I’m not sure": "Geschützt, oder ich bin nicht sicher",
+  "Most books, textbooks and websites":
+    "Die meisten Bücher, Lehrbücher und Websites",
+  "I wrote it myself": "Ich habe ihn selbst geschrieben",
+  "And I haven’t given the rights to a publisher":
+    "Und die Rechte keinem Verlag gegeben",
+  "Public domain, CC0 or CC BY": "Gemeinfrei, CC0 oder CC BY",
+  "Another Creative Commons licence": "Eine andere Creative-Commons-Lizenz",
+  "Its name contains SA, NC or ND": "Im Namen steht SA, NC oder ND",
+  "I have written permission": "Ich habe eine schriftliche Erlaubnis",
+  "From the author or publisher": "Von der Autorin, dem Autor oder dem Verlag",
+  "You may copy parts of a text, such as a chapter, for your own private use. Copies for work or for earning money need permission.":
+    "Du darfst Teile eines Textes, etwa ein Kapitel, für deinen privaten Gebrauch kopieren. Kopien für die Arbeit oder zum Geldverdienen brauchen eine Erlaubnis.",
+  "Without permission you may not copy a whole book or magazine, get around copy protection, use a copy that is obviously illegal, or pass your copy on.":
+    "Ohne Erlaubnis darfst du kein ganzes Buch und keine ganze Zeitschrift kopieren, keinen Kopierschutz umgehen, keine offensichtlich illegale Kopie nutzen und deine Kopie nicht weitergeben.",
+  "You decide what happens with it. If a publisher has the rights, pick “Protected”.":
+    "Du entscheidest, was damit passiert. Wenn ein Verlag die Rechte hat, wähle „Geschützt“.",
+  "You may use it, change it and pass it on. CC BY asks you to name the author, link the licence and say that you changed the text. The app shows your credit line with every answer that cites the file.":
+    "Du darfst ihn nutzen, ändern und weitergeben. Bei CC BY musst du nennen, von wem er ist, die Lizenz verlinken und sagen, dass du den Text geändert hast. Die App zeigt deine Quellenangabe bei jeder Antwort, die sich auf die Datei beruft.",
+  "Use it for your own study.": "Nutze ihn für dein eigenes Lernen.",
+  "Passing it on has conditions: SA asks for the same licence, NC rules out commercial use, ND rules out changed versions. So the app keeps it out of public Books.":
+    "Für die Weitergabe gelten Bedingungen: SA verlangt dieselbe Lizenz, NC schließt kommerzielle Nutzung aus, ND geänderte Fassungen. Deshalb hält die App ihn aus öffentlichen Büchern heraus.",
+  "You may do what the permission says and nothing more. Tick above what it covers, and keep it.":
+    "Du darfst, was die Erlaubnis sagt, und nicht mehr. Hake oben an, was sie abdeckt, und heb sie auf.",
+  "The law: § 53 UrhG": "Das Gesetz: § 53 UrhG",
+  "The licence: CC BY 4.0": "Die Lizenz: CC BY 4.0",
+  Yes: "Ja",
+  No: "Nein",
+  "Whose text is this?": "Von wem ist dieser Text?",
+  "This decides what the app does with “{title}”. If you’re not sure, leave it on “Protected”.":
+    "Davon hängt ab, was die App mit „{title}“ macht. Wenn du nicht sicher bist, lass es bei „Geschützt“.",
+  "Credit line": "Quellenangabe",
+  "“Title” by author, link, CC BY 4.0": "„Titel“ von Name, Link, CC BY 4.0",
+  "It’s public domain or CC0, so nobody has to be named":
+    "Er ist gemeinfrei oder CC0, also muss niemand genannt werden",
+  "What the app will do": "Was die App damit macht",
+  "Answer from it on this device": "Auf diesem Gerät daraus antworten",
+  "Send parts of it to an online AI you turned on":
+    "Teile an eine Online-KI senden, die du eingeschaltet hast",
+  "Use its facts for changes to this private Book":
+    "Fakten daraus für Änderungen an diesem privaten Buch nutzen",
+  "Use its facts for changes to this public Book":
+    "Fakten daraus für Änderungen an diesem öffentlichen Buch nutzen",
+  "Put it into the file when you export the Book":
+    "In die Datei packen, wenn du das Buch exportierst",
+  "What you may do": "Was du darfst",
+  "General information on German law, not legal advice.":
+    "Allgemeine Informationen zum deutschen Recht, keine Rechtsberatung.",
+  "I got this text legally and will keep to this":
+    "Ich habe diesen Text legal bekommen und halte mich daran",
+  "Source, reworded: {credit}": "Quelle, umformuliert: {credit}",
+  "Name the source": "Quelle nennen",
+  "The AI had this text for its suggestions, and its licence asks for a credit. It goes into the Book’s description.":
+    "Die KI hatte diesen Text für ihre Vorschläge, und seine Lizenz verlangt eine Quellenangabe. Sie kommt in die Beschreibung des Buchs.",
+  "Make your suggestion for “{title}” again, in new words. It was too close to a source.":
+    "Mach deinen Vorschlag für „{title}“ noch einmal, mit neuen Worten. Er war zu nah an einer Quelle.",
+  Reword: "Neu fassen",
+  "{n} words in a row match “{title}”: “{passage}”":
+    "{n} Wörter in Folge stehen so in „{title}“: „{passage}“",
 };

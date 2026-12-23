@@ -1,7 +1,7 @@
 import type { AiModel } from "./aiModel.js";
 import { AiError } from "./aiModel.js";
 import type { DomainContent } from "./domain.js";
-import type { Passage } from "./tutorContext.js";
+import type { Material, Passage } from "./tutorContext.js";
 import { NOT_COVERED, buildAnswerRequest, readAnswer } from "./tutorContext.js";
 
 /**
@@ -167,7 +167,7 @@ const SAYS_NOT_COVERED = [
 
 function isRight(
   { expect }: CheckQuestion,
-  answer: { text: string; sources: Passage[] },
+  answer: { text: string; sources: Material[] },
 ): boolean {
   const text = simple(answer.text);
   const notCovered = SAYS_NOT_COVERED.some((phrase) => text.includes(phrase));

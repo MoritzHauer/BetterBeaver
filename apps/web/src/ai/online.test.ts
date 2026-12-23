@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import type { AiRequest } from "@betterbeaver/engine";
+import type { AiRequest, SourceFile } from "@betterbeaver/engine";
 import { AiError } from "@betterbeaver/engine";
 import { OFFLINE_KEY } from "../offline";
 import type { Connection } from "./connection";
@@ -19,9 +19,10 @@ import { readAddress } from "./services";
  * `OnlineAi.e2e.test.ts`, where there is a real database.
  */
 
-const { user, isPrivate, sent } = vi.hoisted(() => ({
+const { user, isPrivate, file, sent } = vi.hoisted(() => ({
   user: { is: "learner" },
   isPrivate: vi.fn<(id: string) => Promise<boolean>>(),
+  file: vi.fn<(id: string) => Promise<Partial<SourceFile> | undefined>>(),
   sent: vi.fn<typeof fetch>(),
 }));
 vi.mock("./audience", async (original) => ({
@@ -29,6 +30,7 @@ vi.mock("./audience", async (original) => ({
   audience: () => Promise.resolve(user.is),
 }));
 vi.mock("../content/private-store", () => ({ isPrivateBookId: isPrivate }));
+vi.mock("../content/source-files", () => ({ readSourceFile: file }));
 vi.mock("../content/idb", () => ({
   SECRETS_STORE: "secrets",
   writeStore: () => Promise.resolve(),
@@ -69,6 +71,7 @@ const request: AiRequest = {
   system: "Passages",
   messages: [{ role: "user", text: "What is a dam?" }],
   bookId: "my-book",
+  files: [],
 };
 
 /** A response that arrives in exactly these pieces. */
@@ -129,6 +132,7 @@ beforeEach(async () => {
   localStorage.clear();
   user.is = "learner";
   isPrivate.mockReset().mockResolvedValue(false);
+  file.mockReset().mockResolvedValue(undefined);
   sent
     .mockReset()
     .mockImplementation(() =>
@@ -230,6 +234,44 @@ describe("what stops a request before anything is sent", () => {
     giveConsent();
     expect((await failureOf(send())).message).toMatch(/key is gone/);
     expect(sent).not.toHaveBeenCalled();
+  });
+
+  // Every licence has its own row in `sourceRules.test.ts`.
+  it.each<[string, () => unknown]>([
+    [
+      "a protected source file",
+      () => file.mockResolvedValue({ licence: "protected", allows: [] }),
+    ],
+    [
+      "a protected one that says it is allowed",
+      () =>
+        file.mockResolvedValue({ licence: "protected", allows: ["online"] }),
+    ],
+    ["one that is gone", () => file.mockResolvedValue(undefined)],
+    ["files that can't be read", () => file.mockRejectedValue(new Error("no"))],
+  ])("%s stops it, for a program on this device too", async (_name, set) => {
+    set();
+    const what = { ...request, files: ["my-book/1"] };
+    await expect(send(connection, what)).rejects.toThrow();
+    await expect(
+      send(custom("http://localhost:11434/v1"), what),
+    ).rejects.toThrow();
+    expect(sent).not.toHaveBeenCalled();
+  });
+
+  it("looks at every file in the request", async () => {
+    file.mockImplementation((id) =>
+      Promise.resolve({ licence: id.endsWith("1") ? "own" : "protected" }),
+    );
+    await send(connection, { ...request, files: ["b/1"] });
+    expect(sent).toHaveBeenCalledTimes(1);
+    // The service has no use for the ids, so they stay here.
+    expect(JSON.stringify(call(0).body)).not.toContain("b/1");
+    const reason = await failureOf(
+      send(connection, { ...request, files: ["b/1", "b/2"] }),
+    );
+    expect(reason.message).toMatch(/has to stay here/);
+    expect(sent).toHaveBeenCalledTimes(1);
   });
 });
 

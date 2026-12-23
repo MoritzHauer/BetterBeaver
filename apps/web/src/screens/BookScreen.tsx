@@ -80,6 +80,7 @@ export function BookScreen({
   onSelectExam,
   onEdit,
   onAsk,
+  onSources,
   onBack,
   unpublishedChanges = false,
   atSettings = false,
@@ -107,6 +108,8 @@ export function BookScreen({
   onEdit?: () => void;
   /** Opens the AI chat (plan 0030); absent while editing. */
   onAsk?: () => void;
+  /** Opens the user's own files for this Book. */
+  onSources?: () => void;
   onBack: () => void;
   /** Arrive with the settings sheet already up, for a publish-error link to
    * a resource — Sources moved into it in slice 14 §3, so the page alone has
@@ -895,6 +898,19 @@ export function BookScreen({
           >
             {t("+ source")}
           </button>
+          {onSources !== undefined && (
+            <>
+              <h3>{t("Source files")}</h3>
+              <p className="status">
+                {t(
+                  "Your own copies of texts, so the AI can use them too. They stay on this device and aren’t part of the Book.",
+                )}
+              </p>
+              <button type="button" className="editor-add" onClick={onSources}>
+                {t("Open source files")}
+              </button>
+            </>
+          )}
         </SettingsSheet>
       )}
       {/* One lesson's "Unlocks after" (spec 0021-14 §3): the only control the

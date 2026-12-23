@@ -8,6 +8,7 @@ import {
   signOut,
 } from "../backend/supabase";
 import type { User } from "@supabase/supabase-js";
+import type { SourceFile } from "@betterbeaver/engine";
 import type { BookDocument, DomainDocument } from "@betterbeaver/schema";
 import { readPrivateBook } from "../content/private-store";
 import { parsePrivateBookImport } from "../content/private-transfer";
@@ -112,6 +113,7 @@ export function SettingsScreen({
     book: BookDocument,
     domain: DomainDocument,
     assets: Record<string, Blob>,
+    sources: readonly SourceFile[],
   ) => Promise<void>;
 }) {
   const [themePref, setThemePrefState] = useState<ThemePref>(getThemePref);
@@ -316,6 +318,7 @@ export function SettingsScreen({
         parsed.book,
         parsed.domain,
         parsed.assets,
+        parsed.sources,
       );
     } catch (err) {
       setPrivateImportError(
@@ -328,7 +331,7 @@ export function SettingsScreen({
     if (
       !window.confirm(
         t(
-          "This erases all your progress, settings, drafts, AI chats and your AI key on this device, including any Books you created here — those can't be downloaded again. Export first if you want a backup. Continue?",
+          "This erases all your progress, settings, drafts, AI chats, source files and your AI key on this device, including any Books you created here — those can't be downloaded again. Export first if you want a backup. Continue?",
         ),
       )
     ) {

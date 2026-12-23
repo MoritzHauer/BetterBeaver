@@ -1,7 +1,9 @@
 import { CONTENT_SCHEMA_VERSION } from "@betterbeaver/schema";
 import type { BookDocument, DomainDocument } from "@betterbeaver/schema";
+import type { SourceFile } from "@betterbeaver/engine";
 import type { PrivateBookRecord } from "./private-store";
 import { migratePrivateDocuments } from "./private-migrations";
+import { exportedSources, readExportedSources } from "./source-files";
 import { t } from "../i18n";
 
 /**
@@ -17,6 +19,9 @@ export interface PrivateBookExportFile {
   book: BookDocument;
   domain: DomainDocument;
   assets: Record<string, string>;
+  /** The user's own files, those that may be passed on (plan 0030). An app
+   * from before them ignores this. */
+  sources?: SourceFile[];
 }
 
 const PRIVATE_BOOK_KIND = "bb-private-book";
@@ -103,6 +108,8 @@ export async function privateBookExportFile(
       async ([stem, blob]) => [stem, await blobToDataUri(blob)] as const,
     ),
   );
+  // Unreadable files must not keep the Book itself from being saved.
+  const sources = await exportedSources(record.id).catch(() => []);
   return {
     kind: PRIVATE_BOOK_KIND,
     formatVersion: 1,
@@ -110,6 +117,7 @@ export async function privateBookExportFile(
     book: record.book,
     domain: record.domain,
     assets: Object.fromEntries(assetEntries),
+    ...(sources.length > 0 ? { sources } : {}),
   };
 }
 
@@ -148,6 +156,9 @@ export async function parsePrivateBookImport(file: File): Promise<
       book: BookDocument;
       domain: DomainDocument;
       assets: Record<string, Blob>;
+      /** As the file has them. Whether they may count as the user's own is
+       * for the caller to say (`receivedSource`). */
+      sources: SourceFile[];
     }
   | { ok: false; error: string }
 > {
@@ -169,6 +180,9 @@ export async function readPrivateBookFile(parsed: unknown): Promise<
       book: BookDocument;
       domain: DomainDocument;
       assets: Record<string, Blob>;
+      /** As the file has them. Whether they may count as the user's own is
+       * for the caller to say (`receivedSource`). */
+      sources: SourceFile[];
     }
   | { ok: false; error: string }
 > {
@@ -199,5 +213,6 @@ export async function readPrivateBookFile(parsed: unknown): Promise<
     book: file.book,
     domain: file.domain,
     assets: Object.fromEntries(assetEntries),
+    sources: readExportedSources(file.sources, bookId),
   };
 }

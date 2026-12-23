@@ -2,13 +2,16 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import type { Content } from "@betterbeaver/schema";
 import type {
-  AiMessage,
   AiModel,
   AiRequest,
   Change,
   ChatScope,
+  HistoryMessage,
+  Material,
   Passage,
   PassageWords,
+  SourceFile,
+  SourcePassage,
 } from "@betterbeaver/engine";
 import {
   AiError,
@@ -26,22 +29,30 @@ import {
   copyText,
   isForeignWord,
   languageName,
+  mayUseSource,
   readAnswer,
   readChanges,
   scopeTitle,
+  sourcePassages,
 } from "@betterbeaver/engine";
 import type { ChatMessage } from "../ai/chat-store";
 import { chatId, deleteChat, readChat, saveChat } from "../ai/chat-store";
-import { prepareModel, readCheck, useModels } from "../ai/choice";
+import { useModels } from "../ai/choice";
 import { allowBook, isBookAllowed } from "../ai/connection";
-import { ProgressBar } from "../components/ProgressBar";
 import { ConfirmSheet, Sheet } from "../components/Sheet";
+import { SourceSheet } from "../components/SourceSheet";
 import type { TapLookup } from "../components/TappableText";
 import { TappableText } from "../components/TappableText";
 import { newEntityId } from "../content/entity-ids";
-import { formatPercent, locale, t } from "../i18n";
-import { isOffline } from "../offline";
+import { readSourceFiles } from "../content/source-files";
+import { locale, t } from "../i18n";
 import type { EditSessionValue } from "./edit/EditSessionContext";
+import {
+  CopyCard,
+  DownloadCard,
+  OnlineCard,
+  PrivateBookSwitch,
+} from "./ChatCards";
 import {
   ReviewChanges,
   SuggestedChanges,
@@ -95,10 +106,11 @@ const shown = (text: string): string =>
 
 /** The chat as the model reads it: suggested changes are part of what was
  * said, or "a bit shorter" would mean nothing in the next message. */
-const historyOf = (messages: readonly ChatMessage[]): AiMessage[] =>
-  messages.map(({ role, text, changes = [] }) => ({
+const historyOf = (messages: readonly ChatMessage[]): HistoryMessage[] =>
+  messages.map(({ role, text, changes = [], files }) => ({
     role,
     text: changes.map(changeText).join("\n") || text || "No suggestions.",
+    files,
   }));
 
 /** What a chat needs from App to change the Book it is about. There is none
@@ -115,18 +127,24 @@ export interface ChatEditing {
   /** The message whose suggestions are being reviewed. */
   review: number | undefined;
   onReview: (index: number | undefined) => void;
-  /** Puts changes into the draft. `restoreChat` belongs to their Undo. */
-  onAdd: (kept: Change[], restoreChat: () => void) => void;
+  /** Puts changes into the draft, and the credits into the Book's
+   * description. `restoreChat` belongs to their Undo. */
+  onAdd: (kept: Change[], credits: string[], restoreChat: () => void) => void;
 }
 
 /** "5 cards, 1 note": what the answers can draw on. */
-function knows(passages: readonly Passage[], language: boolean): string {
-  const count = (kind: Passage["kind"]): number =>
+function knows(passages: readonly Material[], language: boolean): string {
+  const count = (kind: Material["kind"]): number =>
     passages.filter((passage) => passage.kind === kind).length;
   const notes = new Set(
     passages
       .filter((passage) => passage.kind === "note")
       .map((passage) => passage.id.split("#")[0]),
+  ).size;
+  const files = new Set(
+    passages.flatMap((passage) =>
+      passage.kind === "source" ? passage.fileId : [],
+    ),
   ).size;
   const cards = count("card");
   const examples = count("sentence");
@@ -147,9 +165,71 @@ function knows(passages: readonly Passage[], language: boolean): string {
         ? t("1 question")
         : t("{n} questions", { n: questions })),
     notes > 0 && (notes === 1 ? t("1 note") : t("{n} notes", { n: notes })),
+    files > 0 &&
+      (files === 1 ? t("1 source file") : t("{n} source files", { n: files })),
   ]
     .filter(Boolean)
     .join(", ");
+}
+
+/** The texts the user added to a Book, or why there are none to use. */
+interface Sources {
+  files: readonly SourceFile[];
+  /** All of them in parts, in the order of the files. */
+  passages: readonly SourcePassage[];
+  state: "loading" | "ready" | "failed";
+}
+
+function useSources(bookId: string): Sources {
+  const [sources, setSources] = useState<Sources>({
+    files: [],
+    passages: [],
+    state: "loading",
+  });
+  useEffect(() => {
+    let live = true;
+    readSourceFiles(bookId).then(
+      (files) =>
+        live &&
+        setSources({
+          files,
+          passages: files.flatMap(sourcePassages),
+          state: "ready",
+        }),
+      () => live && setSources((before) => ({ ...before, state: "failed" })),
+    );
+    return () => {
+      live = false;
+    };
+  }, [bookId]);
+  return sources;
+}
+
+/** Which files may go into a request, and which only the licence keeps out of
+ * it. `sendOnline` looks at the first rule once more. */
+function usableSources(
+  { files, passages }: Sources,
+  { online, publicBook }: { online: boolean; publicBook: boolean },
+): {
+  passages: SourcePassage[];
+  notOnline: string[];
+  notInBook: string[];
+} {
+  const notOnline = files.filter(
+    (file) => online && !mayUseSource(file, "online"),
+  );
+  const notInBook = files.filter(
+    (file) =>
+      publicBook &&
+      !mayUseSource(file, "publicBook") &&
+      !notOnline.includes(file),
+  );
+  const out = new Set([...notOnline, ...notInBook].map(({ id }) => id));
+  return {
+    passages: passages.filter(({ fileId }) => !out.has(fileId)),
+    notOnline: notOnline.map(({ title }) => title),
+    notInBook: notInBook.map(({ title }) => title),
+  };
 }
 
 /**
@@ -164,6 +244,7 @@ export function ChatScreen({
   isPrivate,
   editing,
   onOpen,
+  onSources,
   onSettings,
   onOnlineAi,
   onPrivacy,
@@ -178,6 +259,7 @@ export function ChatScreen({
   editing: ChatEditing | undefined;
   /** Shows a source where it belongs, in its unit. */
   onOpen: (passage: Passage) => void;
+  onSources: () => void;
   onSettings: () => void;
   onOnlineAi: () => void;
   onPrivacy: () => void;
@@ -191,6 +273,15 @@ export function ChatScreen({
     () =>
       buildPassages(content, { lessonId, unitId }, noteMarkdown, PASSAGE_WORDS),
     [content, lessonId, unitId, noteMarkdown],
+  );
+  const sources = useSources(bookId);
+  const usable = useMemo(
+    () =>
+      usableSources(sources, {
+        online: current?.model.to !== undefined,
+        publicBook: editing?.on === true && !isPrivate,
+      }),
+    [sources, current?.model.to, editing?.on, isPrivate],
   );
   const title = scopeTitle(content, scope);
   const covers: Covers =
@@ -214,7 +305,7 @@ export function ChatScreen({
               ? t("you can edit this Book")
               : t("knows {what}", {
                   what: knows(
-                    passages,
+                    [...passages, ...usable.passages],
                     bookLanguage(lookup.domainContent) !== undefined,
                   ),
                 })}
@@ -227,7 +318,7 @@ export function ChatScreen({
   let body: ReactNode;
   if (title === undefined) {
     body = <p>{t("This part of the Book isn’t there any more.")}</p>;
-  } else if (entries === null) {
+  } else if (entries === null || sources.state === "loading") {
     body = <p>{t("Loading…")}</p>;
   } else if (current?.status.state === "ready") {
     const { model } = current;
@@ -260,21 +351,33 @@ export function ChatScreen({
         title={title}
         covers={covers}
         passages={passages}
+        sources={sources}
+        usable={usable}
+        isPrivate={isPrivate}
         noteMarkdown={noteMarkdown}
         onOpen={onOpen}
+        onSources={onSources}
         onSettings={onSettings}
       />
     );
   } else {
+    // The text goes to another company, whatever model the app itself has.
+    const copyable = usableSources(sources, {
+      online: true,
+      publicBook: false,
+    });
     const copy = (
       <CopyCard
         isPrivate={isPrivate}
+        notCopied={copyable.notOnline}
+        onSources={onSources}
         textFor={(question) =>
           copyText(
             buildAnswerRequest({
               bookId,
               title,
               passages,
+              sources: copyable.passages,
               history: [],
               question,
               domain: lookup.domainContent,
@@ -370,154 +473,6 @@ export function ChatScreen({
   );
 }
 
-function DownloadCard({
-  model,
-  started,
-  onReady,
-}: {
-  model: AiModel;
-  /** The browser is already downloading it, from an earlier visit. */
-  started: boolean;
-  onReady: () => void;
-}) {
-  const [progress, setProgress] = useState<number | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  const controller = useRef<AbortController | null>(null);
-  useEffect(() => () => controller.current?.abort(), []);
-
-  async function download(): Promise<void> {
-    const mine = new AbortController();
-    controller.current = mine;
-    setError(null);
-    setProgress(0);
-    try {
-      await prepareModel(model, setProgress, mine.signal);
-      onReady();
-    } catch (reason) {
-      if (!mine.signal.aborted) {
-        setProgress(null);
-        setError(reason instanceof Error ? reason.message : String(reason));
-      }
-    }
-  }
-
-  const offline = isOffline();
-  return (
-    <section className="card chat-card">
-      <h2>
-        {t("On this device")} <ExperimentalBadge id={model.id} />
-      </h2>
-      <p>
-        {t(
-          "Nothing you ask leaves this device, and it works offline. Small models make more mistakes.",
-        )}
-      </p>
-      <p className="status">{model.about}</p>
-      {progress === null ? (
-        <button
-          className="primary"
-          disabled={offline}
-          onClick={() => void download()}
-        >
-          {started ? t("Continue the download") : t("Download")}
-        </button>
-      ) : (
-        <>
-          <ProgressBar value={progress} max={1} />
-          <p className="status">
-            {progress < 1
-              ? t("{percent} downloaded", {
-                  percent: formatPercent(Math.floor(progress * 100)),
-                })
-              : t("Getting ready…")}
-          </p>
-        </>
-      )}
-      {offline && (
-        <p className="setting-hint">
-          {t(
-            "Offline mode is on. Turn it off in Settings to download the model.",
-          )}
-        </p>
-      )}
-      {error !== null && <p className="error-text">{error}</p>}
-    </section>
-  );
-}
-
-/** The way to an answer that works everywhere, phones included. */
-function OnlineCard({
-  to,
-  onUse,
-}: {
-  /** Who is connected already, if anybody. */
-  to: string | undefined;
-  onUse: () => void;
-}) {
-  const offline = isOffline();
-  return (
-    <section className="card chat-card">
-      <h2>{t("Online")}</h2>
-      <p>
-        {to === undefined
-          ? t(
-              "Questions leave this device and go to a company you choose. You need internet and an account there.",
-            )
-          : t(
-              "Questions leave this device and go to {service}. You need internet and an account there.",
-              { service: to },
-            )}
-      </p>
-      <div className="grade-buttons">
-        <button disabled={offline} onClick={onUse}>
-          {to === undefined
-            ? t("Use online AI")
-            : t("Ask {service}", { service: to })}
-        </button>
-      </div>
-      {offline && (
-        <p className="setting-hint">
-          {t("Offline mode is on. Turn it off in Settings to use online AI.")}
-        </p>
-      )}
-    </section>
-  );
-}
-
-/** Nothing from a private Book leaves the device before this is on (plan 0030
- * decision 10): it may hold material that was never meant to be passed on. */
-function PrivateBookSwitch({
-  to,
-  allowed,
-  onChange,
-}: {
-  to: string;
-  allowed: boolean;
-  onChange: (allowed: boolean) => void;
-}) {
-  return (
-    <section className="card chat-card">
-      <label className="ai-model">
-        <input
-          type="checkbox"
-          checked={allowed}
-          onChange={(event) => onChange(event.target.checked)}
-        />
-        <span>
-          <strong>
-            {t("Send parts of this private Book to {service}", { service: to })}
-          </strong>
-          <span className="status">
-            {t(
-              "Turn this on only if you’re allowed to pass its content on. A copy you may use yourself, like a scanned textbook, usually isn’t yours to pass on.",
-            )}
-          </span>
-        </span>
-      </label>
-    </section>
-  );
-}
-
 /** Whether the browser says it has a connection. */
 function useConnected(): boolean {
   const [connected, setConnected] = useState(navigator.onLine);
@@ -531,68 +486,6 @@ function useConnected(): boolean {
     };
   }, []);
   return connected;
-}
-
-/** The way to ask on a device that has no model: the user takes the question
- * and the material to an app of their own. */
-function CopyCard({
-  isPrivate,
-  textFor,
-}: {
-  isPrivate: boolean;
-  textFor: (question: string) => string;
-}) {
-  const [question, setQuestion] = useState("");
-  const [result, setResult] = useState<string | null>(null);
-  return (
-    <section className="card chat-card">
-      <h2>{t("Copy it to another AI app")}</h2>
-      <p>
-        {t(
-          "We add the cards and notes to your question. The other app gets all of it, and its own rules apply.",
-        )}
-      </p>
-      {isPrivate && (
-        <p>
-          <strong>{t("This is a private Book.")}</strong>{" "}
-          {t("Only pass its content on if you’re allowed to.")}
-        </p>
-      )}
-      <textarea
-        aria-label={t("Your question")}
-        placeholder={t("Your question")}
-        rows={2}
-        value={question}
-        onChange={(event) => {
-          setQuestion(event.target.value);
-          setResult(null);
-        }}
-      />
-      <div className="grade-buttons">
-        <button
-          disabled={question.trim() === ""}
-          onClick={() =>
-            void navigator.clipboard
-              .writeText(textFor(question.trim()))
-              .then(() => setResult(t("Copied. Paste it into the other app.")))
-              .catch(() => setResult(t("Your browser didn’t allow copying.")))
-          }
-        >
-          {t("Copy question and material")}
-        </button>
-      </div>
-      <p className="status" role="status">
-        {result}
-      </p>
-    </section>
-  );
-}
-
-/** Shown until the model has passed the check on this device. */
-export function ExperimentalBadge({ id }: { id: string }) {
-  return readCheck(id)?.passed === true ? null : (
-    <span className="chat-badge">{t("Experimental")}</span>
-  );
 }
 
 function Chat({
@@ -610,8 +503,12 @@ function Chat({
   title,
   covers,
   passages,
+  sources,
+  usable,
+  isPrivate,
   noteMarkdown,
   onOpen,
+  onSources,
   onSettings,
 }: {
   id: string;
@@ -631,8 +528,13 @@ function Chat({
   title: string;
   covers: Covers;
   passages: Passage[];
+  sources: Sources;
+  /** The part of them that this model and this tab may use. */
+  usable: ReturnType<typeof usableSources>;
+  isPrivate: boolean;
   noteMarkdown: (stem: string) => string | undefined;
   onOpen: (passage: Passage) => void;
+  onSources: () => void;
   onSettings: () => void;
 }) {
   // The draft while changes are asked for, `null` otherwise.
@@ -648,7 +550,9 @@ function Chat({
   const [unreached, setUnreached] = useState(false);
   const connected = useConnected();
   const [unsaved, setUnsaved] = useState(false);
-  const [source, setSource] = useState<Passage | null>(null);
+  const [source, setSource] = useState<Material | null>(null);
+  // Here and not in the review, so that a detour to the chat keeps them.
+  const [kept, setKept] = useState<ReadonlyMap<Change, boolean>>(new Map());
   const [startingOver, setStartingOver] = useState(false);
   const controller = useRef<AbortController | null>(null);
   const end = useRef<HTMLDivElement>(null);
@@ -673,7 +577,10 @@ function Chat({
 
   const reviewed =
     editing?.review === undefined ? undefined : messages?.[editing.review];
+  // Without the files nobody can tell whether a suggestion copies from one.
+  const unread = changing && sources.state === "failed";
   const reviewing =
+    !unread &&
     draftBook !== null &&
     reviewed?.changes !== undefined &&
     reviewed.added === undefined;
@@ -698,7 +605,7 @@ function Chat({
    * of it, or `null` when that is nothing. */
   interface Turn {
     request: AiRequest;
-    sent: Passage[];
+    sent: Material[];
     run: (signal: AbortSignal) => Promise<void>;
     result: (half: boolean) => ChatMessage | null;
   }
@@ -708,13 +615,19 @@ function Chat({
       bookId,
       title,
       passages,
+      sources: usable.passages,
       history: historyOf(messages ?? []),
       question,
       domain,
       contextTokens,
       notCovered: NOT_IN_BOOK,
     });
-    const known = knownWith(question);
+    // A word from a file is as good as one from the Book here. In a suggested
+    // change it isn't: the Book would then have a word nobody checked.
+    const known = knownWith(
+      question,
+      ...sent.flatMap((part) => (part.kind === "source" ? part.text : [])),
+    );
     let raw = "";
     return {
       request,
@@ -739,6 +652,9 @@ function Chat({
               role: "assistant",
               text: answer.text,
               sourceIds: answer.sources.map((passage) => passage.id),
+              ...(request.files.length > 0
+                ? { files: [...request.files] }
+                : {}),
               ...(answer.replaced > 0 ? { replaced: answer.replaced } : {}),
             };
       },
@@ -750,10 +666,16 @@ function Chat({
     wish: string,
     contextTokens: number,
   ): Turn {
-    const { request, form, targets } = buildChangeRequest({
+    const {
+      request,
+      form,
+      targets,
+      sources: added,
+    } = buildChangeRequest({
       bookId,
       title,
       targets: changeTargets(draft, scope, PASSAGE_WORDS),
+      sources: usable.passages,
       history: historyOf(messages ?? []),
       wish,
       domain,
@@ -762,7 +684,7 @@ function Chat({
     let raw = "";
     return {
       request,
-      sent: targets,
+      sent: [...targets, ...added],
       run: async (signal) => {
         raw = await model.fillForm(request, form, signal);
       },
@@ -772,12 +694,18 @@ function Chat({
           return null;
         }
         const known = knownWith(wish);
-        const { usable, dropped } = checkChanges(draft, read.changes, known);
+        const { usable: possible, dropped } = checkChanges(
+          draft,
+          read.changes,
+          known,
+          sources.files,
+        );
         return {
           role: "assistant",
           text: readAnswer(read.reason, [], known, false).text,
-          changes: usable.map(({ change }) => change),
+          changes: possible.map(({ change }) => change),
           dropped: [...read.dropped, ...dropped],
+          ...(request.files.length > 0 ? { files: [...request.files] } : {}),
         };
       },
     };
@@ -916,6 +844,10 @@ function Chat({
     deleteChat(id).catch(() => setUnsaved(true));
   }
 
+  const sourceFile =
+    source?.kind === "source"
+      ? sources.files.find(({ id: fileId }) => fileId === source.fileId)
+      : undefined;
   const cards = passages.filter((passage) => passage.kind === "card");
   const suggestions = changing
     ? [
@@ -932,7 +864,7 @@ function Chat({
   const glosses = languageName(domain.domain.glossLanguage, locale);
   // Changes need the draft, and somebody has to be allowed to see it.
   const waiting =
-    messages === null || locked || (changing && draftBook === null);
+    messages === null || locked || unread || (changing && draftBook === null);
 
   if (reviewing && messages !== null && editing !== undefined) {
     return (
@@ -940,18 +872,26 @@ function Chat({
         draft={draftBook}
         changes={reviewed.changes ?? []}
         known={knownWith()}
+        files={sources.files}
+        used={reviewed.files ?? []}
+        kept={kept}
+        onKept={setKept}
         lookup={{ ...lookup, domainContent: draftBook.domainContent }}
         showUnit={scope.unitId === undefined}
         onBack={() => editing.onReview(undefined)}
-        onAdd={(kept) => {
+        onReword={(wish) => {
+          editing.onReview(undefined);
+          void ask(wish);
+        }}
+        onAdd={(chosen, credits) => {
           keep(
             messages.map((message) =>
               message === reviewed
-                ? { ...message, added: kept.length }
+                ? { ...message, added: chosen.length }
                 : message,
             ),
           );
-          editing.onAdd(kept, () => {
+          editing.onAdd(chosen, credits, () => {
             // If it can't be saved, the chat says "added" and nothing worse.
             saveChat(id, messages).catch(() => {});
           });
@@ -963,19 +903,22 @@ function Chat({
   return (
     <>
       {header}
-      {length > 0 && (
-        <details className="card-menu chat-menu">
-          <summary aria-label={t("More actions")}>⋯</summary>
-          <div className="grade-buttons">
+      <details className="card-menu chat-menu">
+        <summary aria-label={t("More actions")}>⋯</summary>
+        <div className="grade-buttons">
+          <button className="plain" onClick={onSources}>
+            {t("Source files")}
+          </button>
+          <button className="plain" onClick={onSettings}>
+            {t("AI settings")}
+          </button>
+          {length > 0 && (
             <button className="plain" onClick={() => setStartingOver(true)}>
               {t("Start over")}
             </button>
-            <button className="plain" onClick={onSettings}>
-              {t("AI settings")}
-            </button>
-          </div>
-        </details>
-      )}
+          )}
+        </div>
+      </details>
       {model.to !== undefined && (
         <p className="chat-strip">
           <strong>
@@ -994,15 +937,41 @@ function Chat({
         </p>
       )}
       {permission}
+      {sources.state === "failed" && (
+        <p className="error-text" role="alert">
+          {t("Your source files couldn’t be read. Reload the app.")}
+        </p>
+      )}
+      {usable.notOnline.length > 0 && (
+        <p className="status">
+          {t("Not sent to {service}, because of the licence: {titles}", {
+            service: model.to ?? "",
+            titles: usable.notOnline.join(", "),
+          })}
+        </p>
+      )}
+      {usable.notInBook.length > 0 && (
+        <p className="status">
+          {t(
+            "Not used for changes to this public Book, because of the licence: {titles}",
+            { titles: usable.notInBook.join(", ") },
+          )}
+        </p>
+      )}
       {language !== undefined && (
         <p className="chat-notice">
           <img className="icon-glyph" src={icon("lock_key")} alt="" />
           <span>
             {words !== null
-              ? t(
-                  "{language} words here come only from this Book. The AI explains in {glosses} and doesn’t write new {language}.",
-                  { language, glosses },
-                )
+              ? usable.passages.length > 0 && !changing
+                ? t(
+                    "{language} words here come only from this Book and your source files. The AI explains in {glosses} and doesn’t write new {language}.",
+                    { language, glosses },
+                  )
+                : t(
+                    "{language} words here come only from this Book. The AI explains in {glosses} and doesn’t write new {language}.",
+                    { language, glosses },
+                  )
               : t(
                   "The app can’t check {language} words in an answer, so compare them with the Book’s cards.",
                   { language },
@@ -1016,6 +985,7 @@ function Chat({
             key={index}
             message={message}
             passages={passages}
+            sources={sources}
             lookup={lookup}
             onSource={setSource}
             onReview={
@@ -1180,7 +1150,22 @@ function Chat({
           </p>
         </form>
       </div>
-      {source !== null && (
+      {source?.kind === "source" && sourceFile !== undefined && (
+        <SourceSheet
+          passage={source}
+          passages={sources.passages}
+          file={sourceFile}
+          note={
+            isPrivate || mayUseSource(sourceFile, "publicBook")
+              ? undefined
+              : t(
+                  "This Book is public, so the AI doesn’t use this text to suggest changes to it.",
+                )
+          }
+          onClose={() => setSource(null)}
+        />
+      )}
+      {source !== null && source.kind !== "source" && (
         <Sheet label={source.title} onDismiss={() => setSource(null)}>
           <h2>{source.title}</h2>
           <Paragraphs text={source.text} />
@@ -1233,14 +1218,16 @@ function Paragraphs({ text, lookup }: { text: string; lookup?: TapLookup }) {
 function Message({
   message,
   passages,
+  sources: { files, passages: fromFiles },
   lookup,
   onSource,
   onReview,
 }: {
   message: ChatMessage;
   passages: Passage[];
+  sources: Sources;
   lookup: TapLookup;
-  onSource: (passage: Passage) => void;
+  onSource: (passage: Material) => void;
   /** Absent while the Book can't be changed. */
   onReview: (() => void) | undefined;
 }) {
@@ -1284,10 +1271,19 @@ function Message({
   }
   // Looked up again on every visit: the Book may have changed since, and a
   // link to a card that is gone would be worse than none.
-  const sources = (message.sourceIds ?? []).flatMap(
-    (id) => passages.find((passage) => passage.id === id) ?? [],
+  const sources: Material[] = (message.sourceIds ?? []).flatMap(
+    (id) =>
+      passages.find((passage) => passage.id === id) ??
+      fromFiles.find((passage) => passage.id === id) ??
+      [],
+  );
+  const credits = files.filter(
+    ({ id, credit }) =>
+      credit !== "" &&
+      sources.some((part) => part.kind === "source" && part.fileId === id),
   );
   const notes = [
+    ...credits.map(({ credit }) => t("Source: {credit}", { credit })),
     sources.length === 0 &&
       ![NOT_COVERED, NOT_IN_BOOK].some((said) => message.text.includes(said)) &&
       t("No card is named as the source, so check this one yourself."),
@@ -1311,7 +1307,11 @@ function Message({
             {sources.map((passage, index) => (
               <button
                 key={passage.id}
-                className="chat-source"
+                className={
+                  passage.kind === "source"
+                    ? "chat-source from-file"
+                    : "chat-source"
+                }
                 onClick={() => onSource(passage)}
               >
                 {index + 1} {passage.title}

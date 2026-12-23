@@ -66,6 +66,7 @@ export function OnlineAiScreen({
 const LEAVES = [
   t("Your question and this chat"),
   t("The cards and notes picked to answer it"),
+  t("Parts of your source files, if their licence allows it"),
   t("Your IP address, as with any website"),
 ];
 const NEVER_SENT = [
@@ -247,6 +248,7 @@ function Connect({
           system: "You are being tested. Reply with the word OK.",
           messages: [{ role: "user", text: "Reply with the word OK." }],
           bookId: null,
+          files: [],
         },
         () => {},
         signal,

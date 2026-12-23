@@ -10,7 +10,7 @@ import { readCheck, saveCheck, useModels } from "../ai/choice";
 import { hasConsent, readConnection, turnOff } from "../ai/connection";
 import { online } from "../ai/online";
 import { formatNumber, t } from "../i18n";
-import { ExperimentalBadge } from "../screens/ChatScreen";
+import { ExperimentalBadge } from "../screens/ChatCards";
 
 function statusText(status: ModelStatus): string {
   switch (status.state) {

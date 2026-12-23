@@ -1799,7 +1799,9 @@ button.text-action {
  * sheet replaced `window.prompt` to be rid of. Scoped here rather than
  * fixed globally: every other disabled button in the app has the same gap,
  * and widening that is a call for a UI pass, not this change. */
-.sheet-actions button:disabled {
+.sheet-actions button:disabled,
+.online-ai button:disabled,
+.change-review + .action-bar button:disabled {
   opacity: 0.45;
 }
 
@@ -3521,6 +3523,9 @@ main.chat-screen {
   color: var(--accent);
   font-size: 0.85rem;
 }
+.chat-source.from-file {
+  border-style: dashed;
+}
 .chat-answer .chips {
   gap: 0.5rem;
   margin-bottom: 0.5rem;
@@ -3723,6 +3728,95 @@ main.chat-screen {
 .change-note.fine {
   color: var(--correct-border);
 }
+/* The user's own files (plan 0030 step 4) */
+.source-list {
+  margin: 1rem 0;
+  padding: 0;
+  list-style: none;
+}
+.source-list li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.75rem 0;
+  border-top: 1px solid var(--card-border);
+}
+.source-list li:last-child {
+  border-bottom: 1px solid var(--card-border);
+}
+.source-list li > div {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.source-list .status,
+.source-licences .status {
+  display: block;
+  margin: 0;
+}
+.source-list button {
+  flex: none;
+}
+.source-text {
+  overflow-wrap: anywhere;
+}
+.source-text mark {
+  color: inherit;
+  background: var(--callout-tip-bg);
+}
+.source-pick {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.25rem;
+  margin: 1rem 0;
+  padding: 1.25rem 1rem;
+  border: 2px dashed var(--card-border);
+  border-radius: 0.75rem;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+.source-pick img {
+  width: 4rem;
+}
+.source-pick input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.source-pick:focus-within {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+.source-licences {
+  margin: 1rem 0;
+  padding: 0;
+  border: 0;
+}
+.source-rules ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.source-rules li,
+.source-rules label {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+.source-rules li {
+  padding: 0.4rem 0;
+}
+.source-rules label {
+  flex: 1;
+}
+.source-rules .no {
+  color: var(--status);
+}
+
 .change-choice {
   display: flex;
   gap: 0.5rem;
