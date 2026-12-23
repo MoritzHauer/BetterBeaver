@@ -75,7 +75,7 @@ def script_checks(item: dict) -> list[str]:
         for answer in CLOZE.findall(p["text"]):
             if contains_word(CLOZE.sub("___", p["text"]), answer):
                 out.append(f"cloze answer «{answer}» also appears outside the gap")
-    elif kind == "question" and not p.get("labels"):
+    elif kind == "question" and p.get("options") and not p.get("labels"):
         for o in p["options"]:
             if o["correct"] and contains_word(p["stem"], o["text"]):
                 out.append(f"the stem contains the correct option «{o['text']}»")
@@ -133,9 +133,19 @@ def blind_matching(items: list[dict], model: str, cache: dict) -> dict[str, str]
     return out
 
 
+def shown(diagram: str) -> str:
+    """A diagram as the learner sees it: `%%` lines are the reasons shown later."""
+    return "\n".join(line for line in diagram.splitlines() if not line.strip().startswith("%%"))
+
+
 def blind_question(item: dict, notes: str, model: str, cache: dict) -> str | None:
     p = item["payload"]
-    opts = "\n".join(f"{n}. {o['text']}" for n, o in enumerate(p["options"], 1))
+    opts = "\n".join(
+        f"{n}. {o['text']}" + (f"\n{shown(o['diagram'])}" if o.get("diagram") else "")
+        for n, o in enumerate(p["options"], 1)
+    )
+    if p.get("diagram"):
+        opts = f"{shown(p['diagram'])}\n\n{opts}"
     if p.get("labels"):
         a, b = p["labels"]
         expected = {str(n): (a if o["correct"] else b) for n, o in enumerate(p["options"], 1)}
@@ -211,6 +221,10 @@ def main() -> None:
             for item in unit_items:
                 if item["kind"] in ("concept", "lexeme"):
                     flag(item["id"], matching.get(item["id"]))
+                elif item["kind"] == "question" and not item["payload"].get("options"):
+                    # ponytail: answered on the diagram (plan 0029). The blind
+                    # test only knows options; the validator checks the rest.
+                    print(f"{item['id']}: not blind-tested, answered on its diagram", file=sys.stderr)
                 elif item["kind"] == "question":
                     flag(item["id"], blind_question(item, unit_notes, args.model, cache))
                 elif item["kind"] == "sentence" and CLOZE.search(item["payload"]["text"]):

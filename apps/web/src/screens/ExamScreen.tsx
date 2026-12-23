@@ -11,26 +11,25 @@
  * here answers are revisitable in both directions until one submit, and the
  * only feedback before it is the navigator's answered/unanswered marks.
  *
- * The boards themselves are the practice session's boards (`questionInputs`),
+ * The boards themselves are the practice session's boards (`QuestionBoard`),
  * so a question reads identically wherever it is asked.
  */
 import { useEffect, useRef, useState } from "react";
 import { ConfirmSheet } from "../components/Sheet";
 import type { Content, Exam } from "@betterbeaver/schema";
-import type { AssignQuestion, ChoiceQuestion } from "@betterbeaver/engine";
 import {
+  type AuthoredQuestion,
   buildTaskSession,
   examIsGenerated,
+  fitAnswer,
+  isAuthoredQuestion,
+  type QuestionAnswer,
   readinessByLesson,
   scoreExam,
-  type ExamAnswer,
   type ExamResult,
 } from "@betterbeaver/engine";
-import {
-  AssignBoard,
-  ChoiceBoard,
-  QuestionFeedback,
-} from "./session/questionInputs";
+import { QuestionBoard } from "./session/QuestionBoard";
+import { QuestionFeedback } from "./session/questionInputs";
 import {
   readExamRecord,
   saveAnswer,
@@ -53,15 +52,15 @@ const TICK_MS = 1000;
 export function buildExamQuestions(
   exam: Exam,
   content: Content,
-): Map<string, ChoiceQuestion | AssignQuestion> {
-  const questions = new Map<string, ChoiceQuestion | AssignQuestion>();
+): Map<string, AuthoredQuestion> {
+  const questions = new Map<string, AuthoredQuestion>();
   for (const entry of exam.questions) {
     const task = content.tasks.find((t) => t.id === entry.taskId);
     if (task === undefined) {
       continue;
     }
     const [built] = buildTaskSession(task, content, () => 0);
-    if (built?.kind === "choice" || built?.kind === "assign") {
+    if (built !== undefined && isAuthoredQuestion(built)) {
       questions.set(entry.taskId, built);
     }
   }
@@ -156,7 +155,7 @@ export function ExamScreen({
     }
   }, [questionIndex]);
 
-  function answerCurrent(taskId: string, answer: ExamAnswer) {
+  function answerCurrent(taskId: string, answer: QuestionAnswer) {
     saveAnswer(exam.id, taskId, answer);
     setRecord(readExamRecord(exam.id));
   }
@@ -178,7 +177,7 @@ export function ExamScreen({
   if (atEnd === true) {
     const answers = new Map(
       Object.entries(record.lastResult?.answers ?? {}),
-    ) as ReadonlyMap<string, ExamAnswer>;
+    ) as ReadonlyMap<string, QuestionAnswer>;
     const result = scoreExam(exam, questions, answers);
     return (
       <ExamReport
@@ -241,27 +240,14 @@ export function ExamScreen({
           Frage {questionIndex + 1} von {exam.questions.length} · {entry.points}{" "}
           {entry.points === 1 ? "Punkt" : "Punkte"}
         </p>
-        {question.kind === "choice" ? (
-          <ChoiceBoard
-            question={question}
-            selected={answer?.kind === "choice" ? answer.selected : []}
-            onChange={(selected) =>
-              answerCurrent(entry.taskId, { kind: "choice", selected })
-            }
-          />
-        ) : (
-          <AssignBoard
-            question={question}
-            chosen={
-              answer?.kind === "assign"
-                ? answer.chosen
-                : question.rows.map(() => null)
-            }
-            onChange={(chosen) =>
-              answerCurrent(entry.taskId, { kind: "assign", chosen })
-            }
-          />
-        )}
+        <QuestionBoard
+          // A board holds what is half done (a box to draw from), which must
+          // not follow the learner to the next question.
+          key={entry.taskId}
+          question={question}
+          answer={fitAnswer(question, answer)}
+          onChange={(next) => answerCurrent(entry.taskId, next)}
+        />
         <div className="exam-actions">
           <button
             disabled={questionIndex === 0}
@@ -431,8 +417,8 @@ function ExamReport({
   exam: Exam;
   content: Content;
   result: ExamResult;
-  answers: ReadonlyMap<string, ExamAnswer>;
-  questions: ReadonlyMap<string, ChoiceQuestion | AssignQuestion>;
+  answers: ReadonlyMap<string, QuestionAnswer>;
+  questions: ReadonlyMap<string, AuthoredQuestion>;
   submitted: boolean;
   onPracticeMissed: (taskIds: string[]) => void;
   onBack: () => void;
@@ -506,41 +492,12 @@ function ExamReport({
                 </p>
                 {question === undefined ? (
                   <p className="status">Diese Frage gibt es nicht mehr.</p>
-                ) : question.kind === "choice" ? (
-                  <ChoiceBoard
-                    question={question}
-                    selected={
-                      answers.get(scored.taskId)?.kind === "choice"
-                        ? (
-                            answers.get(scored.taskId) as {
-                              kind: "choice";
-                              selected: number[];
-                            }
-                          ).selected
-                        : []
-                    }
-                    onChange={() => undefined}
-                    whys={question.whys}
-                    reveal
-                    disabled
-                  />
                 ) : (
-                  <AssignBoard
+                  <QuestionBoard
                     question={question}
-                    chosen={
-                      answers.get(scored.taskId)?.kind === "assign"
-                        ? (
-                            answers.get(scored.taskId) as {
-                              kind: "assign";
-                              chosen: (number | null)[];
-                            }
-                          ).chosen
-                        : question.rows.map(() => null)
-                    }
+                    answer={fitAnswer(question, answers.get(scored.taskId))}
                     onChange={() => undefined}
-                    whys={question.whys}
                     reveal
-                    disabled
                   />
                 )}
                 {/* Plan 0027 §6: the report shows the same teaching the Check

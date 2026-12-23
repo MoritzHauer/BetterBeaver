@@ -3,6 +3,7 @@ import { describe, it, expect } from "vitest";
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { join } from "node:path";
+import { noteDiagramSources } from "./diagram.js";
 import { validateContent } from "./validate.js";
 
 // `BB_CONTENT_DIR` re-points this at a scratch tree, which is how a Book
@@ -109,6 +110,11 @@ describe("content on disk", () => {
         // without an engine->schema->engine cycle, so this on-disk check
         // simply doesn't exercise the dangling-note-imageRef class.
         noteImageRefs: [] as { noteStem: string; stem: string }[],
+        noteDiagrams: noteStems.flatMap((noteStem) =>
+          noteDiagramSources(
+            readFileSync(join(dir, "notes", `${noteStem}.md`), "utf-8"),
+          ).map((source) => ({ noteStem, source })),
+        ),
         audioStems,
         imageStems,
         domain,

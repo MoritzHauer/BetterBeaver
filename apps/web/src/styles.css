@@ -950,6 +950,19 @@ main.session {
   color: var(--on-fill);
 }
 
+/* Some of a question's parts right (plan 0029 §4). */
+.action-bar.partial {
+  background: var(--primary);
+  border-color: var(--primary);
+  color: var(--on-primary);
+}
+
+.action-bar.partial button {
+  background: var(--on-primary);
+  border-color: transparent;
+  color: var(--on-fill);
+}
+
 .action-bar.correct button,
 .action-bar.incorrect button {
   background: var(--on-fill);
@@ -2538,6 +2551,12 @@ textarea {
   margin: 0.35rem 0 0;
 }
 
+/* Straight in the card, where a choice's reason has no padding around it. */
+.card > .option-why {
+  margin: 0;
+  padding: 0 1rem 0.75rem;
+}
+
 .question-feedback {
   background: var(--card-bg-translucent);
   border: 1px solid var(--card-border);
@@ -2647,4 +2666,339 @@ main.exam {
 
 .exam-verdict.passed {
   color: var(--correct-border);
+}
+
+/* ---------------------------------------------------------------------------
+ * Diagrams (plan 0029): the picture, and the boards answered on it.
+ * ------------------------------------------------------------------------ */
+
+/* The SVG stops shrinking at three quarters of its size; a wider one scrolls
+ * here instead of making its text unreadable. */
+.diagram {
+  overflow-x: auto;
+  margin: 1rem 0;
+}
+
+.diagram svg {
+  display: block;
+  height: auto;
+  margin: 0 auto;
+}
+
+.diagram text {
+  fill: var(--fg);
+  font-weight: 600;
+}
+
+.diagram-band rect {
+  fill: var(--callout-note-bg);
+}
+
+.diagram .diagram-band text {
+  fill: var(--vocab);
+  font-weight: 700;
+}
+
+.diagram-box > :is(rect, path) {
+  fill: var(--card-bg);
+  stroke: var(--input-border);
+  stroke-width: 1.5;
+}
+
+.diagram-box > .diagram-lid,
+.diagram-box > .diagram-life {
+  fill: none;
+}
+
+.diagram-box > .diagram-life {
+  stroke: var(--card-border);
+  stroke-dasharray: 3 4;
+}
+
+/* Highlighted by the author: what the question is about, not an answer. */
+.diagram-box.given > :is(rect, path) {
+  fill: var(--callout-tip-bg);
+  stroke: var(--accent);
+  stroke-width: 2.5;
+}
+
+.diagram-box.gap > rect {
+  stroke-dasharray: 5 4;
+}
+
+.diagram-box.selected > rect,
+.diagram-box.selected > path:not(.diagram-lid) {
+  fill: var(--callout-tip-bg);
+  stroke: var(--primary);
+  stroke-width: 3;
+}
+
+.diagram-box.correct > rect,
+.diagram-box.correct > path:not(.diagram-lid) {
+  fill: var(--correct-bg);
+  stroke: var(--correct-border);
+  stroke-width: 2.5;
+}
+
+.diagram-box.incorrect > rect,
+.diagram-box.incorrect > path:not(.diagram-lid) {
+  fill: var(--incorrect-bg);
+  stroke: var(--incorrect-border);
+  stroke-width: 2.5;
+}
+
+.diagram-box.missed > rect,
+.diagram-box.missed > path:not(.diagram-lid) {
+  stroke: var(--correct-border);
+  stroke-width: 2.5;
+  stroke-dasharray: 5 4;
+}
+
+.diagram-line {
+  fill: none;
+  stroke: var(--locked-fg);
+  stroke-width: 2;
+}
+
+.diagram-line.dashed {
+  stroke-dasharray: 6 4;
+}
+
+.diagram-head {
+  fill: var(--locked-fg);
+}
+
+.diagram-arrow.selected .diagram-line {
+  stroke: var(--primary);
+  stroke-width: 4;
+}
+
+.diagram-arrow.selected .diagram-head {
+  fill: var(--primary);
+}
+
+.diagram-arrow:is(.correct, .missed) .diagram-line {
+  stroke: var(--correct-border);
+  stroke-width: 3;
+}
+
+.diagram-arrow:is(.correct, .missed) .diagram-head {
+  fill: var(--correct-border);
+}
+
+.diagram-arrow.incorrect .diagram-line {
+  stroke: var(--incorrect-border);
+  stroke-width: 3;
+}
+
+.diagram-arrow.incorrect .diagram-head {
+  fill: var(--incorrect-border);
+}
+
+.diagram-arrow.missed .diagram-line {
+  stroke-dasharray: 6 5;
+}
+
+/* An arrow's words cross other lines: a halo in the page's colour. */
+.diagram .diagram-words {
+  font-weight: 500;
+  paint-order: stroke;
+  stroke: var(--bg);
+  stroke-width: 5px;
+  stroke-linejoin: round;
+}
+
+.diagram-badge circle {
+  fill: var(--correct-border);
+}
+
+.diagram-badge.incorrect circle {
+  fill: var(--incorrect-border);
+}
+
+.diagram-badge path {
+  fill: none;
+  stroke: var(--bg);
+  stroke-width: 2.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.diagram [role="button"] {
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* A browser's own outline around an SVG group is a box around its lines. */
+.diagram [role="button"]:focus {
+  outline: none;
+}
+
+.diagram [role="button"]:focus-visible > :is(rect, path) {
+  stroke: var(--accent);
+  stroke-width: 4;
+}
+
+/* Dragging draws an arrow, so the page must not scroll under the finger. */
+.diagram-board {
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  border-radius: 0.75rem;
+  background: var(--card-bg-translucent);
+}
+
+.diagram-row {
+  fill: none;
+}
+
+.diagram-row.next {
+  stroke: var(--primary);
+  stroke-width: 1.5;
+  stroke-dasharray: 5 4;
+}
+
+.diagram-row.correct {
+  fill: var(--correct-bg);
+}
+
+.diagram-row.incorrect {
+  fill: var(--incorrect-bg);
+}
+
+.diagram .diagram-number {
+  fill: var(--locked-fg);
+}
+
+.diagram-about {
+  min-height: 3em;
+  margin: 0 0 1rem;
+}
+
+.diagram-source {
+  overflow-x: auto;
+}
+
+.diagram-reasons {
+  list-style: none;
+  margin: 0 0 0.75rem;
+  padding: 0;
+  font-size: 0.9rem;
+}
+
+.diagram-reasons li {
+  margin-top: 0.35rem;
+}
+
+/* "Which diagram is right": the pictures side by side where they fit. */
+.diagram-options {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+}
+
+.diagram-options .diagram {
+  margin: 0;
+}
+
+.diagram-options .card > button:not(.primary):not(.plain) {
+  height: 100%;
+  padding: 0.5rem 0.25rem;
+}
+
+/* A part to sort or a message to place. */
+.diagram-part {
+  flex: 0 0 auto;
+  padding: 0.4rem 0.8rem;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.diagram-part small {
+  display: block;
+  color: var(--locked-fg);
+  font-weight: 500;
+}
+
+.diagram-part:disabled {
+  color: inherit;
+}
+
+.diagram-part.selected {
+  border-color: var(--primary);
+  background: var(--callout-tip-bg);
+  box-shadow: inset 0 0 0 1px var(--primary);
+}
+
+/* The tints are translucent and a zone has a colour of its own. */
+.diagram-part.correct {
+  border-color: var(--correct-border);
+  background: linear-gradient(var(--correct-bg) 0 0) var(--card-bg);
+}
+
+.diagram-part.incorrect {
+  border-color: var(--incorrect-border);
+  background: linear-gradient(var(--incorrect-bg) 0 0) var(--card-bg);
+}
+
+/* One line that scrolls, so the zones below stay where they are. */
+.diagram-tray {
+  display: flex;
+  gap: 0.5rem;
+  overflow-x: auto;
+  padding: 0.25rem 0 0.75rem;
+}
+
+/* Checked: what was never placed is an answer to read, not to pick. */
+.diagram-tray.done {
+  flex-wrap: wrap;
+}
+
+.diagram-zone {
+  border: 1px solid var(--card-border);
+  border-radius: 0.75rem;
+  background: var(--callout-note-bg);
+  margin-bottom: 0.5rem;
+  padding: 0 0.6rem 0.5rem;
+}
+
+.diagram-zone.open {
+  border-color: var(--vocab);
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.diagram-zone > button {
+  padding: 0.25rem 0;
+  color: var(--vocab);
+  text-align: left;
+  width: 100%;
+}
+
+.diagram-zone > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  min-height: 44px;
+}
+
+.diagram-messages {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.5rem;
+}
+
+/* Already placed: it keeps its room, so the others do not jump. */
+.diagram-messages .diagram-part:disabled {
+  visibility: hidden;
+}
+
+.note-editor-diagram-block {
+  flex: 1;
+  min-width: 0;
+}
+
+.note-editor-diagram-block textarea {
+  font-family: ui-monospace, monospace;
+  font-size: 0.85rem;
+  white-space: pre;
+  width: 100%;
 }

@@ -7,6 +7,7 @@ import {
 import { getAssetUrl } from "../content/bundled";
 import type { TapLookup } from "./TappableText";
 import { EntryPopup } from "./EntryPopup";
+import { NoteDiagram } from "./NoteDiagram";
 
 /** Glyph per callout variant (spec 0021-2 §1b) — every one of these PNGs
  * already exists in `public/art/icons/`. Exported: `NoteEditor`'s
@@ -242,6 +243,8 @@ export function NoteView({
                 <ProseBlock as="p" text={block.text} onTap={setTappedSpan} />
               </aside>
             );
+          case "diagram":
+            return <NoteDiagram key={index} source={block.source} />;
           case "figure": {
             // A stem that doesn't resolve (spec 0021-2 §2c) still renders
             // the caption — the useful part — rather than `<img src="undefined">`.

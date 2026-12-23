@@ -130,6 +130,8 @@ export const EXERCISES = [
   "shadowing",
   "choice",
   "assign",
+  "order",
+  "connect",
 ] as const;
 export type Exercise = (typeof EXERCISES)[number];
 
@@ -370,6 +372,9 @@ const questionOptionSchema = z.object({
    *  question is graded, in practice, the Check, Review and the exam
    *  report. Own words. */
   why: z.string().min(1).optional(),
+  /** A picture instead of words (plan 0029 §3): the option is drawn, and
+   *  `text` becomes its name for a screen reader and in lists. */
+  diagram: z.string().min(1).optional(),
 });
 export type QuestionOption = z.infer<typeof questionOptionSchema>;
 
@@ -378,13 +383,27 @@ export type QuestionOption = z.infer<typeof questionOptionSchema>;
  * correctness are properties of the question, not sampled from its unit
  * siblings the way `recognize`'s distractors are.
  *
- * The payload alone decides which of the two task types plays it — `labels`
- * present means `assign`, absent means `choice` — and the validator enforces
- * the pairing (class (af)).
+ * The payload alone decides which task type plays it (`questionTaskType`),
+ * and the validator enforces the pairing (class (af)). `labels` present means
+ * `assign`, absent means `choice`; `marks` and `ask` (plan 0029 §3) are
+ * answered on the diagram instead of by `options`.
  */
 const questionPayloadSchema = z.object({
   stem: z.string().min(1),
-  options: z.array(questionOptionSchema).min(2),
+  /** At least two, unless the question is answered on its diagram, which
+   *  then supplies them (class (ae)/(aj)). */
+  options: z.array(questionOptionSchema).default([]),
+  /** A diagram in the Mermaid subset of `diagram.ts`, shown with the
+   *  question. A box labelled `?` is a gap the options fill. */
+  diagram: z.string().min(1).optional(),
+  /** The answer is these parts of `diagram`: box ids (`cart`) or arrows
+   *  (`cart-->db`), never both. Every part of that kind can be tapped, so
+   *  the wrong answers are the rest of the picture. */
+  marks: z.array(z.string().min(1)).min(1).optional(),
+  /** The answer is `diagram` itself, with one aspect of it hidden: which
+   *  group each box is in, the arrows, or the order of the messages. The
+   *  author draws the finished diagram, so the solution exists once. */
+  ask: z.enum(["sort", "connect", "order"]).optional(),
   /** Present iff this is an `assign` question: exactly two category labels.
    *  Where one of the two is the affirmative one it goes first
    *  (Richtig/Falsch, Geeignet/Nicht geeignet); where the pair is genuinely
@@ -680,6 +699,8 @@ export const TASK_TYPES = [
   "build",
   "choice",
   "assign",
+  "order",
+  "connect",
 ] as const;
 export type TaskType = (typeof TASK_TYPES)[number];
 
@@ -701,6 +722,8 @@ export const TASK_ALLOWED_ITEM_KINDS: Record<TaskType, ItemKind[]> = {
   build: ["sentence"],
   choice: ["question"],
   assign: ["question"],
+  order: ["question"],
+  connect: ["question"],
 };
 
 /**
@@ -721,6 +744,8 @@ export const TASK_REQUIRED_ASSET: Record<TaskType, "audio" | "image" | null> = {
   build: null,
   choice: null,
   assign: null,
+  order: null,
+  connect: null,
 };
 
 /**
@@ -741,11 +766,13 @@ export const TASK_NEEDS_DISTRACTORS: Record<TaskType, boolean> = {
   picture: true,
   // build's word-bank distractors are its own mechanism (engine), not the MCQ sampler.
   build: false,
-  // choice/assign options are authored on the item (plan 0027 §2), so the
+  // A question's options are authored on the item (plan 0027 §2), so the
   // sampler must not run and classes (g)/(r) must not demand same-kind
   // siblings — the load-bearing row of the three.
   choice: false,
   assign: false,
+  order: false,
+  connect: false,
 };
 
 /**
@@ -784,7 +811,11 @@ export const EXERCISE_LEVEL: Record<Exercise, number | null> = {
   "recognize-produce": 4,
   picture: 4,
   scramble: 5,
+  // Plan 0029 §3: `order` is `scramble`'s act and `connect` is `build`'s,
+  // with messages and arrows for words.
+  order: 5,
   build: 6,
+  connect: 6,
   cloze: 7,
   recall: 8,
   write: 9,
@@ -814,6 +845,8 @@ export const TASK_EXERCISES: Record<TaskType, readonly Exercise[]> = {
   shadowing: ["shadowing"],
   choice: ["choice"],
   assign: ["assign"],
+  order: ["order"],
+  connect: ["connect"],
 };
 
 export const taskSchema = z.object({
