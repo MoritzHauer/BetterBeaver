@@ -1,5 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import {
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  within,
+} from "@testing-library/react";
 import type { Content, Exam, Item, Task } from "@betterbeaver/schema";
 import { ExamScreen } from "./ExamScreen";
 import { examKey, readExamRecord } from "../progress/exam-attempts";
@@ -124,18 +130,25 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
+/** Submit, then the confirmation it always asks for. */
+function handIn() {
+  fireEvent.click(screen.getByText("Submit"));
+  const sheet = screen.getByText("Submit the exam?").closest("dialog")!;
+  fireEvent.click(within(sheet).getByText("Submit"));
+}
+
 describe("the exam intro", () => {
   it("shows the ruleset the exam will be scored under", () => {
     renderExam();
-    expect(screen.getByText("2 Fragen")).toBeTruthy();
-    expect(screen.getByText("4 Punkte")).toBeTruthy();
-    expect(screen.getByText("Bestanden ab 60%")).toBeTruthy();
-    expect(screen.getByText("75 Minuten, am Stück")).toBeTruthy();
+    expect(screen.getByText("2 questions")).toBeTruthy();
+    expect(screen.getByText("4 points")).toBeTruthy();
+    expect(screen.getByText("Pass mark 60%")).toBeTruthy();
+    expect(screen.getByText("75 minutes in one go")).toBeTruthy();
   });
 
   it("starts an attempt with an absolute deadline", () => {
     const { onOpenQuestion } = renderExam();
-    fireEvent.click(screen.getByText("Prüfung starten"));
+    fireEvent.click(screen.getByText("Start exam"));
     const record = readExamRecord(exam.id);
     expect(record.attempt).toBeDefined();
     expect(record.attempt!.deadlineAt - record.attempt!.startedAt).toBe(
@@ -156,8 +169,8 @@ describe("the exam intro", () => {
       }),
     );
     renderExam();
-    expect(screen.queryByText("Prüfung starten")).toBeNull();
-    expect(screen.getByText("Weitermachen")).toBeTruthy();
+    expect(screen.queryByText("Start exam")).toBeNull();
+    expect(screen.getByText("Resume")).toBeTruthy();
   });
 
   it("badges an exam whose every question is model-written", () => {
@@ -170,7 +183,7 @@ describe("the exam intro", () => {
       ),
     };
     renderExam({ content: generated });
-    expect(screen.getByText("KI-generiert")).toBeTruthy();
+    expect(screen.getByText("AI-generated")).toBeTruthy();
   });
 
   it("does not badge an exam with one expert-reviewed question", () => {
@@ -184,7 +197,7 @@ describe("the exam intro", () => {
       ),
     };
     renderExam({ content: mixed });
-    expect(screen.queryByText("KI-generiert")).toBeNull();
+    expect(screen.queryByText("AI-generated")).toBeNull();
   });
 });
 
@@ -240,14 +253,14 @@ describe("the exam runner", () => {
   it("marks answered questions in the navigator", () => {
     startedRecord();
     renderExam({ questionIndex: 0 });
-    expect(screen.getByLabelText("Frage 1, offen")).toBeTruthy();
+    expect(screen.getByLabelText("Question 1, open")).toBeTruthy();
     fireEvent.click(screen.getByText("Bausteinsicht"));
-    expect(screen.getByLabelText("Frage 1, beantwortet")).toBeTruthy();
-    expect(screen.getByLabelText("Frage 2, offen")).toBeTruthy();
+    expect(screen.getByLabelText("Question 1, answered")).toBeTruthy();
+    expect(screen.getByLabelText("Question 2, open")).toBeTruthy();
   });
 
   it("opens each question at its top, after the navigator centres", () => {
-    // Weiter sits below a question taller than a phone screen. The
+    // Next sits below a question taller than a phone screen. The
     // navigator's `scrollIntoView` only happened to pull the window most of
     // the way up; the screen's own reset has to land last.
     const calls: string[] = [];
@@ -274,7 +287,7 @@ describe("the exam runner", () => {
     startedRecord();
     const { onOpenReport } = renderExam({ questionIndex: 0 });
     fireEvent.click(screen.getByText("Bausteinsicht"));
-    fireEvent.click(screen.getByText("Abgeben"));
+    handIn();
     const record = readExamRecord(exam.id);
     expect(record.attempt).toBeUndefined();
     expect(record.lastResult?.answers[choiceTask.id]).toEqual({
@@ -282,6 +295,17 @@ describe("the exam runner", () => {
       selected: [0],
     });
     expect(onOpenReport).toHaveBeenCalled();
+  });
+
+  it("asks before handing in, and says what is still open", () => {
+    startedRecord();
+    const { onOpenReport } = renderExam({ questionIndex: 0 });
+    fireEvent.click(screen.getByText("Bausteinsicht"));
+    fireEvent.click(screen.getByText("Submit"));
+    screen.getByText("1 question is still open. You cannot answer it later.");
+    fireEvent.click(screen.getByText("Keep going"));
+    expect(onOpenReport).not.toHaveBeenCalled();
+    expect(readExamRecord(exam.id).attempt).toBeDefined();
   });
 
   it("submits immediately when opened past its deadline", () => {
@@ -313,7 +337,7 @@ describe("the exam runner", () => {
     startedRecord();
     renderExam({ questionIndex: 0 });
     fireEvent.click(screen.getByText("Bausteinsicht"));
-    fireEvent.click(screen.getByText("Abgeben"));
+    handIn();
     const keys = Object.keys(localStorage);
     expect(keys.filter((key) => key.startsWith("bb.item."))).toEqual([]);
     expect(keys.filter((key) => key.startsWith("bb.streak."))).toEqual([]);
@@ -326,7 +350,7 @@ describe("the exam report", () => {
   it("says there is no result yet when nothing was submitted", () => {
     renderExam({ atEnd: true });
     expect(
-      screen.getByText("Für diese Prüfung gibt es noch kein Ergebnis."),
+      screen.getByText("There is no result for this exam yet."),
     ).toBeTruthy();
   });
 
@@ -347,11 +371,11 @@ describe("the exam report", () => {
       }),
     );
     const { onPracticeMissed } = renderExam({ atEnd: true });
-    expect(screen.getByText("Nicht bestanden")).toBeTruthy();
+    expect(screen.getByText("Not passed")).toBeTruthy();
     expect(
-      screen.getByText(/2 von 4 Punkten · 50\.0% · bestanden ab 60%/),
+      screen.getByText(/2 of 4 points · 50\.0% · pass mark 60%/),
     ).toBeTruthy();
-    fireEvent.click(screen.getByText("Falsche Fragen üben (1)"));
+    fireEvent.click(screen.getByText("Practice the missed questions (1)"));
     expect(onPracticeMissed).toHaveBeenCalledWith([assignTask.id]);
   });
 
@@ -369,7 +393,7 @@ describe("the exam report", () => {
       }),
     );
     renderExam({ atEnd: true });
-    expect(screen.getByText("Bestanden")).toBeTruthy();
-    expect(screen.queryByText(/Falsche Fragen üben/)).toBeNull();
+    expect(screen.getByText("Passed")).toBeTruthy();
+    expect(screen.queryByText(/Practice the missed questions/)).toBeNull();
   });
 });

@@ -12,6 +12,7 @@ import {
   type RemoteAsset,
 } from "./storage";
 import { getSupabase } from "./supabase";
+import { t } from "../i18n";
 
 /**
  * Publish-time validation (plan 0012 §3): the draft, assembled with the
@@ -47,7 +48,11 @@ export async function validateForPublish(
     .from("catalog")
     .select("id,kind,published,schema_version");
   if (error) {
-    return [`could not load the published catalog: ${error.message}`];
+    return [
+      t("could not load the published catalog: {message}", {
+        message: error.message,
+      }),
+    ];
   }
   const books = new Map<string, BookDocument>();
   const domains = new Map<string, DomainDocument>();
@@ -59,7 +64,10 @@ export async function validateForPublish(
   }[]) {
     if (row.schema_version > CONTENT_SCHEMA_VERSION) {
       return [
-        `the published catalog contains newer-schema content (${row.id}) — update the app before publishing`,
+        t(
+          "the published catalog contains newer-schema content ({id}) — update the app before publishing",
+          { id: row.id },
+        ),
       ];
     }
     // Backend document ids are kind-prefixed; the builder keys on content ids.
@@ -98,7 +106,9 @@ export async function validateForPublish(
     );
   } catch (err) {
     return [
-      `could not check the published assets: ${err instanceof Error ? err.message : String(err)}`,
+      t("could not check the published assets: {reason}", {
+        reason: err instanceof Error ? err.message : String(err),
+      }),
     ];
   }
   const assetStems = mergeAssetStems(

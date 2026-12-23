@@ -1,4 +1,5 @@
 import { useLayoutEffect, useRef, type ReactNode } from "react";
+import { t } from "../../i18n";
 
 /**
  * The session's one action zone (plan 0003), shared by every interaction and
@@ -50,9 +51,11 @@ export function VerdictBar({
 }) {
   return (
     <ActionBar verdict={verdict}>
-      <p className="verdict">{verdict === "correct" ? "Correct!" : detail}</p>
+      <p className="verdict">
+        {verdict === "correct" ? t("Correct!") : detail}
+      </p>
       <button autoFocus onClick={advance}>
-        Continue
+        {t("Continue")}
       </button>
     </ActionBar>
   );

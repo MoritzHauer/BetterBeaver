@@ -18,6 +18,7 @@ import type { LexiconAccess, NoteAsset } from "../../components/NoteEditor";
 import type { AssetView } from "./AssetsManager";
 import type { EditSessionValue } from "./EditSessionContext";
 import { type Entity, firstResourceId } from "./types";
+import { t } from "../../i18n";
 
 /** Shared support for editing the learner screens in place (plan 0021 �§3).
  * The mutations live here, not in the screens: every one of them has to pick
@@ -219,7 +220,7 @@ export function unitEditOps(
       }
       setItemIds(list(rawUnit.itemIds).filter((x) => x !== id));
     },
-    removeLabel: (id) => (isBookItem(id) ? "Delete" : "Unlink"),
+    removeLabel: (id) => (isBookItem(id) ? t("Delete") : t("Unlink")),
     moveRow: (id, delta) =>
       setItemIds(moveId(list(rawUnit.itemIds), id, delta)),
     addItem: (kind) => {
@@ -263,7 +264,7 @@ export function unitEditOps(
       // Seed the heading a note is titled by. Without it a brand-new note
       // has no `# ` line, so every list labels it by its stem — a UUID since
       // spec 0018 generated ids.
-      const withNote = setNote(book, stem, "# New note\n\n");
+      const withNote = setNote(book, stem, `# ${t("New note")}\n\n`);
       session.changeBook(
         upsertEntity(withNote, "units", {
           ...rawUnit,

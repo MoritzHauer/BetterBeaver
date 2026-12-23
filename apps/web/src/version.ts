@@ -1,3 +1,4 @@
+import { t } from "./i18n";
 /**
  * Build stamp, shown on the About screen.
  *
@@ -19,6 +20,17 @@ export const APP_VERSION =
 /** Short commit sha of the deployed build; empty outside CI (`GITHUB_SHA`). */
 export const APP_COMMIT =
   typeof __APP_COMMIT__ === "undefined" ? "" : __APP_COMMIT__;
+
+/** "Version 0.10.0 · build abc1234", without the build outside CI. */
+export function versionLine(): string {
+  const version = t("Version {version}", { version: APP_VERSION });
+  return APP_COMMIT === ""
+    ? version
+    : t("{version} · build {commit}", {
+        version,
+        commit: APP_COMMIT,
+      });
+}
 
 /** Public source. Linked from About and from the README. */
 export const REPO_URL = "https://github.com/MoritzHauer/BetterBeaver";

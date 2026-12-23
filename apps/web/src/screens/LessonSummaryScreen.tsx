@@ -11,6 +11,7 @@ import {
   type Streak,
   type UnitProgress,
 } from "@betterbeaver/engine";
+import { locale, t } from "../i18n";
 
 /** The scheduling units that belong to `lesson`'s own units (plan 0020 §5):
  * filters the content-wide `schedulingUnits(content)` down to whatever a
@@ -46,14 +47,14 @@ export function formatDue(due: Date, now: Date): string {
   // its past date under "Next review" would be a lie — it is due *now*.
   // `localDay` is zero-padded YYYY-MM-DD, so string order is date order.
   if (day <= localDay(now)) {
-    return "Today";
+    return t("Today");
   }
   const tomorrow = new Date(now);
   tomorrow.setDate(tomorrow.getDate() + 1);
   if (day === localDay(tomorrow)) {
-    return "Tomorrow";
+    return t("Tomorrow");
   }
-  return due.toLocaleDateString();
+  return due.toLocaleDateString(locale);
 }
 
 interface LessonTiles {
@@ -130,7 +131,7 @@ export function LessonSummaryScreen({
     // the "Unknown unit" shape the session branches use.
     return (
       <main>
-        <p>Unknown lesson: {lessonId}</p>
+        <p>{t("Unknown lesson: {lessonId}", { lessonId })}</p>
       </main>
     );
   }
@@ -138,7 +139,7 @@ export function LessonSummaryScreen({
   if (tiles === null) {
     return (
       <main>
-        <p>Loading&hellip;</p>
+        <p>{t("Loading…")}</p>
       </main>
     );
   }
@@ -154,26 +155,26 @@ export function LessonSummaryScreen({
           alt=""
         />
       ) : null}
-      <h2>{next === null ? "Book complete!" : "Lesson complete!"}</h2>
+      <h2>{next === null ? t("Book complete!") : t("Lesson complete!")}</h2>
       {next !== null ? <p>{lesson.title}</p> : null}
 
       <div className="stat-tiles">
         <div className="stat-tile">
           <span className="stat-value">{tiles.units}</span>
-          <span className="status">Units</span>
+          <span className="status">{t("Units")}</span>
         </div>
         <div className="stat-tile">
           <span className="stat-value">{tiles.questions}</span>
-          <span className="status">Questions</span>
+          <span className="status">{t("Questions")}</span>
         </div>
         <div className="stat-tile">
           <span className="stat-value">{tiles.inReview}</span>
-          <span className="status">In review</span>
+          <span className="status">{t("In review")}</span>
         </div>
         {tiles.nextReviewLabel !== null ? (
           <div className="stat-tile">
             <span className="stat-value">{tiles.nextReviewLabel}</span>
-            <span className="status">Next review</span>
+            <span className="status">{t("Next review")}</span>
           </div>
         ) : null}
         {tiles.streak !== null ? (
@@ -190,7 +191,7 @@ export function LessonSummaryScreen({
               />{" "}
               {tiles.streak.length}
             </span>
-            <span className="status">Day streak</span>
+            <span className="status">{t("Day streak")}</span>
           </div>
         ) : null}
       </div>
@@ -202,11 +203,11 @@ export function LessonSummaryScreen({
             src={`${import.meta.env.BASE_URL}art/icons/play.png`}
             alt=""
           />{" "}
-          Next lesson
+          {t("Next lesson")}
         </button>
       ) : null}
       <button className={next !== null ? "plain" : "primary"} onClick={onBack}>
-        Back to Book
+        {t("Back to Book")}
       </button>
     </main>
   );

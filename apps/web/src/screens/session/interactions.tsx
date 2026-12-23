@@ -46,11 +46,14 @@ import {
 } from "../../components/KeyboardSetupCard";
 import { ActionBar, VerdictBar, type Verdict } from "./ActionBar";
 import { AssignBoard, ChoiceBoard, QuestionFeedback } from "./questionInputs";
+import { t } from "../../i18n";
 
 function AudioPlayer({ bookId, stem }: { bookId: string; stem: string }) {
   const url = getAssetUrl(bookId, "audio", stem);
   if (url === undefined) {
-    return <p className="status">Missing audio asset: {stem}</p>;
+    return (
+      <p className="status">{t("Missing audio asset: {stem}", { stem })}</p>
+    );
   }
   return <audio controls src={url} />;
 }
@@ -66,7 +69,9 @@ function ImageDisplay({
 }) {
   const url = getAssetUrl(bookId, "img", stem);
   if (url === undefined) {
-    return <p className="status">Missing image asset: {stem}</p>;
+    return (
+      <p className="status">{t("Missing image asset: {stem}", { stem })}</p>
+    );
   }
   return <img src={url} alt={alt} />;
 }
@@ -142,7 +147,7 @@ function ChoiceList({
       {picked !== null ? (
         <VerdictBar
           verdict={picked === correctIndex ? "correct" : "incorrect"}
-          detail={`Answer: ${choices[correctIndex]}`}
+          detail={t("Answer: {answer}", { answer: choices[correctIndex]! })}
           advance={advance}
         />
       ) : null}
@@ -195,16 +200,16 @@ function SelfGradeReveal({
                 the two buttons look identical again — which is the confusion
                 the ladder exists to remove. */}
             <button disabled={graded} onClick={() => grade("again")}>
-              Again
-              <small>start over</small>
+              {t("Again")}
+              <small>{t("start over")}</small>
             </button>
             <button disabled={graded} onClick={() => grade("hard")}>
-              Hard
-              <small>keep my place</small>
+              {t("Hard")}
+              <small>{t("keep my place")}</small>
             </button>
             <button disabled={graded} onClick={() => grade("good")}>
-              Good
-              <small>advance</small>
+              {t("Good")}
+              <small>{t("advance")}</small>
             </button>
           </div>
         )}
@@ -259,13 +264,13 @@ function NoteReview({
       <ActionBar>
         <div className="grade-buttons">
           <button disabled={graded} onClick={() => grade("again")}>
-            Again
+            {t("Again")}
           </button>
           <button disabled={graded} onClick={() => grade("hard")}>
-            Hard
+            {t("Hard")}
           </button>
           <button disabled={graded} onClick={() => grade("good")}>
-            Good
+            {t("Good")}
           </button>
         </div>
       </ActionBar>
@@ -287,7 +292,7 @@ function HintReveal({ text }: { text: string }) {
       className="plain text-action"
       onClick={() => setRevealed(true)}
     >
-      Hint
+      {t("Hint")}
     </button>
   );
 }
@@ -434,13 +439,13 @@ function TypedInput({
       {result === null ? (
         <ActionBar>
           <button className="primary" type="submit" form={formId}>
-            Check
+            {t("Check|verb")}
           </button>
         </ActionBar>
       ) : (
         <VerdictBar
           verdict={result}
-          detail={`Answer: ${target}`}
+          detail={t("Answer: {answer}", { answer: target })}
           advance={advance}
         />
       )}
@@ -562,13 +567,15 @@ function ScrambleInteraction({
                 : answer.length === 0
             }
           >
-            Check
+            {t("Check|verb")}
           </button>
         </ActionBar>
       ) : (
         <VerdictBar
           verdict={result}
-          detail={`Answer: ${question.targetTokens.join(" ")}`}
+          detail={t("Answer: {answer}", {
+            answer: question.targetTokens.join(" "),
+          })}
           advance={advance}
         />
       )}
@@ -808,13 +815,13 @@ function AuthoredQuestionView({
       {checked === null ? (
         <ActionBar>
           <button className="primary" disabled={!complete} onClick={check}>
-            Check
+            {t("Check|verb")}
           </button>
         </ActionBar>
       ) : (
         <VerdictBar
           verdict={checked ? "correct" : "incorrect"}
-          detail="Not quite — the correct answer is marked."
+          detail={t("Not quite — the correct answer is marked.")}
           advance={advance}
         />
       )}
@@ -830,37 +837,37 @@ function AuthoredQuestionView({
 export function questionInstruction(question: Question): string {
   switch (question.kind) {
     case "recognize":
-      return "Pick the matching meaning";
+      return t("Pick the matching meaning");
     case "recall":
-      return "Do you remember this?";
+      return t("Do you remember this?");
     case "cloze":
-      return "Fill in the gap";
+      return t("Fill in the gap");
     case "dictation":
-      return "Type what you hear";
+      return t("Type what you hear");
     case "scramble":
-      return "Put the words in order";
+      return t("Put the words in order");
     case "build":
-      return "Build the sentence";
+      return t("Build the sentence");
     case "matching":
-      return "Match the pairs";
+      return t("Match the pairs");
     case "listen":
-      return "What did you hear?";
+      return t("What did you hear?");
     case "shadowing":
-      return "Listen and repeat aloud";
+      return t("Listen and repeat aloud");
     case "minimal-pair":
-      return "Which one did you hear?";
+      return t("Which one did you hear?");
     case "picture":
-      return "What is in the picture?";
+      return t("What is in the picture?");
     case "note":
-      return "Do you remember this note?";
+      return t("Do you remember this note?");
     case "write":
-      return "Type the matching term";
+      return t("Type the matching term");
     case "choice":
       return question.selectCount === 1
-        ? "Choose one answer"
-        : `Choose ${question.selectCount} answers`;
+        ? t("Choose one answer")
+        : t("Choose {count} answers", { count: question.selectCount });
     case "assign":
-      return "Sort each statement";
+      return t("Sort each statement");
     default:
       question satisfies never;
       throw new Error(`unknown question kind: ${(question as Question).kind}`);
@@ -900,7 +907,7 @@ export function renderInteraction(
           <p className="prompt">{question.prompt}</p>
           <SelfGradeReveal
             lines={question.reveal}
-            revealLabel="Show answer"
+            revealLabel={t("Show answer")}
             unitId={question.unitId}
             applySelf={applySelf}
             advance={advance}
@@ -998,7 +1005,7 @@ export function renderInteraction(
           <AudioPlayer bookId={bookId} stem={question.audioStem} />
           <SelfGradeReveal
             lines={question.transcript}
-            revealLabel="Show transcript"
+            revealLabel={t("Show transcript")}
             unitId={question.unitId}
             applySelf={applySelf}
             advance={advance}

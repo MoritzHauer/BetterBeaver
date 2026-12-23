@@ -1,3 +1,4 @@
+import { t } from "../i18n";
 /** Impressum (§ 5 DDG). */
 export function ImpressumScreen({ onBack }: { onBack: () => void }) {
   return (
@@ -7,13 +8,13 @@ export function ImpressumScreen({ onBack }: { onBack: () => void }) {
           <img
             className="icon-glyph"
             src={`${import.meta.env.BASE_URL}art/icons/arrow_W.png`}
-            alt="Back"
+            alt={t("Back")}
           />
         </button>
         <h1>Impressum</h1>
       </header>
       <section className="card">
-        <p>Information pursuant to § 5 DDG</p>
+        <p>{t("Information pursuant to § 5 DDG")}</p>
         <p>
           Moritz Hauer
           <br />
@@ -21,15 +22,18 @@ export function ImpressumScreen({ onBack }: { onBack: () => void }) {
           <br />
           76131 Karlsruhe
           <br />
-          Germany
+          {t("Germany")}
         </p>
         <p>
-          <strong>Contact</strong>
+          <strong>{t("Contact")}</strong>
           <br />
-          E-mail: <a href="mailto:info@betterbeaver.de">info@betterbeaver.de</a>
+          {t("E-mail:")}{" "}
+          <a href="mailto:info@betterbeaver.de">info@betterbeaver.de</a>
         </p>
         <p>
-          Responsible for the content under § 18 Abs. 2 MStV: as given above.
+          {t(
+            "Responsible for the content under § 18 Abs. 2 MStV: as given above.",
+          )}
         </p>
       </section>
     </main>

@@ -121,6 +121,8 @@ describe("edit mode as a route flag", () => {
 
   it("survives book → lesson → unit and back", async () => {
     await enterEditMode();
+    // The header's own Edit did nothing in here and crowded the way back.
+    expect(screen.getAllByRole("button", { name: "Edit" })).toHaveLength(1);
 
     // Down: Book → Lesson. From slice 7 the lesson card holds inputs, so
     // opening it is its own control rather than the whole card.

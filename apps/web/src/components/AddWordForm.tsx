@@ -2,6 +2,7 @@ import { useState } from "react";
 import type { Domain, Item } from "@betterbeaver/schema";
 import { DOMAIN_ENTRY_KIND } from "@betterbeaver/schema";
 import { newUserEntryId } from "../progress/user-entries";
+import { t } from "../i18n";
 
 /** Add-word form (plan 0006): the Vocabulary screen's own entry point (step
  * 3), the tap-to-lookup popup's not-found fallback (step 4), and the note
@@ -88,37 +89,37 @@ export function AddWordForm({
         <>
           <input
             type="text"
-            placeholder="Script"
+            placeholder={t("Script")}
             value={script}
             onChange={(event) => setScript(event.target.value)}
           />
           <input
             type="text"
-            placeholder="Transliteration"
+            placeholder={t("Transliteration")}
             value={transliteration}
             onChange={(event) => setTransliteration(event.target.value)}
           />
           <input
             type="text"
-            placeholder="Gloss (meaning)"
+            placeholder={t("Gloss (meaning)")}
             value={gloss}
             onChange={(event) => setGloss(event.target.value)}
           />
           <input
             type="text"
-            placeholder="Usage note (optional)"
+            placeholder={t("Usage note (optional)")}
             value={usageNote}
             onChange={(event) => setUsageNote(event.target.value)}
           />
           <input
             type="text"
-            placeholder="Example sentence (optional)"
+            placeholder={t("Example sentence (optional)")}
             value={exampleText}
             onChange={(event) => setExampleText(event.target.value)}
           />
           <input
             type="text"
-            placeholder="Example translation (optional)"
+            placeholder={t("Example translation (optional)")}
             value={exampleTranslation}
             onChange={(event) => setExampleTranslation(event.target.value)}
           />
@@ -127,19 +128,19 @@ export function AddWordForm({
         <>
           <input
             type="text"
-            placeholder="Term"
+            placeholder={t("Term")}
             value={term}
             onChange={(event) => setTerm(event.target.value)}
           />
           <input
             type="text"
-            placeholder="Definition"
+            placeholder={t("Definition")}
             value={definition}
             onChange={(event) => setDefinition(event.target.value)}
           />
           <input
             type="text"
-            placeholder="Example (optional)"
+            placeholder={t("Example (optional)")}
             value={exampleText}
             onChange={(event) => setExampleText(event.target.value)}
           />
@@ -147,9 +148,9 @@ export function AddWordForm({
       )}
       <div className="grade-buttons">
         <button className="primary" disabled={!valid} onClick={submit}>
-          Add word
+          {t("Add word")}
         </button>
-        <button onClick={onCancel}>Cancel</button>
+        <button onClick={onCancel}>{t("Cancel")}</button>
       </div>
     </div>
   );

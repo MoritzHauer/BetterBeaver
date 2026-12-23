@@ -32,6 +32,7 @@ import {
   emptySummary,
   type SessionSummary,
 } from "./session/SummaryPanel";
+import { t } from "../i18n";
 
 export type { SessionSummary };
 
@@ -58,15 +59,15 @@ function SkipSheet({
   onSkip: (skip: SkipLength) => void;
 }) {
   return (
-    <Sheet label="Skip this card" onDismiss={onCancel}>
+    <Sheet label={t("Skip this card")} onDismiss={onCancel}>
       <div className="sheet-prompt">
         <img
           className="summary-icon"
           src={`${import.meta.env.BASE_URL}art/icons/pause.png`}
           alt=""
         />
-        <h2>Skip this card</h2>
-        <p>It comes back on its own — pick how long to rest it.</p>
+        <h2>{t("Skip this card")}</h2>
+        <p>{t("It comes back on its own — pick how long to rest it.")}</p>
         <div className="sheet-actions">
           {SKIP_SHEET_OPTIONS.map(({ skip, label }) => (
             <button key={skip} onClick={() => onSkip(skip)}>
@@ -80,9 +81,9 @@ function SkipSheet({
 }
 
 const SKIP_SHEET_OPTIONS: { skip: SkipLength; label: string }[] = [
-  { skip: "week", label: "1 week" },
-  { skip: "month", label: "1 month" },
-  { skip: "year", label: "1 year" },
+  { skip: "week", label: t("1 week") },
+  { skip: "month", label: t("1 month") },
+  { skip: "year", label: t("1 year") },
 ];
 
 /**
@@ -114,7 +115,7 @@ function SessionMenu({ children }: { children: React.ReactNode }) {
     <div className="session-menu" ref={ref}>
       <button
         className="plain session-menu-toggle"
-        aria-label="More options"
+        aria-label={t("More options")}
         aria-expanded={open}
         onClick={() => setOpen((value) => !value)}
       >
@@ -386,7 +387,7 @@ export function SessionScreen({
     <main className="session" {...swipe}>
       <BookWatermark bookId={bookId} />
       <header className="session-header">
-        <button className="plain exit" aria-label="Exit" onClick={onExit}>
+        <button className="plain exit" aria-label={t("Exit")} onClick={onExit}>
           &#10005;
         </button>
         <div
@@ -423,7 +424,7 @@ export function SessionScreen({
               src={`${import.meta.env.BASE_URL}art/icons/pause.png`}
               alt=""
             />{" "}
-            Skip
+            {t("Skip")}
           </button>
         ) : null}
         {skipSheetOpen ? (
@@ -445,7 +446,7 @@ export function SessionScreen({
                   src={`${import.meta.env.BASE_URL}art/icons/pin.png`}
                   alt=""
                 />{" "}
-                {isPinned ? "Pinned" : "Pin"}
+                {isPinned ? t("Pinned") : t("Pin")}
               </button>
             ) : null}
             {showEdit ? (
@@ -455,7 +456,7 @@ export function SessionScreen({
                   src={`${import.meta.env.BASE_URL}art/icons/edit.png`}
                   alt=""
                 />{" "}
-                Edit
+                {t("Edit")}
               </button>
             ) : null}
             {showFeedback ? (

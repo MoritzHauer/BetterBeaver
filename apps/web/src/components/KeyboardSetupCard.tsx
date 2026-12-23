@@ -1,3 +1,4 @@
+import { t } from "../i18n";
 /**
  * The keyboard setup card (plan 0025 §10).
  *
@@ -44,22 +45,30 @@ export function keyboardPlatform(userAgent: string): KeyboardPlatform {
  * one Android skin does not describe the next. */
 const STEPS: Record<KeyboardPlatform, string[]> = {
   android: [
-    "Open Settings, then System · Languages & input · On-screen keyboard.",
-    "Pick Gboard (it ships on most Android phones), then Languages · Add keyboard.",
-    "Search for the language you are learning and add it.",
-    "While typing, hold the globe or space bar to switch to it.",
+    t("Open Settings, then System · Languages & input · On-screen keyboard."),
+    t(
+      "Pick Gboard (it ships on most Android phones), then Languages · Add keyboard.",
+    ),
+    t("Search for the language you are learning and add it."),
+    t("While typing, hold the globe or space bar to switch to it."),
   ],
   ios: [
-    "Open Settings, then General · Keyboard · Keyboards · Add New Keyboard.",
-    "If the language is listed, add it and you are done.",
-    "If it is not, iOS does not ship it — installing Gboard or Keyman from the App Store adds it, which asks for “Allow Full Access”.",
-    "While typing, tap the globe to switch to it.",
+    t("Open Settings, then General · Keyboard · Keyboards · Add New Keyboard."),
+    t("If the language is listed, add it and you are done."),
+    t(
+      "If it is not, iOS does not ship it — installing Gboard or Keyman from the App Store adds it, which asks for “Allow Full Access”.",
+    ),
+    t("While typing, tap the globe to switch to it."),
   ],
   desktop: [
-    "Windows: Settings · Time & language · Language & region · Add a language.",
-    "macOS: System Settings · Keyboard · Input Sources · Add.",
-    "Linux: add the layout in your desktop's keyboard settings.",
-    "Then switch layouts while you type — usually the taskbar's language button.",
+    t(
+      "Windows: Settings · Time & language · Language & region · Add a language.",
+    ),
+    t("macOS: System Settings · Keyboard · Input Sources · Add."),
+    t("Linux: add the layout in your desktop's keyboard settings."),
+    t(
+      "Then switch layouts while you type — usually the taskbar's language button.",
+    ),
   ],
 };
 
@@ -82,12 +91,18 @@ export function KeyboardSetupCard({
 }) {
   return (
     <section className="card keyboard-setup">
-      <h2>Typing {chars.join(" ")}</h2>
+      <h2>{t("Typing {keys}", { keys: chars.join(" ") })}</h2>
       <p className="status">
-        {chars.length === 1 ? "This character is" : "These characters are"} part
-        of the script you are learning, and most keyboards do not have{" "}
-        {chars.length === 1 ? "it" : "them"}. Adding the language's own keyboard
-        layout is the fix that works everywhere in your phone, not just here.
+        {chars.length === 1
+          ? t(
+              "This character is part of the script you are learning, and most keyboards do not have it.",
+            )
+          : t(
+              "These characters are part of the script you are learning, and most keyboards do not have them.",
+            )}{" "}
+        {t(
+          "Adding the language's own keyboard layout is the fix that works everywhere on your phone, not just here.",
+        )}
       </p>
       <ol>
         {STEPS[platform].map((step) => (
@@ -100,12 +115,13 @@ export function KeyboardSetupCard({
           checked={extraKeys}
           onChange={(event) => onToggleExtraKeys(event.target.checked)}
         />{" "}
-        Can&rsquo;t add a layout? Show {chars.join(" ")} under typed answers
-        instead.
+        {t("Can’t add a layout? Show {keys} under typed answers instead.", {
+          keys: chars.join(" "),
+        })}
       </label>
       {onDismiss !== undefined && (
         <button className="primary" onClick={onDismiss}>
-          Got it
+          {t("Got it")}
         </button>
       )}
     </section>

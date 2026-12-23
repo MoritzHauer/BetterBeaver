@@ -18,6 +18,7 @@ import {
   type AssignQuestion,
   type ChoiceQuestion,
 } from "@betterbeaver/engine";
+import { t } from "../../i18n";
 
 /**
  * The order a board lists its options in, as authored indices.
@@ -132,11 +133,14 @@ export function ChoiceBoard({
   return (
     <>
       <QuestionStem stem={question.stem} />
-      <p className="status">
-        {question.selectCount === 1
-          ? "Choose one."
-          : `Choose ${question.selectCount}. (${selected.length}/${question.selectCount})`}
-      </p>
+      {question.selectCount > 1 && (
+        <p className="status">
+          {t("{n} of {count} chosen", {
+            n: selected.length,
+            count: question.selectCount,
+          })}
+        </p>
+      )}
       <ul className="card-list answers">
         {order.map((index) => {
           const choice = question.choices[index]!;
@@ -290,7 +294,9 @@ export function QuestionFeedback({
   return (
     <div className="question-feedback">
       <p>{explanation}</p>
-      {generated ? <p className="badge-generated">KI-generiert</p> : null}
+      {generated ? (
+        <p className="badge-generated">{t("AI-generated")}</p>
+      ) : null}
     </div>
   );
 }

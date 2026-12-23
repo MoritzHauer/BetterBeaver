@@ -35,7 +35,6 @@ import {
   type ExerciseOffer,
   exerciseLabel,
   exerciseOffers,
-  exerciseTypeLabel,
   itemLabel,
   validTypesFor,
 } from "./edit/exerciseOffers";
@@ -44,11 +43,13 @@ import { type DiffView, diffView } from "./edit/diffView";
 import { unitPoolOptionsGroupedByLesson } from "./entityPicker";
 import { getLexiconAssetUrl } from "../content/bundled";
 import { getNoteMarkdown } from "../content/source";
+import { exerciseName } from "../exerciseNames";
 import { usePageSlide } from "../pageSlide";
 import { useSwipe } from "../swipe";
 import { SpeakerButton } from "../tts";
 import { FeedbackWidget } from "../components/FeedbackWidget";
 import { BookWatermark } from "../components/BookWatermark";
+import { t } from "../i18n";
 
 type LexemeItem = Extract<Item, { kind: "lexeme" }>;
 type ConceptItem = Extract<Item, { kind: "concept" }>;
@@ -76,8 +77,9 @@ type PageKind =
 
 /** Plan 0021 decision 12, worded for someone who has never heard the word
  * "domain": this Book points at a lexicon somebody else maintains. */
-const SHARED_LEXICON_NOTE =
-  "these words come from somewhere else — you can use them, but not change them";
+const SHARED_LEXICON_NOTE = t(
+  "these words come from somewhere else — you can use them, but not change them",
+);
 
 /** The `⚙` sheet's title is the row's own text, never the id (spec 0021-13
  * §2) — obvious which row you opened. A freshly added row has no text yet,
@@ -104,10 +106,15 @@ export function GrowingTextarea({
   value,
   onChange,
   ariaLabel,
+  singleLine = false,
 }: {
   value: string;
   onChange: (e: React.ChangeEvent<HTMLTextAreaElement>) => void;
-  ariaLabel: string;
+  /** Omitted inside a `<label>`, which names the field already. */
+  ariaLabel?: string;
+  /** A title: it wraps like the learner's own heading instead of being cut
+   * off by the field, but holds no line break of its own. */
+  singleLine?: boolean;
 }) {
   const ref = useRef<HTMLTextAreaElement>(null);
   useEffect(() => {
@@ -124,7 +131,18 @@ export function GrowingTextarea({
       rows={1}
       aria-label={ariaLabel}
       value={value}
-      onChange={onChange}
+      onKeyDown={(e) => {
+        if (singleLine && e.key === "Enter") {
+          e.preventDefault();
+        }
+      }}
+      onChange={(e) => {
+        if (singleLine) {
+          // Only a paste can bring one in; Enter is stopped above.
+          e.target.value = e.target.value.replace(/\s*\n\s*/g, " ");
+        }
+        onChange(e);
+      }}
     />
   );
 }
@@ -162,11 +180,19 @@ function MoveRowButtons({
 }) {
   return (
     <div className="row-sheet-order">
-      <button type="button" onClick={onUp} aria-label={`Move ${noun} up`}>
-        <ArrowUpIcon /> Move up
+      <button
+        type="button"
+        onClick={onUp}
+        aria-label={t("Move {noun} up", { noun })}
+      >
+        <ArrowUpIcon /> {t("Move up")}
       </button>
-      <button type="button" onClick={onDown} aria-label={`Move ${noun} down`}>
-        <ArrowDownIcon /> Move down
+      <button
+        type="button"
+        onClick={onDown}
+        aria-label={t("Move {noun} down", { noun })}
+      >
+        <ArrowDownIcon /> {t("Move down")}
       </button>
     </div>
   );
@@ -220,17 +246,19 @@ export function RowExtras({ item, edit }: { item: Item; edit: UnitEditOps }) {
           creation, so an escape hatch that lets an author type a stem would
           outlive the problem it exists for. */}
       {edit.resources.length === 0 ? (
-        <p className="status">add a source first — Sources, on the Book</p>
+        <p className="status">
+          {t("add a source first — Sources, on the Book")}
+        </p>
       ) : (
         <label className="field">
-          Source
+          {t("Source")}
           <select
             value={typeof raw.sourceRef === "string" ? raw.sourceRef : ""}
             onChange={(e) =>
               edit.patchEntity({ ...raw, sourceRef: e.target.value })
             }
           >
-            <option value="">(none)</option>
+            <option value="">{t("(none)")}</option>
             {edit.resources.map((resource) => (
               <option key={resource.id} value={resource.id}>
                 {typeof resource.title === "string" && resource.title !== ""
@@ -249,8 +277,8 @@ export function RowExtras({ item, edit }: { item: Item; edit: UnitEditOps }) {
           the same one field would be two sources of truth for it. */}
       {item.kind === "lexeme" && (
         <>
-          {prose("Example", ["example", "text"])}
-          {prose("Example translation", ["example", "translation"])}
+          {prose(t("Example"), ["example", "text"])}
+          {prose(t("Example translation"), ["example", "translation"])}
         </>
       )}
       {/* Plan 0023 §6's `bound`/`variants`/`components`, in their own module
@@ -260,15 +288,15 @@ export function RowExtras({ item, edit }: { item: Item; edit: UnitEditOps }) {
       {item.kind === "pair" ? (
         <>
           {/* The only mandatory slugs in the schema (§2c). */}
-          {ref("First audio", "audio", ["a", "audioRef"], true)}
-          {ref("Second audio", "audio", ["b", "audioRef"], true)}
+          {ref(t("First audio"), "audio", ["a", "audioRef"], true)}
+          {ref(t("Second audio"), "audio", ["b", "audioRef"], true)}
         </>
       ) : (
         <>
-          {ref("Audio", "audio", ["audioRef"])}
+          {ref(t("Audio"), "audio", ["audioRef"])}
           {/* A sentence has no `imageRef`: the validator exempts it from the
               image check (`validate.ts:635`) because the field isn't there. */}
-          {item.kind !== "sentence" && ref("Image", "image", ["imageRef"])}
+          {item.kind !== "sentence" && ref(t("Image"), "image", ["imageRef"])}
         </>
       )}
     </>
@@ -391,16 +419,16 @@ function ConceptCard({
     );
     return (
       <li className="card padded unit-row-card">
-        {field("Term", "term", false)}
-        {field("Definition", "definition", true)}
+        {field(t("Term"), "term", false)}
+        {field(t("Definition"), "definition", true)}
         {/* Open when there is something to see, so an author is never
             told a field is empty by a closed disclosure they must guess at. */}
         <details
           className="concept-example"
           open={edit.payloadValue(item.id, "example") !== ""}
         >
-          <summary>Example</summary>
-          {field("Example", "example", true)}
+          <summary>{t("Example")}</summary>
+          {field(t("Example"), "example", true)}
         </details>
         <ProblemMarker problems={edit.entityProblems(item.id)} />
         {/* `↑ ↓` inline, unlike the table this replaces: they moved into the
@@ -411,12 +439,12 @@ function ConceptCard({
         <RowActions
           onUp={() => edit.moveRow(item.id, -1)}
           onDown={() => edit.moveRow(item.id, 1)}
-          upLabel="Move concept up"
-          downLabel="Move concept down"
+          upLabel={t("Move concept up")}
+          downLabel={t("Move concept down")}
           onRemove={onRemove}
           removeLabel={edit.removeLabel(item.id)}
           {...(editable && onSettings !== undefined
-            ? { onSettings, settingsLabel: "Concept settings" }
+            ? { onSettings, settingsLabel: t("Concept settings") }
             : {})}
         />
       </li>
@@ -429,7 +457,7 @@ function ConceptCard({
       <p className="concept-definition">{item.payload.definition}</p>
       {item.payload.example !== undefined && item.payload.example !== "" && (
         <details className="concept-example">
-          <summary>Example</summary>
+          <summary>{t("Example")}</summary>
           <p className="concept-example-text">{item.payload.example}</p>
         </details>
       )}
@@ -551,14 +579,14 @@ function ExampleCard({
       <li className="card padded unit-row-card">
         {item.kind === "sentence" ? (
           <>
-            {field("Text", ["text"], true)}
-            {field("Translation", ["translation"], true)}
+            {field(t("Text"), ["text"], true)}
+            {field(t("Translation"), ["translation"], true)}
           </>
         ) : (
           <>
-            {field("First", ["a", "script"])}
-            {field("Second", ["b", "script"])}
-            {field("Contrast", ["contrast"], true)}
+            {field(t("First"), ["a", "script"])}
+            {field(t("Second"), ["b", "script"])}
+            {field(t("Contrast"), ["contrast"], true)}
           </>
         )}
         <ProblemMarker problems={edit.entityProblems(item.id)} />
@@ -568,7 +596,7 @@ function ExampleCard({
           onRemove={onRemove}
           removeLabel={edit.removeLabel(item.id)}
           {...(editable && onSettings !== undefined
-            ? { onSettings, settingsLabel: "Example settings" }
+            ? { onSettings, settingsLabel: t("Example settings") }
             : {})}
         />
       </li>
@@ -592,7 +620,7 @@ function ExampleCard({
             className="plain text-action"
             onClick={() => setShowTranslation(true)}
           >
-            Show translation
+            {t("Show translation")}
           </button>
         )}
         <FeedbackWidget
@@ -714,7 +742,7 @@ function NoteCard({
             rather than becoming a bare `−`: this deletes a whole note, not a
             row, and the icon vocabulary's `−` means "this row". */}
         <button className="plain" onClick={onDelete}>
-          Delete this note
+          {t("Delete this note")}
         </button>
       </section>
     );
@@ -735,7 +763,7 @@ function NoteCard({
               src={`${import.meta.env.BASE_URL}art/icons/pin.png`}
               alt=""
             />{" "}
-            {pinned ? "Pinned for review" : "Pin for review"}
+            {pinned ? t("Pinned for review") : t("Pin for review")}
           </button>
           <FeedbackWidget
             docId={bookDocId}
@@ -780,7 +808,9 @@ export function ExerciseCard({
   if (raw === undefined) {
     // A `taskIds` entry pointing at no task — routine mid-edit, and
     // `checkReferences` already names it on the unit.
-    return <li className="card status">an exercise that no longer exists</li>;
+    return (
+      <li className="card status">{t("an exercise that no longer exists")}</li>
+    );
   }
   const itemIds = Array.isArray(raw.itemIds) ? (raw.itemIds as string[]) : [];
   const items = itemIds.flatMap((id) => {
@@ -799,7 +829,7 @@ export function ExerciseCard({
     <li className="card padded">
       <strong>{label}</strong>
       <EntityPicker
-        label="Items"
+        label={t("Items")}
         options={unitItems
           .filter((item) => allowed.includes(item.kind))
           .map((item) => ({ id: item.id, title: itemLabel(item) }))}
@@ -809,34 +839,34 @@ export function ExerciseCard({
         ordered
         // Taking a word out of an exercise leaves the word alone — the
         // picker's default "Delete" would say otherwise.
-        removeLabel={() => "Remove"}
+        removeLabel={() => t("Remove")}
       />
       <ProblemMarker problems={edit.problemsFor(taskId)} />
       <RowActions
         onSettings={() => setSettingsOpen(true)}
-        settingsLabel="Exercise settings"
+        settingsLabel={t("Exercise settings")}
         {...(onDelete !== undefined ? { onRemove: () => onDelete(label) } : {})}
       />
       {settingsOpen && (
         <SettingsSheet
-          title={rowSheetTitle(label, "New exercise")}
+          title={rowSheetTitle(label, t("New exercise"))}
           onDismiss={() => setSettingsOpen(false)}
         >
           <label className="field">
-            Type
+            {t("Type")}
             <select
               value={type}
               onChange={(e) => edit.patchTask({ ...raw, type: e.target.value })}
             >
               {typeOptions.map((option) => (
                 <option key={option} value={option}>
-                  {exerciseTypeLabel(option)}
+                  {exerciseName(option)}
                 </option>
               ))}
             </select>
           </label>
           <label className="field">
-            Instructions
+            {t("Instructions")}
             <textarea
               rows={2}
               value={
@@ -872,7 +902,7 @@ function OfferRow({
   if (offer.reason !== null) {
     return (
       <li className="status">
-        {exerciseTypeLabel(offer.type)} — {offer.reason}
+        {exerciseName(offer.type)} — {offer.reason}
       </li>
     );
   }
@@ -988,9 +1018,9 @@ export function UnitScreen({
       return;
     }
     if (ops.isBookItem(id)) {
-      capture(bookNoun, () => session?.changeBook(bookBefore), "deleted");
+      capture(bookNoun, () => session?.changeBook(bookBefore));
     } else {
-      capture("Word", () => session?.changeBook(bookBefore), "unlinked");
+      capture(t("Word"), () => session?.changeBook(bookBefore), t("unlinked"));
     }
     ops.removeRow(id);
   }
@@ -1004,7 +1034,7 @@ export function UnitScreen({
     if (bookBefore === undefined) {
       return;
     }
-    capture("Note", () => session?.changeBook(bookBefore), "deleted");
+    capture(t("Note"), () => session?.changeBook(bookBefore));
     ops.removeNoteByStem(noteStem);
   }
   // Exercises page (spec 0021-8 §1): whether the offer list is open, and
@@ -1132,7 +1162,11 @@ export function UnitScreen({
     ...(notes.length > 0 || edit !== null || diff !== null
       ? (["theory"] as const)
       : []),
-    ...(lexemes.length > 0 || edit !== null ? (["vocabulary"] as const) : []),
+    // Not in a Book whose lexicon holds concepts: its words are the Concepts
+    // page's rows, so this one had an empty table and no add control.
+    ...(lexemes.length > 0 || (edit !== null && edit.entryKind !== "concept")
+      ? (["vocabulary"] as const)
+      : []),
     ...(concepts.length > 0 || edit !== null ? (["concepts"] as const) : []),
     ...(examples.length > 0 || edit !== null ? (["examples"] as const) : []),
     ...(hasCheck ? (["check"] as const) : []),
@@ -1222,9 +1256,9 @@ export function UnitScreen({
             src={`${import.meta.env.BASE_URL}art/icons/arrow_W.png`}
             alt=""
           />{" "}
-          Back
+          {t("Back")}
         </button>
-        <p>Unknown unit: {unitId}</p>
+        <p>{t("Unknown unit: {unitId}", { unitId })}</p>
       </main>
     );
   }
@@ -1254,7 +1288,7 @@ export function UnitScreen({
     <main className="unit-screen" {...swipe}>
       <BookWatermark bookId={content.topic.id} />
       <header className="screen-header">
-        <button className="plain exit" aria-label="Back" onClick={onBack}>
+        <button className="plain exit" aria-label={t("Back")} onClick={onBack}>
           <img
             className="icon-glyph"
             src={`${import.meta.env.BASE_URL}art/icons/arrow_W.png`}
@@ -1272,7 +1306,10 @@ export function UnitScreen({
               className={`dot${pageKind === "exercises" ? " exercises" : ""}${
                 index === pageIndex ? " active" : ""
               }`}
-              aria-label={`Page ${index + 1} of ${pages.length}`}
+              aria-label={t("Page {n} of {total}", {
+                n: index + 1,
+                total: pages.length,
+              })}
               onClick={() => turnTo(index)}
             />
           ))}
@@ -1280,7 +1317,7 @@ export function UnitScreen({
             <button
               type="button"
               className="dot practice"
-              aria-label="Practice"
+              aria-label={t("Practice")}
               onClick={onPractice}
             />
           )}
@@ -1288,7 +1325,7 @@ export function UnitScreen({
         {onEdit !== undefined && (
           <button
             className="plain"
-            aria-label="Edit content"
+            aria-label={t("Edit content")}
             onClick={() =>
               onEdit(
                 currentPage === "theory" && notes.length === 1
@@ -1357,7 +1394,7 @@ export function UnitScreen({
                     className="card recall"
                     onClick={() => onRecall(linkedUnit.id)}
                   >
-                    Remember: {linkedUnit.title}
+                    {t("Remember: {title}", { title: linkedUnit.title })}
                   </button>,
                 ];
               })}
@@ -1365,9 +1402,9 @@ export function UnitScreen({
           ) : (
             <>
               <label className="field">
-                Title
-                <input
-                  type="text"
+                {t("Title")}
+                <GrowingTextarea
+                  singleLine
                   value={unit.title}
                   onChange={(e) =>
                     edit.patchUnit({ ...edit.rawUnit, title: e.target.value })
@@ -1376,7 +1413,7 @@ export function UnitScreen({
               </label>
               <ProblemMarker problems={edit.fieldProblems(unit.id, "title")} />
               <label className="field">
-                Goal
+                {t("Goal")}
                 <textarea
                   rows={3}
                   value={unit.goal}
@@ -1393,7 +1430,7 @@ export function UnitScreen({
                 elsewhere: the lock icon on the Lesson screen, and the
                 "Remember:" cards above. */}
               <EntityPicker
-                label="Unlocks after"
+                label={t("Unlocks after")}
                 options={unitPool}
                 selected={
                   unit.unlocksAfterUnitId !== undefined
@@ -1409,7 +1446,7 @@ export function UnitScreen({
                 groupBy
               />
               <EntityPicker
-                label="Remember"
+                label={t("Remember")}
                 options={unitPool}
                 selected={unit.recallUnitIds ?? []}
                 onChange={(ids) =>
@@ -1430,7 +1467,7 @@ export function UnitScreen({
                 src={`${import.meta.env.BASE_URL}art/icons/book_front.png`}
                 alt=""
               />{" "}
-              Theory
+              {t("Theory")}
             </p>
             {/* All of a unit's notes share one trail dot — stacked here
               rather than paginated into subscreens. */}
@@ -1493,7 +1530,7 @@ export function UnitScreen({
                 className="editor-add"
                 onClick={edit.addNote}
               >
-                + note
+                {t("+ note")}
               </button>
             )}
           </>
@@ -1507,7 +1544,7 @@ export function UnitScreen({
                 src={`${import.meta.env.BASE_URL}art/icons/letters.png`}
                 alt=""
               />{" "}
-              Vocabulary
+              {t("Vocabulary")}
             </p>
             {edit !== null &&
               !edit.canEditLexicon &&
@@ -1529,9 +1566,9 @@ export function UnitScreen({
               <table className="vocab-table unit-row-table">
                 <thead>
                   <tr>
-                    <th>Script</th>
-                    <th>Gloss</th>
-                    {lexemesHaveAudio ? <th>Audio</th> : null}
+                    <th>{t("Script")}</th>
+                    <th>{t("Gloss")}</th>
+                    {lexemesHaveAudio ? <th>{t("Audio")}</th> : null}
                     {edit !== null ? <th className="unit-row-actions" /> : null}
                   </tr>
                 </thead>
@@ -1546,7 +1583,7 @@ export function UnitScreen({
                               <>
                                 <input
                                   type="text"
-                                  aria-label="Script"
+                                  aria-label={t("Script")}
                                   value={edit.payloadValue(item.id, "script")}
                                   onChange={(e) =>
                                     edit.patchEntity(
@@ -1580,7 +1617,7 @@ export function UnitScreen({
                               <>
                                 <input
                                   type="text"
-                                  aria-label="Gloss"
+                                  aria-label={t("Gloss")}
                                   value={edit.payloadValue(item.id, "gloss")}
                                   onChange={(e) =>
                                     edit.patchEntity(
@@ -1640,11 +1677,11 @@ export function UnitScreen({
                                 moved at all. */}
                               <RowActions
                                 onRemove={() =>
-                                  removeWithUndo(edit, item.id, "Word")
+                                  removeWithUndo(edit, item.id, t("Word"))
                                 }
                                 removeLabel={edit.removeLabel(item.id)}
                                 onSettings={() => setExpandedRow(item.id)}
-                                settingsLabel="Word settings"
+                                settingsLabel={t("Word settings")}
                               />
                               <ProblemMarker
                                 problems={edit.entityProblems(item.id)}
@@ -1666,12 +1703,12 @@ export function UnitScreen({
                   className="editor-add"
                   onClick={edit.addEntry}
                 >
-                  + word
+                  {t("+ word")}
                 </button>
               )}
             {edit !== null && openLexeme !== undefined && (
               <SettingsSheet
-                title={rowSheetTitle(openLexeme.payload.script, "New word")}
+                title={rowSheetTitle(openLexeme.payload.script, t("New word"))}
                 onDismiss={() => setExpandedRow(null)}
               >
                 {/* The word itself is only editable when this Book maintains
@@ -1681,7 +1718,7 @@ export function UnitScreen({
                 {edit.canEditRow(openLexeme.id) ? (
                   <>
                     <label className="field">
-                      Transliteration
+                      {t("Transliteration")}
                       <input
                         type="text"
                         value={edit.payloadValue(
@@ -1711,7 +1748,7 @@ export function UnitScreen({
                 <MoveRowButtons
                   onUp={() => edit.moveRow(openLexeme.id, -1)}
                   onDown={() => edit.moveRow(openLexeme.id, 1)}
-                  noun="word"
+                  noun={t("word")}
                 />
               </SettingsSheet>
             )}
@@ -1726,7 +1763,7 @@ export function UnitScreen({
                 src={`${import.meta.env.BASE_URL}art/icons/lightbulb.png`}
                 alt=""
               />{" "}
-              Concepts
+              {t("Concepts")}
             </p>
             {edit !== null &&
               !edit.canEditLexicon &&
@@ -1750,7 +1787,7 @@ export function UnitScreen({
                     ? {
                         edit,
                         onRemove: () =>
-                          removeWithUndo(edit, item.id, "Concept"),
+                          removeWithUndo(edit, item.id, t("Concept")),
                         onSettings: () => setExpandedRow(item.id),
                       }
                     : {})}
@@ -1764,7 +1801,7 @@ export function UnitScreen({
                 className="editor-add"
                 onClick={() => edit.addItem("concept")}
               >
-                + concept
+                {t("+ concept")}
               </button>
             )}
             {/* `+ word` lives on whichever page this Book's lexicon actually
@@ -1780,12 +1817,15 @@ export function UnitScreen({
                   className="editor-add"
                   onClick={edit.addEntry}
                 >
-                  + word
+                  {t("+ word")}
                 </button>
               )}
             {edit !== null && openConcept !== undefined && (
               <SettingsSheet
-                title={rowSheetTitle(openConcept.payload.term, "New concept")}
+                title={rowSheetTitle(
+                  openConcept.payload.term,
+                  t("New concept"),
+                )}
                 onDismiss={() => setExpandedRow(null)}
               >
                 {/* No `MoveRowButtons` here: the card's own rail carries
@@ -1807,7 +1847,7 @@ export function UnitScreen({
                 src={`${import.meta.env.BASE_URL}art/icons/beaver_pencil.png`}
                 alt=""
               />{" "}
-              Examples
+              {t("Examples")}
             </p>
             <ul className="card-list">
               {examples.map((item) => (
@@ -1820,7 +1860,7 @@ export function UnitScreen({
                     ? {
                         edit,
                         onRemove: () =>
-                          removeWithUndo(edit, item.id, "Example"),
+                          removeWithUndo(edit, item.id, t("Example")),
                         onSettings: () => setExpandedRow(item.id),
                       }
                     : {})}
@@ -1835,14 +1875,14 @@ export function UnitScreen({
                   className="editor-add"
                   onClick={() => edit.addItem("sentence")}
                 >
-                  + sentence
+                  {t("+ sentence")}
                 </button>
                 <button
                   type="button"
                   className="editor-add"
                   onClick={() => edit.addItem("pair")}
                 >
-                  + pair
+                  {t("+ pair")}
                 </button>
               </>
             )}
@@ -1850,7 +1890,9 @@ export function UnitScreen({
               <SettingsSheet
                 title={rowSheetTitle(
                   itemLabel(openExample),
-                  openExample.kind === "sentence" ? "New sentence" : "New pair",
+                  openExample.kind === "sentence"
+                    ? t("New sentence")
+                    : t("New pair"),
                 )}
                 onDismiss={() => setExpandedRow(null)}
               >
@@ -1862,28 +1904,32 @@ export function UnitScreen({
 
         {currentPage === "check" ? (
           <>
-            <p className="eyebrow">Check</p>
+            <p className="eyebrow">{t("Check")}</p>
             <p className="status">
-              {checkItemIds.length}{" "}
-              {checkItemIds.length === 1 ? "question" : "questions"}
+              {checkItemIds.length === 1
+                ? t("1 question")
+                : t("{n} questions", { n: checkItemIds.length })}
             </p>
             <p className="status">
-              answered correctly:{" "}
-              {checkLevels === null
-                ? "…"
-                : checkItemIds.filter((id) => (checkLevels.get(id) ?? 0) >= 1)
-                    .length}{" "}
-              / {checkItemIds.length}
+              {t("answered correctly: {n} / {total}", {
+                n:
+                  checkLevels === null
+                    ? "…"
+                    : checkItemIds.filter(
+                        (id) => (checkLevels.get(id) ?? 0) >= 1,
+                      ).length,
+                total: checkItemIds.length,
+              })}
             </p>
             <button className="primary" onClick={onCheck}>
-              Start check
+              {t("Start check")}
             </button>
           </>
         ) : null}
 
         {currentPage === "exercises" && diff !== null ? (
           <>
-            <p className="eyebrow">Exercises</p>
+            <p className="eyebrow">{t("Exercises")}</p>
             {/* Read-only and tinted. An exercise has no screen of its own, so
               this is where What-changed lands a changed one (spec 0021-9
               §4). */}
@@ -1901,7 +1947,7 @@ export function UnitScreen({
                   >
                     <strong>
                       {task === undefined
-                        ? "an exercise that no longer exists"
+                        ? t("an exercise that no longer exists")
                         : exerciseLabel(task.type, items)}
                     </strong>
                   </li>
@@ -1919,7 +1965,7 @@ export function UnitScreen({
                 src={`${import.meta.env.BASE_URL}art/icons/beaver_pencil.png`}
                 alt=""
               />{" "}
-              Exercises
+              {t("Exercises")}
             </p>
             {/* Preview first, overrides under it (plan 0026 §8): the page
               stops being a list of things to add and becomes what this
@@ -1948,7 +1994,7 @@ export function UnitScreen({
               className="editor-add"
               onClick={() => setShowOffers((open) => !open)}
             >
-              + add an exercise
+              {t("+ add an exercise")}
             </button>
             {showOffers && (
               <ul className="editor-list exercise-offers">
@@ -1977,10 +2023,12 @@ export function UnitScreen({
       {pendingTask !== null && (
         <ConfirmSheet
           icon="lock_key"
-          title="Delete this exercise?"
-          body={`“${pendingTask.label}” will be removed from this unit.`}
-          cancelLabel="Keep it"
-          confirmLabel="Delete"
+          title={t("Delete this exercise?")}
+          body={t("“{label}” will be removed from this unit.", {
+            label: pendingTask.label,
+          })}
+          cancelLabel={t("Keep it")}
+          confirmLabel={t("Delete")}
           onCancel={() => setPendingTask(null)}
           onConfirm={() => {
             setPendingTask(null);
@@ -2004,7 +2052,11 @@ export function UnitScreen({
             <div className="action-bar-inner unit-practice-bar-inner">
               <button className="unit-practice-button" onClick={goNext}>
                 <span>
-                  {atLastPage ? (infoOnly ? "Done" : "Practice") : "Next"}
+                  {atLastPage
+                    ? infoOnly
+                      ? t("Done")
+                      : t("Practice")
+                    : t("Next")}
                 </span>
                 {atLastPage && !infoOnly && (
                   <span className="unit-practice-count">

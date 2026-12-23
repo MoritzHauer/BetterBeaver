@@ -7,7 +7,7 @@ import { SessionScreen } from "./SessionScreen";
 /**
  * Post-grade feedback on an authored question (plan 0027 §5): each option's
  * `why`, then the question's `explanation`, shown only once it is graded —
- * and the "KI-generiert" badge only when `explanationGenerated`.
+ * and the "AI-generated" badge only when `explanationGenerated`.
  */
 
 const lookup: TapLookup = {
@@ -76,7 +76,7 @@ describe("authored-question feedback (plan 0027 §5)", () => {
     expect(
       screen.getByText("Bausteinsicht is one of the four+1 views."),
     ).toBeTruthy();
-    expect(screen.getByText("KI-generiert")).toBeTruthy();
+    expect(screen.getByText("AI-generated")).toBeTruthy();
   });
 
   it("omits the badge for an expert-written explanation", () => {
@@ -85,6 +85,6 @@ describe("authored-question feedback (plan 0027 §5)", () => {
     expect(
       screen.getByText("Bausteinsicht is one of the four+1 views."),
     ).toBeTruthy();
-    expect(screen.queryByText("KI-generiert")).toBeNull();
+    expect(screen.queryByText("AI-generated")).toBeNull();
   });
 });

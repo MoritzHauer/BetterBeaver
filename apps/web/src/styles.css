@@ -296,6 +296,8 @@ button.plain {
   background: none;
   text-align: left;
   min-height: 3rem;
+  /* A row's title is its `<strong>`; the description under it is text. */
+  font-weight: 400;
 }
 
 .card > div {
@@ -368,9 +370,31 @@ section.card {
  * a sentence is unreadable. `.eyebrow` and `.done-mark` — labels only —
  * keep their caps. */
 .status {
-  font-size: 0.75rem;
-  letter-spacing: 0.05em;
-  opacity: 0.7;
+  font-size: 0.85rem;
+  font-weight: 400;
+  line-height: 1.45;
+  opacity: 0.75;
+}
+
+/* The long version of a setting's one-line explanation. */
+.explainer > summary {
+  width: fit-content;
+  padding: 0.35rem 0;
+  font-size: 0.85rem;
+  color: var(--accent);
+  cursor: pointer;
+}
+
+.explainer {
+  margin-bottom: 1rem;
+}
+
+.explainer > .status {
+  margin-top: 0;
+}
+
+a {
+  color: var(--accent);
 }
 
 .note {
@@ -641,6 +665,20 @@ tr.diff-new > td {
   font-size: 0.75rem;
   font-weight: 400;
   opacity: 0.75;
+}
+
+/* A row of options with one in force (Settings): each is outlined, so the
+ * others read as choices rather than as loose words beside a button. */
+.choices {
+  gap: 0.5rem;
+}
+
+.choices button {
+  font-weight: 400;
+}
+
+.choices button.primary {
+  font-weight: 600;
 }
 
 /* Per-card Vocabulary/Review shortcuts on My Books: icon chips pinned
@@ -1114,8 +1152,24 @@ input[type="text"] {
   text-overflow: ellipsis;
 }
 
-.streak {
+.screen-header > .header-action,
+.screen-header > .streak:nth-child(2),
+.screen-header > .editor-row-actions {
   margin-left: auto;
+}
+
+/* The hand-drawn arrow fills barely a third of its picture's height, so at
+ * text size the way back was a 7px smudge. */
+.screen-header > button:first-child > .icon-glyph,
+.exam-back > .icon-glyph {
+  width: 1.75em;
+  height: 1.75em;
+  vertical-align: -0.5em;
+}
+
+.streak {
+  flex-shrink: 0;
+  white-space: nowrap;
   font-weight: 800;
   color: var(--accent);
 }
@@ -1591,6 +1645,11 @@ main.unit-screen {
 .book-edit-card textarea {
   width: calc(100% + 1rem);
   margin-inline: -0.5rem;
+}
+
+/* The page's own fields end in text, not in a card's padding. */
+main > .book-edit-card:not(h1) {
+  margin-bottom: 1rem;
 }
 
 .unit-row-table input[type="text"]:hover,
@@ -2406,6 +2465,43 @@ button.danger {
   font-weight: 800;
   color: var(--accent);
 }
+/* Earned in colour, the rest faded with how far there is to go. */
+.award {
+  display: grid;
+  grid-template-columns: 2.5rem 1fr;
+  align-items: center;
+  column-gap: 0.75rem;
+  padding: 0.25rem 0;
+}
+
+.award > img {
+  grid-row: span 2;
+  width: 2.5rem;
+  height: 2.5rem;
+  object-fit: contain;
+}
+
+.award:not(.earned) > img {
+  filter: grayscale(1);
+  opacity: 0.45;
+}
+
+.award > .status {
+  margin: 0;
+}
+
+/* The exam's terms and its score per lesson: short facts, one a line. */
+.exam-facts {
+  list-style: none;
+  margin: 1rem 0;
+  padding: 0;
+}
+
+.exam-facts li {
+  padding: 0.5rem 0;
+  border-bottom: 1px solid var(--card-border);
+}
+
 .stat-list {
   list-style: none;
   margin: 0;
@@ -2497,7 +2593,7 @@ textarea {
  * progress bar; selected the same way, the padding here wins. */
 .card > .card-footer {
   display: grid;
-  grid-template-columns: 1fr auto 1fr;
+  grid-template-columns: minmax(max-content, 1fr) auto 1fr;
   align-items: center;
   gap: 0.5rem;
   padding: 0 0.75rem 0.5rem 1rem;

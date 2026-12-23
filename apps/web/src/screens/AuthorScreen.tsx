@@ -13,12 +13,19 @@ import {
   type CatalogSummary,
   type Proposal,
 } from "../backend/supabase";
+import { t, tx } from "../i18n";
 
 /** The one line a row gets when it has no Book to open on. Its button stays
  * live and lands on the Library, which is where adding that Book happens. */
 function Unreachable({ reason }: { reason: string | undefined }) {
   return reason === undefined ? null : <span className="status">{reason}</span>;
 }
+
+const PROPOSAL_STATUS: Record<Proposal["status"], string> = {
+  open: t("open"),
+  accepted: t("accepted"),
+  rejected: t("rejected"),
+};
 
 /**
  * Author entry point (plan 0012 step 2, extended by §5): creating a private
@@ -110,9 +117,9 @@ export function AuthorScreen({
             src={`${import.meta.env.BASE_URL}art/icons/arrow_W.png`}
             alt=""
           />{" "}
-          Home
+          {t("Home")}
         </button>
-        <h1>Authoring</h1>
+        <h1>{t("Authoring")}</h1>
       </header>
 
       {error !== null && <p className="error-text">{error}</p>}
@@ -126,10 +133,10 @@ export function AuthorScreen({
                 src={`${import.meta.env.BASE_URL}art/icons/beaver_desk.png`}
                 alt=""
               />{" "}
-              Create a Book
+              {t("Create a Book")}
             </strong>
             <p className="status">
-              Write your own — stays on this device, no account needed
+              {t("Write your own — stays on this device, no account needed")}
             </p>
           </button>
         </li>
@@ -137,29 +144,34 @@ export function AuthorScreen({
 
       {!backendReady && (
         <p className="card">
-          Signing in to maintain or suggest edits on published content needs a
-          connection — turn offline mode off to reach it.
+          {t(
+            "Signing in to maintain or suggest edits on published content needs a connection — turn offline mode off to reach it.",
+          )}
         </p>
       )}
 
-      {backendReady && user === "loading" && <p>Loading…</p>}
+      {backendReady && user === "loading" && <p>{t("Loading…")}</p>}
 
       {backendReady && user === null && !sent && (
         <form onSubmit={(e) => void handleSignIn(e)} className="card">
           <p>
-            Sign in to edit content. Learners don't need an account — this is
-            for authors only. See the{" "}
-            <button
-              type="button"
-              className="plain link-button"
-              onClick={onPrivacy}
-            >
-              privacy note
-            </button>
-            .
+            {tx(
+              "Sign in to edit content. Learners don't need an account — this is for authors only. See the {link}.",
+              {
+                link: (
+                  <button
+                    type="button"
+                    className="plain link-button"
+                    onClick={onPrivacy}
+                  >
+                    {t("privacy note")}
+                  </button>
+                ),
+              },
+            )}
           </p>
           <label>
-            Email
+            {t("Email")}
             <input
               type="email"
               required
@@ -169,21 +181,21 @@ export function AuthorScreen({
             />
           </label>
           <button className="primary" type="submit">
-            Send sign-in link
+            {t("Send sign-in link")}
           </button>
         </form>
       )}
 
       {user === null && sent && (
         <p className="card">
-          Check your email — the sign-in link brings you back here.
+          {t("Check your email — the sign-in link brings you back here.")}
         </p>
       )}
 
       {user !== "loading" && user !== null && (
         <>
           <p className="status">
-            Signed in as {user.email}{" "}
+            {t("Signed in as {email}", { email: user.email ?? "" })}{" "}
             <button
               className="plain"
               onClick={() => {
@@ -196,7 +208,7 @@ export function AuthorScreen({
                 });
               }}
             >
-              Sign out
+              {t("Sign out")}
             </button>
           </p>
           <form
@@ -212,11 +224,11 @@ export function AuthorScreen({
             }}
           >
             <label className="field">
-              New Book
+              {t("New Book")}
               <input
                 type="text"
                 value={newTitle}
-                placeholder="What is it called?"
+                placeholder={t("What is it called?")}
                 onChange={(e) => setNewTitle(e.target.value)}
               />
             </label>
@@ -225,19 +237,20 @@ export function AuthorScreen({
               type="submit"
               disabled={creating || newTitle.trim() === ""}
             >
-              {creating ? "Creating…" : "Create"}
+              {creating ? t("Creating…") : t("Create")}
             </button>
             <span className="status">
-              Published for everyone once an admin lists it. Its words live with
-              it — you maintain both.
+              {t(
+                "Published for everyone once an admin lists it. Its words live with it — you maintain both.",
+              )}
             </span>
           </form>
-          {docs === null && <p>Loading your documents…</p>}
+          {docs === null && <p>{t("Loading your documents…")}</p>}
           {docs !== null && docs.length === 0 && (
             <p className="card">
-              No documents yet. Maintainership is assigned by the admin for now
-              — ask to be added, or wait for in-app book creation (coming
-              later).
+              {t(
+                "No documents yet. Maintainership is assigned by the admin for now — ask to be added, or wait for in-app book creation (coming later).",
+              )}
             </p>
           )}
           {docs !== null && docs.length > 0 && (
@@ -247,9 +260,15 @@ export function AuthorScreen({
                   <button onClick={() => onOpenDocument(doc.id)}>
                     <strong>{doc.id}</strong>
                     <span className="status">
-                      {doc.kind === "topic" ? "Book" : "The words a Book uses"}{" "}
-                      · version {doc.published_version}
-                      {doc.listed ? "" : " · not listed yet"}
+                      {[
+                        doc.kind === "topic"
+                          ? t("Book")
+                          : t("The words a Book uses"),
+                        t("version {published_version}", {
+                          published_version: doc.published_version,
+                        }),
+                        ...(doc.listed ? [] : [t("not listed yet")]),
+                      ].join(" · ")}
                     </span>
                   </button>
                   {/* Editing happens on the Book, so a document with no Book
@@ -263,10 +282,10 @@ export function AuthorScreen({
             </ul>
           )}
 
-          <h2>All published content — suggest edits</h2>
-          {catalog === null && <p>Loading…</p>}
+          <h2>{t("All published content — suggest edits")}</h2>
+          {catalog === null && <p>{t("Loading…")}</p>}
           {catalog !== null && suggestable.length === 0 && (
-            <p className="card">Nothing else to suggest edits on yet.</p>
+            <p className="card">{t("Nothing else to suggest edits on yet.")}</p>
           )}
           {catalog !== null && suggestable.length > 0 && (
             <ul className="card-list">
@@ -278,8 +297,14 @@ export function AuthorScreen({
                   <button onClick={() => onOpenDocument(row.id)}>
                     <strong>{row.id}</strong>
                     <span className="status">
-                      {row.kind === "topic" ? "Book" : "Domain lexicon"} ·
-                      version {row.published_version}
+                      {[
+                        row.kind === "topic"
+                          ? t("Book")
+                          : t("The words a Book uses"),
+                        t("version {published_version}", {
+                          published_version: row.published_version,
+                        }),
+                      ].join(" · ")}
                     </span>
                   </button>
                   <Unreachable reason={noEditorReason(row.id)} />
@@ -288,10 +313,10 @@ export function AuthorScreen({
             </ul>
           )}
 
-          <h2>My proposals</h2>
-          {proposals === null && <p>Loading…</p>}
+          <h2>{t("My proposals")}</h2>
+          {proposals === null && <p>{t("Loading…")}</p>}
           {proposals !== null && proposals.length === 0 && (
-            <p className="card">You haven't proposed any edits yet.</p>
+            <p className="card">{t("You haven't proposed any edits yet.")}</p>
           )}
           {proposals !== null && proposals.length > 0 && (
             <ul className="card-list">
@@ -299,14 +324,16 @@ export function AuthorScreen({
                 <li key={proposal.id} className="card">
                   <strong>{proposal.doc_id}</strong>
                   <span className="status">
-                    {proposal.status}
+                    {PROPOSAL_STATUS[proposal.status]}
                     {proposal.note !== null &&
                       proposal.note !== "" &&
                       ` · ${proposal.note}`}
                   </span>
                   {proposal.decision_note !== null && (
                     <p className="status">
-                      Maintainer: {proposal.decision_note}
+                      {t("Maintainer: {decision_note}", {
+                        decision_note: proposal.decision_note,
+                      })}
                     </p>
                   )}
                   {proposal.status === "open" && (
@@ -314,7 +341,7 @@ export function AuthorScreen({
                       className="plain danger"
                       onClick={() => void handleWithdraw(proposal)}
                     >
-                      Withdraw
+                      {t("Withdraw")}
                     </button>
                   )}
                 </li>

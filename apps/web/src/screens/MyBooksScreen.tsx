@@ -4,6 +4,7 @@ import { ProgressBar } from "../components/ProgressBar";
 import { showsCoverArt } from "../components/BookWatermark";
 import { readPrivateBook } from "../content/private-store";
 import { exportPrivateBook } from "../content/private-transfer";
+import { t } from "../i18n";
 
 /**
  * Home screen (plan 0015): My Books — added Books only, flat (no domain
@@ -86,8 +87,13 @@ export function MyBooksScreen({
     // A private Book has nothing to re-download from (spec 0017-5 §5) — the
     // public copy's "restored if you add it again" promise is false for it.
     const message = privateBookIds.has(bookId)
-      ? `"${title}" only exists on this device. Removing it deletes it permanently — it cannot be downloaded again. Your learning progress is kept. Export it first if you want a copy. Continue?`
-      : "This removes the downloaded book from this device. Your learning progress is kept, and restored if you add it again. Continue?";
+      ? t(
+          '"{title}" only exists on this device. Removing it deletes it permanently — it cannot be downloaded again. Your learning progress is kept. Export it first if you want a copy. Continue?',
+          { title },
+        )
+      : t(
+          "This removes the downloaded book from this device. Your learning progress is kept, and restored if you add it again. Continue?",
+        );
     if (!window.confirm(message)) {
       return;
     }
@@ -117,7 +123,7 @@ export function MyBooksScreen({
             type="button"
             className="plain icon-button"
             onClick={onOpenStats}
-            aria-label="Stats"
+            aria-label={t("Stats")}
           >
             <img
               src={`${import.meta.env.BASE_URL}art/icons/chart.png`}
@@ -128,7 +134,7 @@ export function MyBooksScreen({
             type="button"
             className="plain icon-button"
             onClick={onOpenSettings}
-            aria-label="Settings"
+            aria-label={t("Settings")}
           >
             <img
               src={`${import.meta.env.BASE_URL}art/icons/config.png`}
@@ -166,7 +172,7 @@ export function MyBooksScreen({
                   )}
                   <strong>{book.title}</strong>
                   {unpublishedChanges.has(book.id) && (
-                    <span className="status">unpublished changes</span>
+                    <span className="status">{t("unpublished changes")}</span>
                   )}
                 </span>
                 <p className="card-description">{book.description}</p>
@@ -180,7 +186,7 @@ export function MyBooksScreen({
                   type="button"
                   className="plain icon-button play-btn"
                   onClick={() => onPlay(book.id)}
-                  aria-label="Continue"
+                  aria-label={t("Continue")}
                 >
                   <img
                     src={`${import.meta.env.BASE_URL}art/icons/play.png`}
@@ -190,33 +196,36 @@ export function MyBooksScreen({
               </div>
               <div className="card-footer">
                 <span className="status">
-                  {progress.completed}/{progress.total}
+                  {t("{done} of {total} lessons", {
+                    done: progress.completed,
+                    total: progress.total,
+                  })}
                 </span>
                 {privateBookIds.has(book.id) && (
-                  <span className="status card-tag">private</span>
+                  <span className="status card-tag">{t("private")}</span>
                 )}
                 <details className="card-menu">
-                  <summary aria-label="More actions">⋯</summary>
+                  <summary aria-label={t("More actions")}>⋯</summary>
                   <div className="grade-buttons">
                     {privateBookIds.has(book.id) && (
                       <button
                         className="plain"
                         onClick={() => void handleExport(book.id)}
                       >
-                        Export
+                        {t("Export")}
                       </button>
                     )}
                     <button
                       className="plain"
                       onClick={() => onArchive(book.id)}
                     >
-                      Archive
+                      {t("Archive")}
                     </button>
                     <button
                       className="plain danger"
                       onClick={() => handleRemove(book.id, book.title)}
                     >
-                      Remove
+                      {t("Remove")}
                     </button>
                   </div>
                 </details>
@@ -231,21 +240,21 @@ export function MyBooksScreen({
           // permanently, would be the only offered action.
           const isPrivate = privateBookIds.has(bookId);
           const missingDocs = errors.some((e) =>
-            e.includes("missing cached content"),
+            e.includes(t("missing cached content")),
           );
           return (
             <li key={bookId} className="card">
               <div>
                 <strong>{title}</strong>
-                <p className="error-text">This Book can't be loaded.</p>
+                <p className="error-text">{t("This Book can't be loaded.")}</p>
                 {errors.length > 0 && (
                   <p className="status">{errors.join("; ")}</p>
                 )}
                 {missingDocs && !isPrivate && (
                   <p className="status">
-                    Its lessons are re-downloaded the next time an update is
-                    found — or fetch them now with Settings &rarr; Refresh
-                    content.
+                    {t(
+                      "Its lessons are re-downloaded the next time an update is found — or fetch them now with Settings → Refresh content.",
+                    )}
                   </p>
                 )}
                 {isPrivate && (
@@ -253,19 +262,19 @@ export function MyBooksScreen({
                     className="plain"
                     onClick={() => void handleExport(bookId)}
                   >
-                    Export
+                    {t("Export")}
                   </button>
                 )}
                 {isPrivate && onEdit !== undefined && (
                   <button className="plain" onClick={() => onEdit(bookId)}>
-                    Edit
+                    {t("Edit")}
                   </button>
                 )}
                 <button
                   className="plain danger"
                   onClick={() => handleRemove(bookId, title)}
                 >
-                  Remove
+                  {t("Remove")}
                 </button>
               </div>
             </li>
@@ -275,13 +284,13 @@ export function MyBooksScreen({
 
       {empty && onLibrary !== undefined && (
         <p className="empty-state">
-          Add a Book from the Library to get started.
+          {t("Add a Book from the Library to get started.")}
         </p>
       )}
 
       {archivedBooks.length > 0 && (
         <details className="archive-section">
-          <summary>Archive ({archivedBooks.length})</summary>
+          <summary>{t("Archive ({n})", { n: archivedBooks.length })}</summary>
           <ul className="card-list">
             {archivedBooks.map((book) => (
               <li key={book.id} className="card">
@@ -298,13 +307,13 @@ export function MyBooksScreen({
                       className="plain"
                       onClick={() => onRestore(book.id)}
                     >
-                      Restore
+                      {t("Restore")}
                     </button>
                     <button
                       className="plain danger"
                       onClick={() => handleRemove(book.id, book.title)}
                     >
-                      Remove
+                      {t("Remove")}
                     </button>
                   </div>
                 </div>
@@ -325,7 +334,7 @@ export function MyBooksScreen({
               src={`${import.meta.env.BASE_URL}art/icons/beaver_bookshelf.png`}
               alt=""
             />{" "}
-            Library
+            {t("Library")}
           </button>
         ) : (
           <span />
@@ -336,7 +345,7 @@ export function MyBooksScreen({
             src={`${import.meta.env.BASE_URL}art/icons/edit.png`}
             alt=""
           />{" "}
-          Edit content
+          {t("Edit content")}
         </button>
       </nav>
       <FooterLinks

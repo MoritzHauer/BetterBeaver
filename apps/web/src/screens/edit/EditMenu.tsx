@@ -6,6 +6,7 @@ import type {
   PublishState,
   SaveState,
 } from "./EditSessionContext";
+import { t } from "../../i18n";
 
 /** Which full-screen editing panel is open over the learner screen, if any.
  * Everything editable lives on the screens themselves now; these are the
@@ -88,15 +89,32 @@ export function EditMenu({
   const [open, setOpen] = useState(false);
   const busy = publishState.s === "checking" || publishState.s === "publishing";
 
+  /** The bar has room for a word or two; the menu says it in full. */
+  const shortStatus =
+    view === "preview"
+      ? t("Nothing here is recorded")
+      : view === "diff"
+        ? t("Not published yet")
+        : loading
+          ? t("opening…")
+          : readOnly
+            ? t("read-only")
+            : save === "saving"
+              ? t("saving…")
+              : save === "error"
+                ? t("not saved!")
+                : problemCount > 0
+                  ? `${t("saved")} · ${t("{problemCount} to fix", { problemCount })}`
+                  : t("saved");
   const status = loading
-    ? "opening…"
+    ? t("opening…")
     : readOnly
-      ? "read-only: this document needs a newer app"
+      ? t("read-only: this document needs a newer app")
       : save === "saving"
-        ? "saving…"
+        ? t("saving…")
         : save === "error"
-          ? "local save failed — storage may be full"
-          : "saved on this device";
+          ? t("local save failed — storage may be full")
+          : t("saved on this device");
 
   const choose = (next: EditPanel) => {
     setOpen(false);
@@ -107,11 +125,15 @@ export function EditMenu({
     <>
       <div className="edit-bar">
         {panel !== null && (
-          <button className="plain" onClick={() => onPanel(null)} title="Back">
+          <button
+            className="plain"
+            onClick={() => onPanel(null)}
+            title={t("Back")}
+          >
             <img
               className="icon-glyph"
               src={`${import.meta.env.BASE_URL}art/icons/arrow_W.png`}
-              alt="Back"
+              alt={t("Back")}
             />
           </button>
         )}
@@ -122,48 +144,45 @@ export function EditMenu({
               className={view === "edit" ? "active" : undefined}
               onClick={() => onView("edit")}
             >
-              Edit
+              {t("Edit")}
             </button>
             <button
               type="button"
               className={view === "preview" ? "active" : undefined}
               onClick={() => onView("preview")}
             >
-              Preview
+              {t("Preview")}
             </button>
-            {/* The slot is always here; only its contents come and go. */}
-            <span className="edit-view-diff-slot">
-              {canDiff && diffHere && (
-                <button
-                  type="button"
-                  className={view === "diff" ? "active" : undefined}
-                  onClick={() => onView("diff")}
-                >
-                  Diff
-                </button>
-              )}
-            </span>
+            {/* The slot stays where a diff can appear at all; only its
+                contents come and go. */}
+            {canDiff && (
+              <span className="edit-view-diff-slot">
+                {diffHere && (
+                  <button
+                    type="button"
+                    className={view === "diff" ? "active" : undefined}
+                    onClick={() => onView("diff")}
+                  >
+                    {t("Diff")}
+                  </button>
+                )}
+              </span>
+            )}
           </span>
         )}
-        <span className="status">
-          {view === "preview"
-            ? "Nothing you do here is recorded"
-            : view === "diff"
-              ? "What publishing would change"
-              : `Editing · ${status}`}
-          {view === "edit" && problemCount > 0 && ` · ${problemCount} to fix`}
-        </span>
+        <span className="status">{shortStatus}</span>
         <button
           className="plain edit-bar-menu"
           onClick={() => setOpen(true)}
-          aria-label="Editing menu"
+          aria-label={t("Editing menu")}
         >
           ⋮
         </button>
       </div>
       {open && (
-        <Sheet label="Editing menu" onDismiss={() => setOpen(false)}>
-          <h2>Editing</h2>
+        <Sheet label={t("Editing menu")} onDismiss={() => setOpen(false)}>
+          <h2>{t("Editing")}</h2>
+          <p className="status">{status}</p>
           {publishState.s === "errors" && (
             <ul className="error-text">
               {publishState.errors.slice(0, 20).map((error) => (
@@ -191,7 +210,9 @@ export function EditMenu({
                 </li>
               ))}
               {publishState.errors.length > 20 && (
-                <li>…and {publishState.errors.length - 20} more</li>
+                <li>
+                  {t("…and {n} more", { n: publishState.errors.length - 20 })}
+                </li>
               )}
             </ul>
           )}
@@ -200,7 +221,7 @@ export function EditMenu({
           )}
           {mode === "propose" && (
             <label className="field">
-              Note (optional)
+              {t("Note (optional)")}
               <textarea
                 rows={3}
                 value={note}
@@ -215,28 +236,28 @@ export function EditMenu({
               onClick={onPublish}
             >
               {publishState.s === "checking"
-                ? "Validating…"
+                ? t("Validating…")
                 : publishState.s === "publishing"
                   ? mode === "propose"
-                    ? "Sending…"
-                    : "Publishing…"
+                    ? t("Sending…")
+                    : t("Publishing…")
                   : mode === "propose"
-                    ? "Suggest changes"
-                    : "Publish"}
+                    ? t("Suggest changes")
+                    : t("Publish")}
             </button>
           )}
           <ul className="card-list">
             {canDiff && (
               <li className="card">
                 <button className="plain" onClick={() => choose("changed")}>
-                  What changed
+                  {t("What changed")}
                   {changedCount > 0 && (
                     <span className="badge">{changedCount}</span>
                   )}
                   <span className="status">
                     {changedCount === 0
-                      ? "nothing yet"
-                      : "everything publishing would change"}
+                      ? t("nothing yet")
+                      : t("everything publishing would change")}
                   </span>
                 </button>
               </li>
@@ -254,12 +275,12 @@ export function EditMenu({
                     }}
                   >
                     {syncState === "syncing"
-                      ? "Syncing…"
+                      ? t("Syncing…")
                       : syncState === "error"
-                        ? "Sync failed — try again"
-                        : "Sync to server"}
+                        ? t("Sync failed — try again")
+                        : t("Sync to server")}
                     <span className="status">
-                      local changes are not on the server yet
+                      {t("local changes are not on the server yet")}
                     </span>
                   </button>
                 </li>
@@ -267,21 +288,23 @@ export function EditMenu({
             {(mode === "maintain" || mode === "private") && (
               <li className="card">
                 <button className="plain" onClick={() => choose("assets")}>
-                  Assets
+                  {t("Assets")}
                 </button>
               </li>
             )}
             {mode === "maintain" && proposalCount > 0 && (
               <li className="card">
                 <button className="plain" onClick={() => choose("proposals")}>
-                  {proposalCount} open proposal{proposalCount === 1 ? "" : "s"}
+                  {proposalCount === 1
+                    ? t("1 open proposal")
+                    : t("{proposalCount} open proposals", { proposalCount })}
                 </button>
               </li>
             )}
             {mode === "maintain" && (
               <li className="card">
                 <button className="plain" onClick={() => choose("feedback")}>
-                  Feedback
+                  {t("Feedback")}
                 </button>
               </li>
             )}
@@ -294,7 +317,7 @@ export function EditMenu({
                     void onDiscardDraft();
                   }}
                 >
-                  Discard draft
+                  {t("Discard draft")}
                 </button>
               </li>
             )}
@@ -305,7 +328,7 @@ export function EditMenu({
               onExit();
             }}
           >
-            Done editing
+            {t("Done editing")}
           </button>
         </Sheet>
       )}

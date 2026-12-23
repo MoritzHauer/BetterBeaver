@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { fetchLibrary, type LibraryBook } from "../content/library";
 import { showsCoverArt } from "../components/BookWatermark";
+import { t } from "../i18n";
 
 /**
  * The Library (plan 0015): browse the full catalog and Add a Book into My
@@ -60,21 +61,21 @@ export function LibraryScreen({
             src={`${import.meta.env.BASE_URL}art/icons/arrow_W.png`}
             alt=""
           />{" "}
-          My Books
+          {t("My Books")}
         </button>
-        <h1>Library</h1>
+        <h1>{t("Library")}</h1>
       </header>
 
       {error !== null && (
         <div className="card">
           <p className="error-text">{error}</p>
           <button className="plain" onClick={load}>
-            Retry
+            {t("Retry")}
           </button>
         </div>
       )}
 
-      {books === null && error === null && <p>Loading&hellip;</p>}
+      {books === null && error === null && <p>{t("Loading…")}</p>}
 
       {books !== null && (
         <ul className="card-list">
@@ -129,14 +130,14 @@ export function LibraryScreen({
                   )}
                   {isMember ? (
                     <button className="plain" disabled>
-                      Added
+                      {t("Added")}
                     </button>
                   ) : (
                     <button
                       disabled={busy}
                       onClick={() => void handleAdd(book)}
                     >
-                      {busy ? "Adding…" : "Add"}
+                      {busy ? t("Adding…") : t("Add")}
                     </button>
                   )}
                 </div>

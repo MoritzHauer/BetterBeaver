@@ -90,4 +90,43 @@ describe("phone layout", () => {
     // out against the sliding question instead of the viewport.
     expect(highest).toBeGreaterThan(560 / 2);
   });
+
+  it("slides both pages while one replaces the other, then leaves no trace", async () => {
+    await page.goto(`${baseUrl}${UNIT}`);
+    await page.locator(".unit-practice-button").waitFor();
+    const during = await page.evaluate(async () => {
+      document.querySelector<HTMLElement>(".unit-practice-button")?.click();
+      const left = (selector: string) =>
+        document.querySelector(selector)?.getBoundingClientRect().left ?? NaN;
+      const seen = { old: 16, next: 16, width: 0 };
+      do {
+        await new Promise(requestAnimationFrame);
+        seen.old = Math.min(seen.old, left(".page-leaving > *") || 16);
+        seen.next = Math.max(seen.next, left(".unit-page"));
+        seen.width = Math.max(seen.width, document.documentElement.scrollWidth);
+      } while (document.querySelector(".page-leaving") !== null);
+      return seen;
+    });
+    expect(during.old).toBeLessThan(-100);
+    expect(during.next).toBeGreaterThan(100);
+    expect(during.width).toBe(360);
+
+    const rest = page.locator(".unit-page");
+    expect(await rest.evaluate((el) => el.style.transform)).toBe("");
+  });
+
+  it("speaks the device's language, and the chosen one instead", async () => {
+    const german = await browser.newPage({ locale: "de-AT" });
+    try {
+      await german.goto(`${baseUrl}#/settings`);
+      await german.getByRole("heading", { name: "Einstellungen" }).waitFor();
+      expect(await german.locator("html").getAttribute("lang")).toBe("de");
+
+      await german.getByRole("button", { name: "English" }).click();
+      await german.getByRole("heading", { name: "Settings" }).waitFor();
+      expect(await german.locator("html").getAttribute("lang")).toBe("en");
+    } finally {
+      await german.close();
+    }
+  });
 });

@@ -8,6 +8,7 @@ import { SpeakerButton } from "../tts";
 import { Sheet } from "./Sheet";
 import { AddWordForm } from "./AddWordForm";
 import type { TapLookup } from "./TappableText";
+import { t } from "../i18n";
 
 /** An entry's own `audioRef` stem, per kind (only lexeme/concept carry one). */
 function audioStemOf(entry: Item): string | undefined {
@@ -25,7 +26,7 @@ function ExampleLine({ entry }: { entry: Item }) {
         {/* Provenance, not decoration: a generated example has had no
             native-speaker pass, and a learner copying it deserves to know. */}
         {entry.payload.exampleGenerated === true && (
-          <span className="status"> · AI example</span>
+          <span className="status"> {t("· AI example")}</span>
         )}
       </p>
     );
@@ -130,14 +131,14 @@ export function EntryPopup({
         <button
           type="button"
           className="plain sheet-close"
-          aria-label="Close"
+          aria-label={t("Close")}
           onClick={onClose}
         >
           &#10005;
         </button>
         {entry === undefined ? (
           <>
-            <p>No entry found for “{displayToken}”.</p>
+            <p>{t("No entry found for “{displayToken}”.", { displayToken })}</p>
             <AddWordForm
               domain={domain}
               prefill={displayToken}
@@ -240,7 +241,7 @@ export function EntryPopup({
               onClick={() => void handleSave()}
             >
               {saved ? (
-                "Saved"
+                t("Saved")
               ) : (
                 <>
                   <img
@@ -248,7 +249,7 @@ export function EntryPopup({
                     src={`${import.meta.env.BASE_URL}art/icons/star.png`}
                     alt=""
                   />{" "}
-                  Save
+                  {t("Save")}
                 </>
               )}
             </button>

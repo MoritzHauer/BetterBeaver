@@ -7,6 +7,7 @@ import {
 } from "./EditSessionContext";
 import { ProblemMarker, unitEditOps, withPayload } from "./inPlace";
 import type { EditTarget, Entity } from "./types";
+import { t } from "../../i18n";
 
 /**
  * The question screen's `✎`, scoped (plan 0021 decision 13, spec 0021-11
@@ -48,22 +49,23 @@ export function SessionEditSheet({
   const edit = owner === undefined ? null : unitEditOps(session, owner.id);
 
   return (
-    <Sheet label="Edit this content" onDismiss={onClose}>
+    <Sheet label={t("Edit this content")} onDismiss={onClose}>
       <EditSessionProvider value={session}>
         <div className="sheet-prompt">
           {entityId === undefined || edit === null ? (
             // A question whose item no longer sits in any unit of this Book:
             // routine only mid-edit, and there is nothing scoped to show.
             <p className="status">
-              This isn&rsquo;t part of this Book any more — edit it from the
-              unit that holds it.
+              {t(
+                "This isn’t part of this Book any more — edit it from the unit that holds it.",
+              )}
             </p>
           ) : (
             <SheetBody edit={edit} session={session} entityId={entityId} />
           )}
           <div className="sheet-actions">
             <button className="primary" onClick={onClose}>
-              Back to the question
+              {t("Back to the question")}
             </button>
           </div>
         </div>
@@ -80,22 +82,22 @@ const FIELDS: Record<
   { label: string; path: [string] | [string, string]; multiline?: boolean }[]
 > = {
   lexeme: [
-    { label: "Script", path: ["script"] },
-    { label: "Transliteration", path: ["transliteration"] },
-    { label: "Gloss", path: ["gloss"] },
+    { label: t("Script"), path: ["script"] },
+    { label: t("Transliteration"), path: ["transliteration"] },
+    { label: t("Gloss"), path: ["gloss"] },
   ],
   concept: [
-    { label: "Term", path: ["term"] },
-    { label: "Definition", path: ["definition"], multiline: true },
+    { label: t("Term"), path: ["term"] },
+    { label: t("Definition"), path: ["definition"], multiline: true },
   ],
   sentence: [
-    { label: "Text", path: ["text"], multiline: true },
-    { label: "Translation", path: ["translation"], multiline: true },
+    { label: t("Text"), path: ["text"], multiline: true },
+    { label: t("Translation"), path: ["translation"], multiline: true },
   ],
   pair: [
-    { label: "First", path: ["a", "script"] },
-    { label: "Second", path: ["b", "script"] },
-    { label: "Contrast", path: ["contrast"], multiline: true },
+    { label: t("First"), path: ["a", "script"] },
+    { label: t("Second"), path: ["b", "script"] },
+    { label: t("Contrast"), path: ["contrast"], multiline: true },
   ],
 };
 
@@ -121,7 +123,7 @@ function SheetBody({
       .filter((candidate): candidate is Item => candidate !== undefined);
     return (
       <>
-        <h2>Edit this exercise</h2>
+        <h2>{t("Edit this exercise")}</h2>
         <ul className="card-list">
           {/* The same controls the Exercises page uses (§3), minus its
               delete: removing the exercise you are practising would leave
@@ -147,8 +149,10 @@ function SheetBody({
     return (
       <p className="status">
         {session.lexiconLoaded
-          ? "This isn’t part of this Book any more."
-          : "This Book’s words aren’t loaded — try again from the unit that holds this one."}
+          ? t("This isn’t part of this Book any more.")
+          : t(
+              "This Book’s words aren’t loaded — try again from the unit that holds this one.",
+            )}
       </p>
     );
   }
@@ -156,8 +160,9 @@ function SheetBody({
   if (!edit.canEditRow(entityId)) {
     return (
       <p className="status">
-        These words come from somewhere else — you can use them, but not change
-        them.
+        {t(
+          "These words come from somewhere else — you can use them, but not change them.",
+        )}
       </p>
     );
   }
@@ -165,7 +170,9 @@ function SheetBody({
   const raw = edit.raw(entityId) ?? { id: entityId };
   return (
     <>
-      <h2>Edit this {item.kind === "lexeme" ? "word" : "card"}</h2>
+      <h2>
+        {item.kind === "lexeme" ? t("Edit this word") : t("Edit this card")}
+      </h2>
       {(FIELDS[item.kind] ?? []).map((field) => (
         <div key={field.path.join(".")}>
           <label className="field">

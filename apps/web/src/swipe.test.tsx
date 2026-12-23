@@ -12,10 +12,11 @@ type Point = [x: number, y: number];
 
 const onLeft = vi.fn();
 const onRight = vi.fn();
+const onDrag = vi.fn();
 
 function Screen() {
   return (
-    <main {...useSwipe({ onSwipeLeft: onLeft, onSwipeRight: onRight })}>
+    <main {...useSwipe({ onSwipeLeft: onLeft, onSwipeRight: onRight, onDrag })}>
       <p>prose</p>
       <div className="wide" style={{ overflowX: "auto" }}>
         <span>cell</span>
@@ -54,6 +55,20 @@ describe("useSwipe", () => {
     drag("p", [60, 400], [110, 395], [180, 390]);
     expect(onRight).toHaveBeenCalledTimes(1);
     expect(onLeft).toHaveBeenCalledTimes(1);
+  });
+
+  it("reports the finger's travel, and lets go of a drag that turns nothing", () => {
+    render(<Screen />);
+    drag("p", [300, 400], [280, 400], [260, 402]);
+    expect(onDrag.mock.calls).toEqual([[-40], [null]]);
+
+    onDrag.mockClear();
+    drag("p", [300, 400], [280, 400], [180, 402]);
+    expect(onDrag.mock.calls).toEqual([[-120]]);
+
+    onDrag.mockClear();
+    drag("p", [300, 400], [295, 300], [200, 100]);
+    expect(onDrag).not.toHaveBeenCalled();
   });
 
   it.each<[string, string, Point[]]>([

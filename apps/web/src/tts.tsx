@@ -1,5 +1,6 @@
 import { useSyncExternalStore } from "react";
 import { declareAmbientAudio } from "./audio-session";
+import { t } from "./i18n";
 
 const synth = "speechSynthesis" in window ? window.speechSynthesis : undefined;
 
@@ -76,7 +77,7 @@ export function SpeakerButton({
     <button
       type="button"
       className="plain speaker"
-      aria-label={`Play ${text}`}
+      aria-label={t("Play {text}", { text })}
       onClick={(event) => {
         event.stopPropagation();
         declareAmbientAudio();

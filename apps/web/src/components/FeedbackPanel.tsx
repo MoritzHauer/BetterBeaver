@@ -4,6 +4,7 @@ import {
   setReportResolved,
   type FeedbackReport,
 } from "../backend/feedback";
+import { t } from "../i18n";
 
 /** Maintainer-facing feedback view (plan 0014): reports for one document,
  * reached from the editor's root view (the existing per-document
@@ -26,12 +27,12 @@ export function FeedbackPanel({ docId }: { docId: string }) {
 
   return (
     <section className="card">
-      <h2>Feedback</h2>
+      <h2>{t("Feedback")}</h2>
       {error !== null && <p className="error-text">{error}</p>}
       {reports === null ? (
-        <p className="status">{error === null ? "Loading…" : "—"}</p>
+        <p className="status">{error === null ? t("Loading…") : "—"}</p>
       ) : reports.length === 0 ? (
-        <p className="status">No reports yet.</p>
+        <p className="status">{t("No reports yet.")}</p>
       ) : (
         <ul className="card-list">
           {reports.map((report) => (
@@ -45,7 +46,7 @@ export function FeedbackPanel({ docId }: { docId: string }) {
                 className="plain"
                 onClick={() => void handleResolve(report)}
               >
-                {report.resolved ? "Mark unresolved" : "Mark resolved"}
+                {report.resolved ? t("Mark unresolved") : t("Mark resolved")}
               </button>
             </li>
           ))}

@@ -1,3 +1,4 @@
+import { exerciseName } from "./exerciseNames";
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { ComponentProps, ReactElement } from "react";
 import type {
@@ -113,6 +114,7 @@ import {
   lessonScopeChanged,
   unitScopeChanged,
 } from "./screens/edit/diffView";
+import { t } from "./i18n";
 
 type ContentSourceResult = { source: ContentSource } | { errors: string[] };
 
@@ -363,7 +365,7 @@ function TaskSession({
 
   return (
     <SessionScreen
-      title={task.instructions ?? `${task.type} practice`}
+      title={task.instructions ?? exerciseName(task.type)}
       questions={questions}
       bookId={content.topic.id}
       feedbackFor={bookFeedback(questions, content, () => task.id)}
@@ -452,14 +454,14 @@ function ExamPracticeSession({
   if (frozen === null) {
     return (
       <main>
-        <p>Loading…</p>
+        <p>{t("Loading…")}</p>
       </main>
     );
   }
 
   return (
     <SessionScreen
-      title="Falsche Fragen üben"
+      title={t("Practice the missed questions")}
       questions={questions}
       bookId={content.topic.id}
       feedbackFor={bookFeedback(questions, content, () => undefined)}
@@ -516,7 +518,7 @@ export function ExamReviewSession({
   }
   return (
     <SessionScreen
-      title={`Review: ${exam.title}`}
+      title={t("Review: {title}", { title: exam.title })}
       questions={questions}
       bookId={content.topic.id}
       feedbackFor={bookFeedback(questions, content, () => undefined)}
@@ -792,7 +794,7 @@ function UnitSession({
     return (
       <main>
         <h1>{unit.title}</h1>
-        <p>Loading…</p>
+        <p>{t("Loading…")}</p>
       </main>
     );
   }
@@ -807,7 +809,7 @@ function UnitSession({
   const effectiveNextAction =
     checkItemIds.length > 0 &&
     checkItemIds.some((id) => (levels.get(id) ?? 0) < 1)
-      ? { label: "Take the check", onClick: onTakeCheck }
+      ? { label: t("Take the check"), onClick: onTakeCheck }
       : nextAction;
 
   return (
@@ -873,7 +875,7 @@ function RecallSession({
 
   return (
     <SessionScreen
-      title={`Remember: ${linkedUnit.title}`}
+      title={t("Remember: {title}", { title: linkedUnit.title })}
       questions={questions}
       bookId={content.topic.id}
       feedbackFor={bookFeedback(questions, content, () => undefined)}
@@ -1030,8 +1032,8 @@ export function CheckSession({
   if (frozen === null) {
     return (
       <main>
-        <h1>Check</h1>
-        <p>Loading…</p>
+        <h1>{t("Check")}</h1>
+        <p>{t("Loading…")}</p>
       </main>
     );
   }
@@ -1039,7 +1041,7 @@ export function CheckSession({
   return (
     <SessionScreen
       key={run}
-      title="Check"
+      title={t("Check")}
       questions={questions.map((q) => q.question)}
       bookId={content.topic.id}
       feedbackFor={bookFeedback(
@@ -1052,9 +1054,9 @@ export function CheckSession({
       onFinished={onDone}
       nextAction={
         missed.size > 0
-          ? { label: "Retry the missed ones", onClick: retryMissed }
+          ? { label: t("Retry the missed ones"), onClick: retryMissed }
           : drillOwed === true
-            ? { label: "Practice", onClick: onPractice }
+            ? { label: t("Practice"), onClick: onPractice }
             : nextAction
       }
       onExit={onDone}
@@ -1225,28 +1227,30 @@ function ReviewSession({
   }
 
   if (questions === null) {
-    return <p>Loading&hellip;</p>;
+    return <p>{t("Loading…")}</p>;
   }
 
   if (questions.length === 0) {
     return (
       <main>
+        <header className="screen-header">
+          <button className="plain" onClick={onDone}>
+            <img
+              className="icon-glyph"
+              src={`${import.meta.env.BASE_URL}art/icons/arrow_W.png`}
+              alt=""
+            />{" "}
+            {t("Back")}
+          </button>
+        </header>
         <p className="empty-state">
           <img
             className="empty-state-icon"
             src={`${import.meta.env.BASE_URL}art/icons/beaver_sleeping_floating.png`}
             alt=""
           />
-          Nothing due right now.
+          {t("Nothing due right now.")}
         </p>
-        <button onClick={onDone}>
-          <img
-            className="icon-glyph"
-            src={`${import.meta.env.BASE_URL}art/icons/arrow_W.png`}
-            alt=""
-          />{" "}
-          Back
-        </button>
       </main>
     );
   }
@@ -1280,7 +1284,7 @@ function ReviewSession({
 
   return (
     <SessionScreen
-      title="Daily Review"
+      title={t("Daily Review")}
       questions={questions}
       bookId={bookId}
       feedbackFor={(index) =>
@@ -1660,7 +1664,7 @@ export function App({ contentInit }: { contentInit: ContentInit }) {
         .filter((id) => !contentInit.broken.some((b) => b.bookId === id))
         .map((id) => ({
           bookId: id,
-          errors: ["This Book could not be loaded."],
+          errors: [t("This Book could not be loaded.")],
           title: cachedBookSummaries.get(id)?.title ?? id,
         })),
     ],
@@ -1757,8 +1761,10 @@ export function App({ contentInit }: { contentInit: ContentInit }) {
       return undefined;
     }
     return docId.startsWith("domain:")
-      ? "add the Book that uses these words to edit them"
-      : "add this Book to your books first — editing happens on the Book itself";
+      ? t("add the Book that uses these words to edit them")
+      : t(
+          "add this Book to your books first — editing happens on the Book itself",
+        );
   }
 
   /** Where a document id opens: its Book, in edit mode, or the Library —
@@ -1797,7 +1803,10 @@ export function App({ contentInit }: { contentInit: ContentInit }) {
       const published = await loadCatalogEntry(id);
       if (published === null) {
         throw new Error(
-          `${id} is not published yet — there is nothing to propose an edit against`,
+          t(
+            "{id} is not published yet — there is nothing to propose an edit against",
+            { id },
+          ),
         );
       }
       localStorage.setItem(
@@ -1821,7 +1830,9 @@ export function App({ contentInit }: { contentInit: ContentInit }) {
       // Book afterwards picks the import straight up.
       const reason = noEditorReason(first.id);
       if (reason !== undefined) {
-        throw new Error(`${first.id} was imported, but ${reason}`);
+        throw new Error(
+          t("{id} was imported, but {reason}", { id: first.id, reason }),
+        );
       }
       setScreen(editorRouteFor(first.id));
     }
@@ -2458,9 +2469,9 @@ export function App({ contentInit }: { contentInit: ContentInit }) {
         {storageWarning && (
           <div className="update-banner" role="status">
             <span>
-              Your progress can't be saved — this browser's storage is full or
-              unavailable. You can keep studying, but results won't be
-              remembered.
+              {t(
+                "Your progress can't be saved — this browser's storage is full or unavailable. You can keep studying, but results won't be remembered.",
+              )}
             </span>
           </div>
         )}
@@ -2471,8 +2482,10 @@ export function App({ contentInit }: { contentInit: ContentInit }) {
           <div className="update-banner" role="status">
             <span>
               {hasDownload
-                ? "A content update is available."
-                : "Update the app (reload the page) to receive the newest content."}
+                ? t("A content update is available.")
+                : t(
+                    "Update the app (reload the page) to receive the newest content.",
+                  )}
               {updateError !== null && (
                 <>
                   {" "}
@@ -2486,11 +2499,11 @@ export function App({ contentInit }: { contentInit: ContentInit }) {
                 disabled={updating}
                 onClick={() => void handleAcceptUpdate()}
               >
-                {updating ? "Updating…" : "Update now"}
+                {updating ? t("Updating…") : t("Update now")}
               </button>
             )}
             <button className="plain" onClick={() => setUpdate(null)}>
-              Later
+              {t("Later")}
             </button>
           </div>
         )}
@@ -2596,7 +2609,7 @@ export function App({ contentInit }: { contentInit: ContentInit }) {
           : (routeSession?.content ?? sheetContentSession?.content ?? content);
     const shownLookup = domainContent ?? routeSession?.domainContent;
     if (shown === null || shownLookup === undefined || shownLookup === null) {
-      return <p>Loading&hellip;</p>;
+      return <p>{t("Loading…")}</p>;
     }
     const lookup: TapLookup = {
       domainContent: shownLookup,
@@ -2716,7 +2729,7 @@ export function App({ contentInit }: { contentInit: ContentInit }) {
         });
       };
       return {
-        label: finishesLesson ? "Lesson complete" : "Next unit",
+        label: finishesLesson ? t("Lesson complete") : t("Next unit"),
         onClick: () => void onNext(),
       };
     };
@@ -2791,7 +2804,7 @@ export function App({ contentInit }: { contentInit: ContentInit }) {
           // Cannot reject — see the My Books call site.
           onPlay={() => void playBook(screen.bookId)}
           onEdit={
-            canEdit(screen.bookId)
+            canEdit(screen.bookId) && screen.editing !== true
               ? () => setScreen({ ...screen, editing: true })
               : undefined
           }
@@ -2829,7 +2842,7 @@ export function App({ contentInit }: { contentInit: ContentInit }) {
             })
           }
           onEdit={
-            canEdit(screen.bookId)
+            canEdit(screen.bookId) && screen.editing !== true
               ? () => setScreen({ ...screen, editing: true })
               : undefined
           }
@@ -2908,7 +2921,7 @@ export function App({ contentInit }: { contentInit: ContentInit }) {
               .then((state) => state !== null)
           }
           onEdit={
-            canEdit(screen.bookId)
+            canEdit(screen.bookId) && screen.editing !== true
               ? () => setScreen({ ...screen, editing: true })
               : undefined
           }
@@ -2931,7 +2944,7 @@ export function App({ contentInit }: { contentInit: ContentInit }) {
       if (unit === undefined) {
         return (
           <main>
-            <p>Unknown unit: {screen.unitId}</p>
+            <p>{t("Unknown unit: {unitId}", { unitId: screen.unitId })}</p>
           </main>
         );
       }
@@ -2953,7 +2966,7 @@ export function App({ contentInit }: { contentInit: ContentInit }) {
           atPage: "check",
           editing: screen.editing,
         });
-        return <p>Loading&hellip;</p>;
+        return <p>{t("Loading…")}</p>;
       }
       const onDone = () => {
         reloadUnitProgress();
@@ -3010,7 +3023,7 @@ export function App({ contentInit }: { contentInit: ContentInit }) {
       if (unit === undefined) {
         return (
           <main>
-            <p>Unknown unit: {screen.unitId}</p>
+            <p>{t("Unknown unit: {unitId}", { unitId: screen.unitId })}</p>
           </main>
         );
       }
@@ -3069,7 +3082,7 @@ export function App({ contentInit }: { contentInit: ContentInit }) {
       if (exam === undefined) {
         return (
           <main>
-            <p>Unknown exam: {screen.examId}</p>
+            <p>{t("Unknown exam: {examId}", { examId: screen.examId })}</p>
           </main>
         );
       }
@@ -3105,7 +3118,7 @@ export function App({ contentInit }: { contentInit: ContentInit }) {
         if (known.length === 0) {
           return (
             <main>
-              <p>Those questions are no longer in this Book.</p>
+              <p>{t("Those questions are no longer in this Book.")}</p>
             </main>
           );
         }
@@ -3148,7 +3161,11 @@ export function App({ contentInit }: { contentInit: ContentInit }) {
       if (linkedUnit === undefined) {
         return (
           <main>
-            <p>Unknown unit: {screen.recallUnitId}</p>
+            <p>
+              {t("Unknown unit: {recallUnitId}", {
+                recallUnitId: screen.recallUnitId,
+              })}
+            </p>
           </main>
         );
       }
@@ -3175,7 +3192,7 @@ export function App({ contentInit }: { contentInit: ContentInit }) {
     if (task === undefined) {
       return (
         <main>
-          <p>Unknown task: {screen.taskId}</p>
+          <p>{t("Unknown task: {taskId}", { taskId: screen.taskId })}</p>
         </main>
       );
     }
@@ -3203,7 +3220,7 @@ export function App({ contentInit }: { contentInit: ContentInit }) {
 
   // screen.screen is "review" — the only domain-scoped screen left.
   if (domainContent === null || domainBooksContent.length === 0) {
-    return <p>Loading&hellip;</p>;
+    return <p>{t("Loading…")}</p>;
   }
   const lookup: TapLookup = {
     domainContent,
