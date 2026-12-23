@@ -1,6 +1,8 @@
 /* Manrope variable font, self-hosted (plan 0003): latin + cyrillic +
- * cyrillic-ext subsets cover English UI and Kyrgyz Cyrillic (ө, ү, ң live in
- * cyrillic-ext). System stack stays the fallback in `font-family`. */
+ * cyrillic-ext subsets cover the app's own texts and Kyrgyz ө and ү. Manrope
+ * has no ң at all, so that letter is built from its н and ц
+ * (`scripts/build-ng-font.py`). System stack stays the fallback in
+ * `font-family`. */
 @font-face {
   font-family: "Manrope";
   font-style: normal;
@@ -30,6 +32,16 @@
   src: url("./fonts/manrope-cyrillic-ext.woff2") format("woff2");
   unicode-range:
     U+0460-052F, U+1C80-1C8A, U+20B4, U+2DE0-2DFF, U+A640-A69F, U+FE2E-FE2F;
+}
+
+/* Last, so it is asked for these two letters first. */
+@font-face {
+  font-family: "Manrope";
+  font-style: normal;
+  font-weight: 200 800;
+  font-display: swap;
+  src: url("./fonts/manrope-ng.woff2") format("woff2");
+  unicode-range: U+04A2-04A3;
 }
 
 /* Beaver-amber brand tokens (plan 0003). --primary fills surfaces (dark text
