@@ -1,4 +1,5 @@
-import type { ReactNode } from "react";
+import { useLayoutEffect, useRef, type ReactNode } from "react";
+import { t } from "../../i18n";
 
 /**
  * The session's one action zone (plan 0003), shared by every interaction and
@@ -16,8 +17,21 @@ export function ActionBar({
   verdict?: Verdict;
   children: ReactNode;
 }) {
+  const ref = useRef<HTMLDivElement>(null);
+  // Publishes the bar's height so `main.session` can reserve exactly that
+  // much below the question. No dependency array: any render can change what
+  // the bar holds, and only a render can.
+  useLayoutEffect(() => {
+    document.documentElement.style.setProperty(
+      "--action-bar-height",
+      `${ref.current?.offsetHeight ?? 0}px`,
+    );
+  });
   return (
-    <div className={`action-bar${verdict !== undefined ? ` ${verdict}` : ""}`}>
+    <div
+      ref={ref}
+      className={`action-bar${verdict !== undefined ? ` ${verdict}` : ""}`}
+    >
       <div className="action-bar-inner">{children}</div>
     </div>
   );
@@ -37,9 +51,11 @@ export function VerdictBar({
 }) {
   return (
     <ActionBar verdict={verdict}>
-      <p className="verdict">{verdict === "correct" ? "Correct!" : detail}</p>
+      <p className="verdict">
+        {verdict === "correct" ? t("Correct!") : detail}
+      </p>
       <button autoFocus onClick={advance}>
-        Continue
+        {t("Continue")}
       </button>
     </ActionBar>
   );

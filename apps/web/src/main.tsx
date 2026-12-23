@@ -9,6 +9,7 @@ import { initContentSource } from "./content/source";
 import { runStorageMigrations } from "./progress/migrations";
 import "./theme"; // registers the live OS-follow listener for the "system" theme
 import "./styles.css";
+import { t } from "./i18n";
 
 if (navigator.storage?.persist !== undefined) {
   void navigator.storage.persist();
@@ -58,16 +59,17 @@ initContentSource().then(
     root.render(
       <main>
         <header className="screen-header">
-          <h1>BetterBeaver could not start</h1>
+          <h1>{t("BetterBeaver could not start")}</h1>
         </header>
         <section className="card">
           <p>
-            The content store on this device could not be opened, so there is
-            nothing to show yet. Your progress has not been touched.
+            {t(
+              "The content store on this device could not be opened, so there is nothing to show yet. Your progress has not been touched.",
+            )}
           </p>
           <p className="error-text">{message}</p>
           <button className="primary" onClick={() => location.reload()}>
-            Try again
+            {t("Try again")}
           </button>
         </section>
       </main>,

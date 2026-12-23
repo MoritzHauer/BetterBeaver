@@ -1,3 +1,4 @@
+import { t } from "../i18n";
 /** About + Impressum + Datenschutz row. § 5 DDG wants the latter two "leicht
  * erkennbar, unmittelbar erreichbar und ständig verfügbar", so this sits on
  * the cover (the first screen a visitor sees) and on the home screen — every
@@ -18,7 +19,7 @@ export function FooterLinks({
   return (
     <nav className="footer-links">
       <button type="button" className="plain link-button" onClick={onAbout}>
-        About
+        {t("About")}
       </button>
       <button type="button" className="plain link-button" onClick={onImpressum}>
         Impressum

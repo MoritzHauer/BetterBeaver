@@ -1,23 +1,34 @@
+import { useEffect, useState } from "react";
 import type { BookSummary } from "@betterbeaver/engine";
+import { GearIcon, Icon } from "../components/icons";
 import { FooterLinks } from "../components/FooterLinks";
-import { ProgressBar } from "../components/ProgressBar";
-import { showsCoverArt } from "../components/BookWatermark";
 import { readPrivateBook } from "../content/private-store";
 import { exportPrivateBook } from "../content/private-transfer";
+import {
+  type BookStudy,
+  nextStep,
+  NextStepCard,
+  useToday,
+  Week,
+} from "./today";
+import { t } from "../i18n";
 
 /**
- * Home screen (plan 0015): My Books — added Books only, flat (no domain
- * grouping — the old per-domain header's Vocabulary/Review buttons move onto
- * each card instead, since there's no header row left to hang them off of).
+ * Home screen: Today (owner decision 2026-12-23) — the next step, this week's
+ * days, and below them My Books (plan 0015): added Books only, one short row
+ * each, no domain grouping. Which Book to go on with is the card's job, so
+ * the rows carry no Play of their own.
  * Broken added Books (failed validation, or missing cached documents) get a
- * card here too, offering Remove instead of study/Vocabulary/Review.
+ * card here too, offering Remove instead of study.
  * Archived Books collapse into a section at the bottom with Restore/Remove.
  * The Library is the only way in — reachable via the footer link, hidden
  * when unconfigured.
  */
 export function MyBooksScreen({
   books,
-  bookProgress,
+  study,
+  loadDue,
+  lastBookId,
   broken,
   archivedBooks,
   privateBookIds,
@@ -37,10 +48,13 @@ export function MyBooksScreen({
   onPrivacy,
 }: {
   books: BookSummary[];
-  /** Per-book lesson-completion counts (plan 0010), computed in `App.tsx`
-   * from full book content — not derivable from the lightweight
-   * `BookSummary` alone. Absent entries (still loading) render a 0-filled bar. */
-  bookProgress: Map<string, { completed: number; total: number }>;
+  /** Per-Book progress, computed in `App.tsx` from full book content — not
+   * derivable from the lightweight `BookSummary` alone. Empty while loading. */
+  study: ReadonlyMap<string, BookStudy>;
+  /** How many words are due in each Book, read fresh from the store. */
+  loadDue: () => Promise<ReadonlyMap<string, number>>;
+  /** The Book studied last, which the next step stays with. */
+  lastBookId: string | null;
   /** Added Books that failed to load (plan 0015 decision 11a); `title`
    * falls back to the bare id when the cache has no doc to read one from. */
   broken: { bookId: string; errors: string[]; title: string }[];
@@ -59,8 +73,6 @@ export function MyBooksScreen({
    * so it shows precisely when no editor is open. */
   unpublishedChanges: Set<string>;
   onSelectBook: (bookId: string) => void;
-  /** Domain-scoped (plan 0006); reached per-card now that the front list is
-   * flat (no more domain-header row to hang these off of). */
   /** Resolves what to study next and navigates there (plan 0020 §2): due
    * review, else the next incomplete unit, else the Book's trophy state. */
   onPlay: (bookId: string) => void;
@@ -86,8 +98,13 @@ export function MyBooksScreen({
     // A private Book has nothing to re-download from (spec 0017-5 §5) — the
     // public copy's "restored if you add it again" promise is false for it.
     const message = privateBookIds.has(bookId)
-      ? `"${title}" only exists on this device. Removing it deletes it permanently — it cannot be downloaded again. Your learning progress is kept. Export it first if you want a copy. Continue?`
-      : "This removes the downloaded book from this device. Your learning progress is kept, and restored if you add it again. Continue?";
+      ? t(
+          '"{title}" only exists on this device. Removing it deletes it permanently — it cannot be downloaded again. Your learning progress is kept. Export it first if you want a copy. Continue?',
+          { title },
+        )
+      : t(
+          "This removes the downloaded book from this device. Your learning progress is kept, and restored if you add it again. Continue?",
+        );
     if (!window.confirm(message)) {
       return;
     }
@@ -108,122 +125,121 @@ export function MyBooksScreen({
 
   const empty = books.length === 0 && broken.length === 0;
 
+  const today = useToday();
+  const [due, setDue] = useState<ReadonlyMap<string, number> | null>(null);
+  useEffect(() => {
+    // Until the Books are in, "nothing due" would read as a finished day.
+    if (study.size === 0) {
+      return;
+    }
+    let cancelled = false;
+    // Cannot reject: `dueUnits` only awaits `readJson`-backed reads.
+    void loadDue().then((counts) => {
+      if (!cancelled) {
+        setDue(counts);
+      }
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [study, today]);
+
+  function bookStatus(bookId: string): string {
+    const progress = study.get(bookId);
+    if (progress === undefined) {
+      return "…";
+    }
+    const count = due?.get(bookId) ?? 0;
+    const state = !progress.started
+      ? t("New")
+      : progress.finished
+        ? t("Finished")
+        : t("{percent}% learned", { percent: Math.round(progress.percent) });
+    return count > 0 ? `${t("{due} due", { due: count })} · ${state}` : state;
+  }
+
   return (
     <main>
       <header className="home-bar">
-        <h1>BetterBeaver</h1>
+        <h1>{t("Today")}</h1>
         <div className="home-bar-actions">
           <button
             type="button"
             className="plain icon-button"
             onClick={onOpenStats}
-            aria-label="Stats"
+            aria-label={t("Stats")}
           >
-            <img
-              src={`${import.meta.env.BASE_URL}art/icons/chart.png`}
-              alt=""
-            />
+            <Icon name="stats" />
           </button>
           <button
             type="button"
             className="plain icon-button"
             onClick={onOpenSettings}
-            aria-label="Settings"
+            aria-label={t("Settings")}
           >
-            <img
-              src={`${import.meta.env.BASE_URL}art/icons/config.png`}
-              alt=""
-            />
+            <GearIcon />
           </button>
         </div>
       </header>
-      <ul className="card-list">
-        {books.map((book) => {
-          const progress = bookProgress.get(book.id) ?? {
-            completed: 0,
-            total: 0,
-          };
-          const cover = showsCoverArt(book.id, book.hasCoverArt);
-          return (
-            <li key={book.id} className={cover ? "card card-bg-cover" : "card"}>
-              {cover && (
-                <img
-                  className="card-bg-icon"
-                  src={`${import.meta.env.BASE_URL}art/icons/${book.id}.png`}
-                  alt=""
-                  aria-hidden="true"
-                  onError={(e) => {
-                    e.currentTarget.style.display = "none";
-                  }}
-                />
-              )}
-              <button onClick={() => onSelectBook(book.id)}>
-                <span className="book-title-row">
-                  {book.icon !== undefined && (
-                    <span className="book-icon" aria-hidden="true">
-                      {book.icon}
-                    </span>
-                  )}
-                  <strong>{book.title}</strong>
-                  {unpublishedChanges.has(book.id) && (
-                    <span className="status">unpublished changes</span>
-                  )}
+      {books.length > 0 &&
+        (due === null ? (
+          // Holds the card's place for the moment the Books take to load.
+          <div className="next-step loading" aria-hidden="true" />
+        ) : (
+          <NextStepCard
+            step={nextStep(books, study, due, lastBookId)}
+            onPlay={onPlay}
+          />
+        ))}
+      {books.length > 0 && <Week today={today} />}
+      {!empty && <h2 className="rows-heading">{t("My Books")}</h2>}
+      <ul className="rows">
+        {books.map((book) => (
+          <li key={book.id} className="row">
+            <button
+              type="button"
+              className="plain row-main"
+              onClick={() => onSelectBook(book.id)}
+            >
+              <span className="row-icon" aria-hidden="true">
+                {book.icon ?? "📘"}
+              </span>
+              <span className="row-text">
+                <strong>{book.title}</strong>
+                <span className="status">
+                  {bookStatus(book.id)}
+                  {privateBookIds.has(book.id) && ` · ${t("private")}`}
+                  {unpublishedChanges.has(book.id) &&
+                    ` · ${t("unpublished changes")}`}
                 </span>
-                <p className="card-description">{book.description}</p>
-                <ProgressBar value={progress.completed} max={progress.total} />
-              </button>
-              {/* Play alone since 2026-09-18 (owner): Vocabulary is gone from
-                  the app and Daily Review is where Play already goes when
-                  anything is due. */}
-              <div className="book-actions">
+              </span>
+            </button>
+            <details className="card-menu">
+              <summary aria-label={t("More actions")}>⋯</summary>
+              <div className="grade-buttons">
+                {privateBookIds.has(book.id) && (
+                  <button
+                    className="plain"
+                    onClick={() => void handleExport(book.id)}
+                  >
+                    {t("Export")}
+                  </button>
+                )}
+                <button className="plain" onClick={() => onArchive(book.id)}>
+                  {t("Archive")}
+                </button>
                 <button
-                  type="button"
-                  className="plain icon-button play-btn"
-                  onClick={() => onPlay(book.id)}
-                  aria-label="Continue"
+                  className="plain danger"
+                  onClick={() => handleRemove(book.id, book.title)}
                 >
-                  <img
-                    src={`${import.meta.env.BASE_URL}art/icons/play.png`}
-                    alt=""
-                  />
+                  {t("Remove")}
                 </button>
               </div>
-              <div className="card-footer">
-                <span className="status">
-                  {progress.completed}/{progress.total}
-                </span>
-                {privateBookIds.has(book.id) && (
-                  <span className="status card-tag">private</span>
-                )}
-                <details className="card-menu">
-                  <summary aria-label="More actions">⋯</summary>
-                  <div className="grade-buttons">
-                    {privateBookIds.has(book.id) && (
-                      <button
-                        className="plain"
-                        onClick={() => void handleExport(book.id)}
-                      >
-                        Export
-                      </button>
-                    )}
-                    <button
-                      className="plain"
-                      onClick={() => onArchive(book.id)}
-                    >
-                      Archive
-                    </button>
-                    <button
-                      className="plain danger"
-                      onClick={() => handleRemove(book.id, book.title)}
-                    >
-                      Remove
-                    </button>
-                  </div>
-                </details>
-              </div>
-            </li>
-          );
-        })}
+            </details>
+          </li>
+        ))}
+      </ul>
+      <ul className="card-list">
         {broken.map(({ bookId, errors, title }) => {
           // A private Book still in the store failed validation, not loading:
           // its only copy is right here, so it gets Export (rescue the data)
@@ -231,21 +247,21 @@ export function MyBooksScreen({
           // permanently, would be the only offered action.
           const isPrivate = privateBookIds.has(bookId);
           const missingDocs = errors.some((e) =>
-            e.includes("missing cached content"),
+            e.includes(t("missing cached content")),
           );
           return (
             <li key={bookId} className="card">
               <div>
                 <strong>{title}</strong>
-                <p className="error-text">This Book can't be loaded.</p>
+                <p className="error-text">{t("This Book can't be loaded.")}</p>
                 {errors.length > 0 && (
                   <p className="status">{errors.join("; ")}</p>
                 )}
                 {missingDocs && !isPrivate && (
                   <p className="status">
-                    Its lessons are re-downloaded the next time an update is
-                    found — or fetch them now with Settings &rarr; Refresh
-                    content.
+                    {t(
+                      "Its lessons are re-downloaded the next time an update is found — or fetch them now with Settings → Refresh content.",
+                    )}
                   </p>
                 )}
                 {isPrivate && (
@@ -253,19 +269,19 @@ export function MyBooksScreen({
                     className="plain"
                     onClick={() => void handleExport(bookId)}
                   >
-                    Export
+                    {t("Export")}
                   </button>
                 )}
                 {isPrivate && onEdit !== undefined && (
                   <button className="plain" onClick={() => onEdit(bookId)}>
-                    Edit
+                    {t("Edit")}
                   </button>
                 )}
                 <button
                   className="plain danger"
                   onClick={() => handleRemove(bookId, title)}
                 >
-                  Remove
+                  {t("Remove")}
                 </button>
               </div>
             </li>
@@ -275,13 +291,13 @@ export function MyBooksScreen({
 
       {empty && onLibrary !== undefined && (
         <p className="empty-state">
-          Add a Book from the Library to get started.
+          {t("Add a Book from the Library to get started.")}
         </p>
       )}
 
       {archivedBooks.length > 0 && (
         <details className="archive-section">
-          <summary>Archive ({archivedBooks.length})</summary>
+          <summary>{t("Archive ({n})", { n: archivedBooks.length })}</summary>
           <ul className="card-list">
             {archivedBooks.map((book) => (
               <li key={book.id} className="card">
@@ -298,13 +314,13 @@ export function MyBooksScreen({
                       className="plain"
                       onClick={() => onRestore(book.id)}
                     >
-                      Restore
+                      {t("Restore")}
                     </button>
                     <button
                       className="plain danger"
                       onClick={() => handleRemove(book.id, book.title)}
                     >
-                      Remove
+                      {t("Remove")}
                     </button>
                   </div>
                 </div>
@@ -320,23 +336,13 @@ export function MyBooksScreen({
       <nav className="home-footer">
         {onLibrary !== undefined ? (
           <button className="plain" onClick={onLibrary}>
-            <img
-              className="icon-glyph"
-              src={`${import.meta.env.BASE_URL}art/icons/beaver_bookshelf.png`}
-              alt=""
-            />{" "}
-            Library
+            <Icon name="library" /> {t("Library")}
           </button>
         ) : (
           <span />
         )}
         <button className="plain" onClick={onAuthor}>
-          <img
-            className="icon-glyph"
-            src={`${import.meta.env.BASE_URL}art/icons/edit.png`}
-            alt=""
-          />{" "}
-          Edit content
+          <Icon name="edit" /> {t("Edit content")}
         </button>
       </nav>
       <FooterLinks

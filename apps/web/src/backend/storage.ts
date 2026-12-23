@@ -1,6 +1,7 @@
 import { contentIdOf } from "@betterbeaver/schema";
 import type { AssetStems } from "@betterbeaver/engine";
 import { getSupabase } from "./supabase";
+import { t } from "../i18n";
 
 /**
  * Storage listing, public URLs, and the object-key parse (spec 0012-B).
@@ -91,7 +92,9 @@ export async function uploadAsset(
   file: File,
 ): Promise<RemoteAsset> {
   if (!file.type.startsWith("audio/") && !file.type.startsWith("image/")) {
-    throw new Error(`unsupported file type: ${file.type || "(none)"}`);
+    throw new Error(
+      t("unsupported file type: {type}", { type: file.type || "(none)" }),
+    );
   }
   const supabase = getSupabase();
   if (supabase === null) {
@@ -191,7 +194,9 @@ export async function listDocumentAssets(
 export async function downloadRemoteAsset(asset: RemoteAsset): Promise<Blob> {
   const response = await fetch(asset.url);
   if (!response.ok) {
-    throw new Error(`asset download failed: ${response.status}`);
+    throw new Error(
+      t("asset download failed: {status}", { status: response.status }),
+    );
   }
   const raw = await response.blob();
   if (asset.lastModified === undefined) {

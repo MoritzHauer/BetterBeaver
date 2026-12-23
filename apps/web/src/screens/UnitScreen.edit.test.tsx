@@ -112,7 +112,7 @@ function renderUnit(
       lookup={lookup}
       onPractice={() => {}}
       onCheck={() => {}}
-      checkLevels={null}
+      itemLevels={null}
       onRecall={() => {}}
       onPinNote={() => {}}
       isNotePinned={async () => false}
@@ -180,6 +180,31 @@ const THEORY = 1;
 const VOCABULARY = 2;
 const CONCEPTS = 3;
 const EXAMPLES = 4;
+
+describe("UnitScreen in a Book whose lexicon holds concepts", () => {
+  afterEach(cleanup);
+
+  it("leaves out the Vocabulary page, which could only ever be empty", () => {
+    const domain: DomainDocument = {
+      ...DOMAIN,
+      domain: { ...(DOMAIN.domain as object), kind: "general" },
+      entries: [],
+    };
+    const book: BookDocument = {
+      ...BOOK,
+      units: [
+        { ...(BOOK.units[0] as object), itemIds: ["bk-i1", "bk-i2"] },
+      ] as BookDocument["units"],
+    };
+    const content = build(book, domain);
+    renderUnit(makeSession({ book, domain, content }).session, content);
+    // Concepts take the slot, with the add control this Book's words need.
+    goToPage(VOCABULARY);
+    expect(screen.queryByText("Vocabulary")).toBeNull();
+    expect(screen.getByText("Concepts")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "+ word" })).toBeTruthy();
+  });
+});
 
 describe("UnitScreen in learner mode", () => {
   afterEach(cleanup);
@@ -329,7 +354,7 @@ describe("UnitScreen in edit mode", () => {
           lookup={lookup}
           onPractice={() => {}}
           onCheck={() => {}}
-          checkLevels={null}
+          itemLevels={null}
           onRecall={() => {}}
           onPinNote={() => {}}
           isNotePinned={async () => false}
@@ -552,7 +577,7 @@ function renderWithFeedback(domain: DomainDocument): DomainDocument[] {
           lookup={lookup}
           onPractice={() => {}}
           onCheck={() => {}}
-          checkLevels={null}
+          itemLevels={null}
           onRecall={() => {}}
           onPinNote={() => {}}
           isNotePinned={async () => false}

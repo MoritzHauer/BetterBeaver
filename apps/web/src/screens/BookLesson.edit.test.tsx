@@ -281,6 +281,20 @@ describe("BookScreen", () => {
     expect((books[0]!.topic as { title: string }).title).toBe("Renamed");
   });
 
+  it("wraps a long title, but never stores a line break in it", () => {
+    const { session, books } = makeSession();
+    renderBook(session);
+
+    // A textarea, because an <input> cut long titles off at the field's edge.
+    const title = screen.getByDisplayValue("Book title");
+    expect(title.tagName).toBe("TEXTAREA");
+    expect(fireEvent.keyDown(title, { key: "Enter" })).toBe(false);
+    fireEvent.change(title, { target: { value: "Pasted\n over two lines" } });
+    expect((books[0]!.topic as { title: string }).title).toBe(
+      "Pasted over two lines",
+    );
+  });
+
   it("moves icon, cover art and every source behind the header ⚙, off the page", () => {
     const withResource: BookDocument = {
       ...BOOK,

@@ -7,8 +7,8 @@ import { UnitScreen } from "./UnitScreen";
 
 /**
  * The trail's forward button and where a returning learner lands (owner
- * request, 2026-07-30): the bottom bar reads `Next` until the last content
- * page, where it becomes `Practice`; `startAtEnd` opens there directly, which
+ * request, 2026-07-30): the bottom bar reads `Start` on the first page, then
+ * `Next` until the last content page, where it becomes `Practice`; `startAtEnd` opens there directly, which
  * is how the practice session's back-swipe returns you to the page you left
  * from.
  */
@@ -92,7 +92,11 @@ const lookup: TapLookup = {
   },
 };
 
-function renderUnit(onPractice: () => void, startAtEnd?: boolean) {
+function renderUnit(
+  onPractice: () => void,
+  startAtEnd?: boolean,
+  itemLevels: ReadonlyMap<string, number> | null = null,
+) {
   return render(
     <UnitScreen
       content={content}
@@ -100,7 +104,7 @@ function renderUnit(onPractice: () => void, startAtEnd?: boolean) {
       lookup={lookup}
       onPractice={onPractice}
       onCheck={() => {}}
-      checkLevels={null}
+      itemLevels={itemLevels}
       onRecall={() => {}}
       onPinNote={() => {}}
       isNotePinned={() => Promise.resolve(false)}
@@ -127,14 +131,14 @@ function activeDot(): number {
 afterEach(cleanup);
 
 describe("Unit trail's forward button", () => {
-  it("reads Next until the last page, then Practice", () => {
+  it("reads Start, then Next until the last page, then Practice", () => {
     const onPractice = vi.fn();
     renderUnit(onPractice);
 
     const bar = () =>
       document.querySelector<HTMLButtonElement>(".unit-practice-button")!;
 
-    expect(barLabel()).toBe("Next");
+    expect(barLabel()).toBe("Start");
     fireEvent.click(bar());
     expect(activeDot()).toBe(1);
     expect(barLabel()).toBe("Next");
@@ -153,5 +157,37 @@ describe("Unit trail's forward button", () => {
 
     expect(barLabel()).toBe("Practice");
     expect(activeDot()).toBe(2);
+  });
+});
+
+describe("the first page's list of what the unit holds", () => {
+  const rows = () => [
+    ...document.querySelectorAll<HTMLButtonElement>(".unit-contents button"),
+  ];
+  const text = (row: HTMLElement) => [
+    row.querySelector("strong")?.textContent,
+    row.querySelector(".status")?.textContent,
+  ];
+
+  it("names every page after it, with counts, and Practice last", () => {
+    renderUnit(vi.fn(), false, new Map([[lexeme.id, 1]]));
+
+    expect(rows().map(text)).toEqual([
+      ["Vocabulary", "1 word · 1 answered correctly"],
+      ["Concepts", "1 concept"],
+      ["Practice", "1 question"],
+    ]);
+  });
+
+  it("opens the page a row names, and practice from the last", () => {
+    const onPractice = vi.fn();
+    renderUnit(onPractice);
+
+    fireEvent.click(rows()[2]!);
+    expect(onPractice).toHaveBeenCalledTimes(1);
+
+    fireEvent.click(rows()[1]!);
+    expect(activeDot()).toBe(2);
+    expect(rows()).toHaveLength(0);
   });
 });

@@ -168,7 +168,7 @@ function renderUnit(unitId: string, onPractice = vi.fn()) {
       lookup={lookup}
       onPractice={onPractice}
       onCheck={() => {}}
-      checkLevels={null}
+      itemLevels={null}
       onRecall={() => {}}
       onPinNote={() => {}}
       isNotePinned={() => Promise.resolve(false)}

@@ -2,6 +2,7 @@ import { flatLabel, parseDiagram } from "@betterbeaver/schema";
 import { useMemo, useState } from "react";
 import { DiagramView, FlowPicture } from "./DiagramView";
 import { layoutFlow } from "./diagramLayout";
+import { t } from "../i18n";
 
 /**
  * A diagram in a note (plan 0029 §6). A box with something to say about it
@@ -52,7 +53,7 @@ export function NoteDiagram({
         <FlowPicture
           diagram={diagram}
           layout={layout}
-          label="Diagram. Boxes can be tapped."
+          label={t("Diagram. Boxes can be tapped.")}
           states={
             new Map(about === undefined ? [] : [[tapped!, "selected" as const]])
           }
@@ -62,7 +63,7 @@ export function NoteDiagram({
       </div>
       <p className="diagram-about" aria-live="polite">
         {about === undefined || node === undefined ? (
-          <span className="status">Tap a box to read about it.</span>
+          <span className="status">{t("Tap a box to read about it.")}</span>
         ) : (
           <>
             <strong>{flatLabel(node.label)}:</strong> {about}

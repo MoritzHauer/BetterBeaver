@@ -6,7 +6,9 @@ import {
   targetLevel,
   type LevelCoverage,
 } from "@betterbeaver/engine";
+import { exerciseName } from "../../exerciseNames";
 import { itemLabel } from "./exerciseOffers";
+import { t } from "../../i18n";
 
 /**
  * The (item × level) coverage grid (plan 0026 §8) — the Exercises page's
@@ -46,17 +48,19 @@ export function CoverageGrid({
 
   return (
     <section className="coverage">
-      <p className="eyebrow">Coverage</p>
+      <p className="eyebrow">{t("Coverage")}</p>
       <p className="coverage-lede">
         {optedIn
-          ? "Every word, and how far up the ladder this unit can ask it."
-          : "Every word, and how far up the ladder this unit can ask it. This Book has not turned generated exercises on, so the filled cells are a preview of what it would gain."}
+          ? t("Every word, and how far up the ladder this unit can ask it.")
+          : t(
+              "Every word, and how far up the ladder this unit can ask it. This Book has not turned generated exercises on, so the filled cells are a preview of what it would gain.",
+            )}
       </p>
       <div className="coverage-scroll">
         <table className="coverage-grid">
           <thead>
             <tr>
-              <th scope="col">Word</th>
+              <th scope="col">{t("Word")}</th>
               {levels.map((level) => (
                 <th key={level} scope="col">
                   {level}
@@ -78,14 +82,15 @@ export function CoverageGrid({
       </div>
       <ul className="coverage-legend">
         <li>
-          <span className="coverage-cell is-authored" /> you authored it
+          <span className="coverage-cell is-authored" /> {t("you authored it")}
         </li>
         <li>
-          <span className="coverage-cell is-constructed" /> built from the word
+          <span className="coverage-cell is-constructed" />{" "}
+          {t("built from the word")}
         </li>
         <li>
-          <span className="coverage-cell is-beyond" /> past this word&rsquo;s
-          target
+          <span className="coverage-cell is-beyond" />{" "}
+          {t("past this word’s target")}
         </li>
       </ul>
     </section>
@@ -110,7 +115,9 @@ function CoverageRow({
         <span className="coverage-word">{itemLabel(item)}</span>
         <span className="coverage-reach">{reachSummary(rows, optedIn)}</span>
         {target < MAX_EXERCISE_LEVEL && (
-          <span className="coverage-target">stops at {target}</span>
+          <span className="coverage-target">
+            {t("stops at {target}", { target })}
+          </span>
         )}
       </th>
       {rows.map((row) => (
@@ -143,19 +150,31 @@ function cellClass(row: LevelCoverage): string {
 }
 
 function cellTitle(row: LevelCoverage, optedIn: boolean): string {
-  const named = (exercises: readonly Exercise[]) => exercises.join(", ");
+  const named = (exercises: readonly Exercise[]) =>
+    exercises.map(exerciseName).join(", ");
   if (row.authored.length > 0) {
-    return `Level ${row.level}: your ${named(row.authored)} exercise`;
+    return t("Level {level}: your exercise ({names})", {
+      level: row.level,
+      names: named(row.authored),
+    });
   }
   if (row.beyondTarget) {
-    return `Level ${row.level}: past this word's target`;
+    return t("Level {level}: past this word's target", { level: row.level });
   }
   if (row.constructed.length === 0) {
-    return `Level ${row.level}: nothing reaches this word here`;
+    return t("Level {level}: nothing reaches this word here", {
+      level: row.level,
+    });
   }
   return optedIn
-    ? `Level ${row.level}: built from the word (${named(row.constructed)})`
-    : `Level ${row.level}: ${named(row.constructed)}, once this Book turns generated exercises on`;
+    ? t("Level {level}: built from the word ({names})", {
+        level: row.level,
+        names: named(row.constructed),
+      })
+    : t("Level {level}: {names}, once this Book turns generated exercises on", {
+        level: row.level,
+        names: named(row.constructed),
+      });
 }
 
 /**
@@ -176,15 +195,20 @@ function reachSummary(
   );
   if (optedIn) {
     return generated === undefined
-      ? "no exercise reaches this word"
-      : `reaches level ${generated}`;
+      ? t("no exercise reaches this word")
+      : t("reaches level {generated}", { generated });
   }
   if (authored === undefined) {
     return generated === undefined
-      ? "no exercise reaches this word"
-      : `no exercise reaches this word — level ${generated} if generated`;
+      ? t("no exercise reaches this word")
+      : t("no exercise reaches this word — level {generated} if generated", {
+          generated,
+        });
   }
   return generated === undefined || generated === authored
-    ? `reaches level ${authored}`
-    : `reaches level ${authored} — ${generated} if generated`;
+    ? t("reaches level {authored}", { authored })
+    : t("reaches level {authored} — {generated} if generated", {
+        authored,
+        generated,
+      });
 }

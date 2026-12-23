@@ -41,6 +41,15 @@ import {
   type SequenceLayout,
   wrapLabel,
 } from "./diagramLayout";
+import { t } from "../i18n";
+
+/** An arrow in words: its accessible name, and its name in a reason. */
+export const arrowName = (from: string, to: string) =>
+  t("{from} to {to}", { from, to });
+
+/** A diagram in words, for a screen reader. */
+export const diagramInWords = (diagram: Diagram) =>
+  describeDiagram(diagram, arrowName);
 
 /** What grading, or a tap, says about a part. `missed` is a part that belongs
  * to the answer and was not given. */
@@ -273,7 +282,10 @@ export function FlowPicture({
             className={`diagram-arrow${state !== undefined ? ` ${state}` : ""}`}
             {...(onTapArrow !== undefined
               ? {
-                  ...button(`${name.get(from)} to ${name.get(to)}`, state),
+                  ...button(
+                    arrowName(name.get(from) ?? from, name.get(to) ?? to),
+                    state,
+                  ),
                   onKeyDown: onEnter(() => onTapArrow(key)),
                 }
               : {})}
@@ -431,7 +443,10 @@ export function SequencePicture({
               ? {
                   role: "button",
                   tabIndex: 0,
-                  "aria-label": `Take out step ${index + 1}: ${step.text}, ${name.get(step.from)} to ${name.get(step.to)}`,
+                  "aria-label": t("Take out step {n}: {message}", {
+                    n: index + 1,
+                    message: `${step.text}, ${arrowName(name.get(step.from) ?? step.from, name.get(step.to) ?? step.to)}`,
+                  }),
                   onClick: () => onTapRow(index),
                   onKeyDown: onEnter(() => onTapRow(index)),
                 }
@@ -489,7 +504,7 @@ export function FlowView({
       <FlowPicture
         diagram={diagram}
         layout={layout}
-        label={describeDiagram(diagram)}
+        label={diagramInWords(diagram)}
         fill={gap?.fill}
         {...(id !== undefined && gap?.state !== undefined
           ? { states: new Map([[id, gap.state]]) }
@@ -507,7 +522,7 @@ function SequenceView({ diagram }: { diagram: SequenceDiagram }) {
         diagram={diagram}
         layout={layout}
         rows={diagram.steps}
-        label={describeDiagram(diagram)}
+        label={diagramInWords(diagram)}
       />
     </div>
   );

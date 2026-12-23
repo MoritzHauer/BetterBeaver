@@ -1,11 +1,13 @@
+import { Icon } from "../components/icons";
 import { useState } from "react";
-import { APP_COMMIT, APP_VERSION, REPO_URL } from "../version";
+import { REPO_URL, versionLine } from "../version";
 import {
   clearNavDiary,
   formatNavDiary,
   isStandalone,
   readNavDiary,
 } from "../nav-diary";
+import { t } from "../i18n";
 
 /**
  * About / info page: what the app is, which build you are looking at, and
@@ -24,13 +26,9 @@ export function AboutScreen({ onBack }: { onBack: () => void }) {
     <main>
       <header className="screen-header">
         <button className="plain" onClick={onBack}>
-          <img
-            className="icon-glyph"
-            src={`${import.meta.env.BASE_URL}art/icons/arrow_W.png`}
-            alt="Back"
-          />
+          <Icon name="back" label={t("Back")} />
         </button>
-        <h1>About</h1>
+        <h1>{t("About")}</h1>
       </header>
 
       <section className="card about-card">
@@ -40,20 +38,17 @@ export function AboutScreen({ onBack }: { onBack: () => void }) {
           alt=""
         />
         <h2>BetterBeaver</h2>
-        <p className="about-version">
-          Version {APP_VERSION}
-          {APP_COMMIT === "" ? null : ` · build ${APP_COMMIT}`}
-        </p>
+        <p className="about-version">{versionLine()}</p>
         <p className="status">
-          Still in beta — 0.x means things move and occasionally break.
+          {t("Still in beta — 0.x means things move and occasionally break.")}
         </p>
       </section>
 
       <section className="card">
         <p>
-          Spaced-repetition learning that keeps small, well-timed reviews coming
-          — offline-first, on whatever you are learning. Your progress stays on
-          this device.
+          {t(
+            "Spaced-repetition learning that keeps small, well-timed reviews coming — offline-first, on whatever you are learning. Your progress stays on this device.",
+          )}
         </p>
         <p>
           <a href="https://betterbeaver.de" target="_blank" rel="noreferrer">
@@ -62,23 +57,25 @@ export function AboutScreen({ onBack }: { onBack: () => void }) {
         </p>
         <p>
           <a href={REPO_URL} target="_blank" rel="noreferrer">
-            Source code on GitHub
+            {t("Source code on GitHub")}
           </a>
         </p>
         <p className="status">
-          Open source under the MIT licence. Bug reports and ideas are welcome
-          in the repository&rsquo;s issues.
+          {t(
+            "Open source under the MIT licence. Bug reports and ideas are welcome in the repository’s issues.",
+          )}
         </p>
       </section>
 
       <section className="card">
-        <h2>Contact</h2>
+        <h2>{t("Contact")}</h2>
         <p>
           <a href="mailto:info@betterbeaver.de">info@betterbeaver.de</a>
         </p>
         <p className="status">
-          Legal details are on the Impressum page; what the app stores and sends
-          is on the Datenschutz page.
+          {t(
+            "Legal details are on the Impressum page; what the app stores and sends is on the Datenschutz page.",
+          )}
         </p>
       </section>
 
@@ -87,17 +84,19 @@ export function AboutScreen({ onBack }: { onBack: () => void }) {
           leaves nothing to inspect. This is the device's own account of what
           happened, kept on the device — it is never sent anywhere. */}
       <section className="card">
-        <h2>Diagnostics</h2>
+        <h2>{t("Diagnostics")}</h2>
         <p className="status">
-          The last few navigation events on this device, newest at the bottom.
-          Nothing here leaves your phone; it is only useful if you are reporting
-          a bug.
+          {t(
+            "The last few navigation events on this device, newest at the bottom. Nothing here leaves your phone; it is only useful if you are reporting a bug.",
+          )}
         </p>
         <p className="status">
-          Display mode: {isStandalone() ? "installed app" : "browser"}
+          {isStandalone()
+            ? t("Display mode: installed app")
+            : t("Display mode: browser")}
         </p>
         {diary.length === 0 ? (
-          <p className="status">Nothing recorded yet.</p>
+          <p className="status">{t("Nothing recorded yet.")}</p>
         ) : (
           <pre className="diagnostics-log">{diaryText}</pre>
         )}
@@ -111,7 +110,7 @@ export function AboutScreen({ onBack }: { onBack: () => void }) {
               void navigator.clipboard?.writeText(diaryText).catch(() => {});
             }}
           >
-            Copy
+            {t("Copy")}
           </button>
           <button
             className="plain"
@@ -120,7 +119,7 @@ export function AboutScreen({ onBack }: { onBack: () => void }) {
               setDiary([]);
             }}
           >
-            Clear
+            {t("Clear")}
           </button>
         </div>
       </section>

@@ -11,6 +11,7 @@ import {
   withPayload,
   withPayloadList,
 } from "./inPlace";
+import { t } from "../../i18n";
 
 /**
  * The three morphology fields (plan 0023 §6): `bound`, the `variants`
@@ -103,7 +104,7 @@ export function MorphologyFields({
       {item.kind === "lexeme" && (
         <>
           <label className="field">
-            Bound morpheme
+            {t("Bound morpheme")}
             <select
               value={edit.payloadValue(item.id, "bound")}
               // Through `withPayload`, so "(free-standing word)" **deletes**
@@ -113,9 +114,9 @@ export function MorphologyFields({
                 edit.patchEntity(withPayload(raw, ["bound"], e.target.value))
               }
             >
-              <option value="">(free-standing word)</option>
-              <option value="prefix">prefix</option>
-              <option value="suffix">suffix</option>
+              <option value="">{t("(free-standing word)")}</option>
+              <option value="prefix">{t("prefix")}</option>
+              <option value="suffix">{t("suffix")}</option>
             </select>
           </label>
           <ProblemMarker
@@ -126,14 +127,14 @@ export function MorphologyFields({
               unfixable from the UI, on the one entry that has it; the problem
               marker below explains it instead. */}
           <div className="field">
-            <span>Allomorphs (vowel harmony)</span>
+            <span>{t("Allomorphs (vowel harmony)")}</span>
             {variants.length > 0 && (
               <ul className="editor-list">
                 {variants.map((variant, index) => (
                   <li key={index}>
                     <input
                       type="text"
-                      aria-label={`Allomorph ${index + 1}`}
+                      aria-label={t("Allomorph {n}", { n: index + 1 })}
                       value={typeof variant === "string" ? variant : ""}
                       onChange={(e) =>
                         edit.patchEntity(
@@ -157,7 +158,7 @@ export function MorphologyFields({
                           ),
                         )
                       }
-                      removeLabel={`Remove allomorph ${index + 1}`}
+                      removeLabel={t("Remove allomorph {n}", { n: index + 1 })}
                     />
                   </li>
                 ))}
@@ -172,7 +173,7 @@ export function MorphologyFields({
                 )
               }
             >
-              + variant
+              {t("+ variant")}
             </button>
           </div>
           <ProblemMarker
@@ -181,7 +182,7 @@ export function MorphologyFields({
         </>
       )}
       <div className="field">
-        <span>Breakdown</span>
+        <span>{t("Breakdown")}</span>
         {components.map((_, index) => (
           // Not an `.editor-list li`: a part is three stacked fields plus its
           // rail, not a one-line row. Order is meaning here — a decomposition
@@ -189,7 +190,7 @@ export function MorphologyFields({
           // above, where the four harmony forms are a set.
           <div className="morphology-part" key={index}>
             <label className="field">
-              Part {index + 1}
+              {t("Part {n}", { n: index + 1 })}
               <input
                 type="text"
                 value={partField(index, "text")}
@@ -197,7 +198,7 @@ export function MorphologyFields({
               />
             </label>
             <label className="field">
-              Part {index + 1} gloss
+              {t("Part {n} gloss", { n: index + 1 })}
               <input
                 type="text"
                 value={partField(index, "gloss")}
@@ -210,7 +211,7 @@ export function MorphologyFields({
                 link is worth. */}
             {edit.lexicon !== undefined && (
               <EntityPicker
-                label={`Part ${index + 1} entry`}
+                label={t("Part {n} entry", { n: index + 1 })}
                 options={entryOptions}
                 selected={
                   partField(index, "entryId") !== ""
@@ -224,12 +225,12 @@ export function MorphologyFields({
             <RowActions
               onUp={() => movePart(index, -1)}
               onDown={() => movePart(index, 1)}
-              upLabel={`Move part ${index + 1} up`}
-              downLabel={`Move part ${index + 1} down`}
+              upLabel={t("Move part {n} up", { n: index + 1 })}
+              downLabel={t("Move part {n} down", { n: index + 1 })}
               onRemove={() =>
                 setComponents(components.filter((_, i) => i !== index))
               }
-              removeLabel={`Remove part ${index + 1}`}
+              removeLabel={t("Remove part {n}", { n: index + 1 })}
             />
           </div>
         ))}
@@ -238,7 +239,7 @@ export function MorphologyFields({
             type="button"
             onClick={() => setComponents([...components, {}])}
           >
-            + part
+            {t("+ part")}
           </button>
           {/* No lexicon, no pool to match against, so no button at all
               (spec 0023-B §3) rather than one that can only ever fail. */}
@@ -310,7 +311,9 @@ function SuggestBreakdown({
         disabled={blocked}
         title={
           blocked
-            ? "Clear the parts above first — a suggestion never overwrites a breakdown you authored."
+            ? t(
+                "Clear the parts above first — a suggestion never overwrites a breakdown you authored.",
+              )
             : undefined
         }
         onClick={() => {
@@ -329,18 +332,18 @@ function SuggestBreakdown({
           }
         }}
       >
-        Suggest breakdown
+        {t("Suggest breakdown")}
       </button>
       {/* Never a dialog and never silence: the same quiet register the
           problem markers use, since a miss is a fact about the word, not an
           error the author made. */}
       {missed && (
         <span className="problem-marker" role="status">
-          No breakdown found
+          {t("No breakdown found")}
         </span>
       )}
       {choices.length > 0 && (
-        <ul className="split-choices" aria-label="Suggested breakdowns">
+        <ul className="split-choices" aria-label={t("Suggested breakdowns")}>
           {choices.map((split) => (
             <li key={split.map((part) => part.entryId ?? part.text).join("|")}>
               <button

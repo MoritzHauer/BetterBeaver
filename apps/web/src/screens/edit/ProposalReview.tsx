@@ -12,6 +12,7 @@ import {
   saveDraft,
 } from "../../backend/supabase";
 import { type AnyDoc } from "./types";
+import { t } from "../../i18n";
 
 /** A never-published document, for diffing a proposal whose `base_version`
  * is 0 or whose `versions` row is otherwise missing (plan 0012 §5 point 7). */
@@ -40,8 +41,12 @@ export function collectionDiffIsEmpty(diff: CollectionDiff): boolean {
 export function CollectionDiffView({ diff }: { diff: CollectionDiff }) {
   return (
     <>
-      {diff.added.length > 0 && <p>Added: {diff.added.join(", ")}</p>}
-      {diff.removed.length > 0 && <p>Removed: {diff.removed.join(", ")}</p>}
+      {diff.added.length > 0 && (
+        <p>{t("Added: {ids}", { ids: diff.added.join(", ") })}</p>
+      )}
+      {diff.removed.length > 0 && (
+        <p>{t("Removed: {ids}", { ids: diff.removed.join(", ") })}</p>
+      )}
       {diff.changed.map((entity) => (
         <div key={entity.id}>
           <strong>{entity.id}</strong>
@@ -100,7 +105,7 @@ export function ProposalReview({
   async function handleAccept() {
     if (
       hasDraft &&
-      !window.confirm("This replaces your current draft. Continue?")
+      !window.confirm(t("This replaces your current draft. Continue?"))
     ) {
       return;
     }
@@ -125,7 +130,7 @@ export function ProposalReview({
 
   async function handleReject() {
     if (decisionNote.trim() === "") {
-      setError("A reason is required to reject a proposal.");
+      setError(t("A reason is required to reject a proposal."));
       return;
     }
     setBusy(true);
@@ -141,7 +146,7 @@ export function ProposalReview({
   }
 
   if (base === "loading") {
-    return <p>Loading base version…</p>;
+    return <p>{t("Loading base version…")}</p>;
   }
   const diff =
     kind === "topic"
@@ -156,14 +161,16 @@ export function ProposalReview({
 
   return (
     <section>
-      <h2>Proposal review</h2>
+      <h2>{t("Proposal review")}</h2>
       {proposal.note !== null && proposal.note !== "" && (
-        <p>Note: {proposal.note}</p>
+        <p>{t("Note: {note}", { note: proposal.note })}</p>
       )}
       {proposal.base_version < publishedVersion && (
         <p className="error-text">
-          based on version {proposal.base_version}; current is{" "}
-          {publishedVersion} — review against current content before accepting.
+          {t(
+            "based on version {base_version}; current is {publishedVersion} — review against current content before accepting.",
+            { base_version: proposal.base_version, publishedVersion },
+          )}
         </p>
       )}
       {Object.entries(diff).map(([name, collectionDiff]) =>
@@ -176,7 +183,7 @@ export function ProposalReview({
       )}
       {error !== null && <p className="error-text">{error}</p>}
       <label className="field">
-        Decision note (required to reject)
+        {t("Decision note (required to reject)")}
         <textarea
           rows={3}
           value={decisionNote}
@@ -188,17 +195,17 @@ export function ProposalReview({
         disabled={busy}
         onClick={() => void handleAccept()}
       >
-        Accept into draft
+        {t("Accept into draft")}
       </button>
       <button
         className="plain danger"
         disabled={busy}
         onClick={() => void handleReject()}
       >
-        Reject
+        {t("Reject")}
       </button>
       <button className="plain" onClick={onBack}>
-        Back
+        {t("Back")}
       </button>
     </section>
   );

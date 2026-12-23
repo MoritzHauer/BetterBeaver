@@ -1,3 +1,4 @@
+import { Icon } from "../components/icons";
 import { useEffect, useState } from "react";
 import type { DomainSummary } from "@betterbeaver/engine";
 import { gatherStats, type LearnerStats } from "../stats";
@@ -7,6 +8,7 @@ import {
   listMyDocuments,
   type AuthorDocSummary,
 } from "../backend/supabase";
+import { t } from "../i18n";
 
 interface CreatorStats {
   booksMaintained: number;
@@ -69,36 +71,34 @@ export function StatsScreen({
       <main>
         <header className="screen-header">
           <button className="plain" onClick={onBack}>
-            <img
-              className="icon-glyph"
-              src={`${import.meta.env.BASE_URL}art/icons/arrow_W.png`}
-              alt="Back"
-            />
+            <Icon name="back" label={t("Back")} />
           </button>
-          <h1>Stats</h1>
+          <h1>{t("Stats")}</h1>
         </header>
-        <p>Loading…</p>
+        <p>{t("Loading…")}</p>
       </main>
     );
   }
+
+  // A removed Book leaves its streak behind, but no title to show it under.
+  const named = stats.domainStreaks.flatMap((streak) => {
+    const title = domains.find((d) => d.id === streak.domainId)?.title;
+    return title === undefined ? [] : [{ ...streak, title }];
+  });
 
   return (
     <main>
       <header className="screen-header">
         <button className="plain" onClick={onBack}>
-          <img
-            className="icon-glyph"
-            src={`${import.meta.env.BASE_URL}art/icons/arrow_W.png`}
-            alt="Back"
-          />
+          <Icon name="back" label={t("Back")} />
         </button>
-        <h1>Stats</h1>
+        <h1>{t("Stats")}</h1>
       </header>
 
       <section className="card">
-        <h2>Streak</h2>
+        <h2>{t("Streak")}</h2>
         {stats.streak === 0 ? (
-          <p>No active streak</p>
+          <p>{t("No active streak")}</p>
         ) : (
           <p>
             <img
@@ -106,15 +106,14 @@ export function StatsScreen({
               src={`${import.meta.env.BASE_URL}art/icons/fire.png`}
               alt=""
             />{" "}
-            {stats.streak}-day streak
+            {t("{streak}-day streak", { streak: stats.streak })}
           </p>
         )}
-        {stats.domainStreaks.length > 1 && (
-          <ul>
-            {stats.domainStreaks.map((ds) => (
+        {named.length > 1 && (
+          <ul className="stat-list">
+            {named.map((ds) => (
               <li key={ds.domainId}>
-                {domains.find((d) => d.id === ds.domainId)?.title ??
-                  ds.domainId}{" "}
+                {ds.title}{" "}
                 <img
                   className="icon-glyph"
                   src={`${import.meta.env.BASE_URL}art/icons/fire.png`}
@@ -128,10 +127,11 @@ export function StatsScreen({
       </section>
 
       <section className="card">
-        <h2>Activity</h2>
-        <ul>
+        <h2>{t("Activity")}</h2>
+        <ul className="stat-list">
           <li>
-            <span aria-hidden="true">🎯</span> {stats.reps} answers given
+            <span aria-hidden="true">🎯</span>{" "}
+            {t("Answers given: {reps}", { reps: stats.reps })}
           </li>
           <li>
             <img
@@ -139,7 +139,7 @@ export function StatsScreen({
               src={`${import.meta.env.BASE_URL}art/icons/checkmark.png`}
               alt=""
             />{" "}
-            {stats.tasks} tasks completed
+            {t("Tasks completed: {tasks}", { tasks: stats.tasks })}
           </li>
           <li>
             <img
@@ -147,7 +147,9 @@ export function StatsScreen({
               src={`${import.meta.env.BASE_URL}art/icons/repeat.png`}
               alt=""
             />{" "}
-            {stats.itemsInReview} items in review
+            {t("Items in review: {itemsInReview}", {
+              itemsInReview: stats.itemsInReview,
+            })}
           </li>
           <li>
             <img
@@ -155,72 +157,94 @@ export function StatsScreen({
               src={`${import.meta.env.BASE_URL}art/icons/book_front.png`}
               alt=""
             />{" "}
-            {stats.wordsSaved} words saved
+            {t("Words saved: {wordsSaved}", { wordsSaved: stats.wordsSaved })}
           </li>
         </ul>
       </section>
 
       {creator !== null && (
         <section className="card">
-          <h2>Creator</h2>
-          <p>Live — signed-in authors only</p>
-          <ul>
-            <li>{creator.booksMaintained} books maintained</li>
-            <li>{creator.listed} listed</li>
+          <h2>{t("Creator")}</h2>
+          <p>{t("Live — signed-in authors only")}</p>
+          <ul className="stat-list">
+            <li>
+              {t("{booksMaintained} books maintained", {
+                booksMaintained: creator.booksMaintained,
+              })}
+            </li>
+            <li>{t("{listed} listed", { listed: creator.listed })}</li>
             <li>
               <img
                 className="icon-glyph"
                 src={`${import.meta.env.BASE_URL}art/icons/rocket.png`}
                 alt=""
               />{" "}
-              {creator.versionsPublished} versions published
+              {t("{versionsPublished} versions published", {
+                versionsPublished: creator.versionsPublished,
+              })}
             </li>
           </ul>
         </section>
       )}
 
       <section className="card">
-        <h2>Badges</h2>
-        <ul>
-          <li>
-            {stats.streak >= 7 ? "✓" : "–"}{" "}
-            <img
-              className="icon-glyph"
-              src={`${import.meta.env.BASE_URL}art/icons/fire.png`}
-              alt=""
-            />{" "}
-            Week streak
-          </li>
-          <li>{stats.reps >= 100 ? "✓" : "–"} 🎯 Century</li>
-          <li>
-            {stats.wordsSaved >= 10 ? "✓" : "–"}{" "}
-            <img
-              className="icon-glyph"
-              src={`${import.meta.env.BASE_URL}art/icons/book_front.png`}
-              alt=""
-            />{" "}
-            Wordsmith
-          </li>
-          <li>
-            {stats.tasks >= 10 ? "✓" : "–"}{" "}
-            <img
-              className="icon-glyph"
-              src={`${import.meta.env.BASE_URL}art/icons/checkmark.png`}
-              alt=""
-            />{" "}
-            Getting started
-          </li>
-          {creator !== null && (
-            <li>
-              {creator.docs.some((d) => d.published_version >= 1) ? "✓" : "–"}{" "}
+        <h2>{t("Badges")}</h2>
+        <ul className="stat-list">
+          {[
+            {
+              icon: "fire",
+              name: t("Week streak"),
+              have: stats.streak,
+              need: 7,
+              unit: t("days in a row"),
+            },
+            {
+              icon: "target",
+              name: t("Century"),
+              have: stats.reps,
+              need: 100,
+              unit: t("answers"),
+            },
+            {
+              icon: "book_front",
+              name: t("Wordsmith"),
+              have: stats.wordsSaved,
+              need: 10,
+              unit: t("saved words"),
+            },
+            {
+              icon: "checkmark",
+              name: t("Getting started"),
+              have: stats.tasks,
+              need: 10,
+              unit: t("finished tasks"),
+            },
+            ...(creator === null
+              ? []
+              : [
+                  {
+                    icon: "beaver_pencil",
+                    name: t("First book published"),
+                    have: creator.docs.filter((d) => d.published_version >= 1)
+                      .length,
+                    need: 1,
+                    unit: t("published books"),
+                  },
+                ]),
+          ].map(({ icon, name, have, need, unit }) => (
+            <li key={icon} className={have >= need ? "award earned" : "award"}>
               <img
-                className="icon-glyph"
-                src={`${import.meta.env.BASE_URL}art/icons/beaver_pencil.png`}
+                src={`${import.meta.env.BASE_URL}art/icons/${icon}.png`}
                 alt=""
-              />{" "}
-              First book published
+              />
+              <strong>{name}</strong>
+              <span className="status">
+                {have >= need
+                  ? t("Earned")
+                  : t("{have} of {need} {unit}", { have, need, unit })}
+              </span>
             </li>
-          )}
+          ))}
         </ul>
       </section>
     </main>

@@ -6,6 +6,7 @@ import {
 import type { DomainDocument, BookDocument } from "@betterbeaver/schema";
 import { CONTENT_SCHEMA_VERSION } from "@betterbeaver/schema";
 import { isOffline } from "../offline";
+import { t } from "../i18n";
 
 /**
  * The authoring client (plan 0012 step 2). Learners never touch this
@@ -135,7 +136,7 @@ export async function createBookDocuments(
   const { data: user } = await supabase.auth.getUser();
   const createdBy = user.user?.id;
   if (createdBy === undefined) {
-    throw new Error("sign in to create a Book");
+    throw new Error(t("sign in to create a Book"));
   }
   const insert = async (
     id: string,
@@ -153,8 +154,10 @@ export async function createBookDocuments(
       // 23505 is a PK violation: another document already has this id.
       throw new Error(
         error.code === "23505"
-          ? "that name is taken"
-          : `could not create this Book: ${error.message}`,
+          ? t("that name is taken")
+          : t("could not create this Book: {message}", {
+              message: error.message,
+            }),
       );
     }
   };
@@ -281,7 +284,7 @@ export async function submitProposal(
   }
   const user = await currentUser();
   if (user === null) {
-    throw new Error("sign in to propose an edit");
+    throw new Error(t("sign in to propose an edit"));
   }
   const { error } = await supabase.from("proposals").insert({
     doc_id: docId,
@@ -390,7 +393,7 @@ export async function decideProposal(
   }
   const user = await currentUser();
   if (user === null) {
-    throw new Error("sign in to decide a proposal");
+    throw new Error(t("sign in to decide a proposal"));
   }
   const { error } = await supabase
     .from("proposals")

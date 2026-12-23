@@ -1,3 +1,4 @@
+import { Icon } from "../components/icons";
 import { useEffect, useRef, useState } from "react";
 import {
   currentUser,
@@ -16,7 +17,7 @@ import { AUTO_UPDATE_KEY } from "../autoUpdate";
 import { OFFLINE_KEY, isOffline } from "../offline";
 import { getThemePref, setThemePref, type ThemePref } from "../theme";
 import { getDisplayName, setDisplayName } from "../identity";
-import { APP_COMMIT, APP_VERSION, REPO_URL } from "../version";
+import { REPO_URL, versionLine } from "../version";
 import {
   REPETITIONS_PER_WORD,
   getLearning,
@@ -30,36 +31,49 @@ import {
   KeyboardSetupCard,
   keyboardPlatform,
 } from "../components/KeyboardSetupCard";
+import {
+  getLanguagePref,
+  setLanguagePref,
+  t,
+  type LanguagePref,
+} from "../i18n";
+
+/** Each language names itself, so it can be found from any other. */
+const LANGUAGE_OPTIONS: { pref: LanguagePref; label: string }[] = [
+  { pref: "system", label: t("System") },
+  { pref: "en", label: "English" },
+  { pref: "de", label: "Deutsch" },
+];
 
 const THEME_OPTIONS: { pref: ThemePref; label: string }[] = [
-  { pref: "system", label: "System" },
-  { pref: "light", label: "Light" },
-  { pref: "dark", label: "Dark" },
+  { pref: "system", label: t("System") },
+  { pref: "light", label: t("Light|colour") },
+  { pref: "dark", label: t("Dark") },
 ];
 
 /** Named presets, never typed intervals (plan 0022 §8): a learner looking at
  * `5, 15, 30, 90` has no basis on which to change one number — what they know
  * is "too much" or "too little", which is what these three express. */
 const PACE_OPTIONS: { pace: ReviewPace; label: string }[] = [
-  { pace: "thorough", label: "Thorough" },
-  { pace: "balanced", label: "Balanced" },
-  { pace: "light", label: "Light" },
+  { pace: "thorough", label: t("Thorough") },
+  { pace: "balanced", label: t("Balanced") },
+  { pace: "light", label: t("Light|workload") },
 ];
 
 /** Plan 0025 §12: how many correct answers a word is owed per session.
  * Named, never typed — the same argument as the pace presets. "Book's
  * choice" (plan 0027 §11) is first and is the default. */
 const PROGRESSION_OPTIONS: { progression: Progression; label: string }[] = [
-  { progression: "book", label: "Book's choice" },
-  { progression: "careful", label: "Careful" },
-  { progression: "normal", label: "Normal" },
-  { progression: "fast", label: "Fast" },
+  { progression: "book", label: t("Book's choice") },
+  { progression: "careful", label: t("Careful") },
+  { progression: "normal", label: t("Normal") },
+  { progression: "fast", label: t("Fast") },
 ];
 
 const SKIP_OPTIONS: { skip: SkipLength; label: string }[] = [
-  { skip: "week", label: "1 week" },
-  { skip: "month", label: "1 month" },
-  { skip: "year", label: "1 year" },
+  { skip: "week", label: t("1 week") },
+  { skip: "month", label: t("1 month") },
+  { skip: "year", label: t("1 year") },
 ];
 
 export function SettingsScreen({
@@ -176,14 +190,19 @@ export function SettingsScreen({
   }
 
   async function handleImportProgress(file: File): Promise<void> {
-    if (!window.confirm("Importing replaces all current progress. Continue?")) {
+    if (
+      !window.confirm(t("Importing replaces all current progress. Continue?"))
+    ) {
       return;
     }
     const skipped = await importBackup(file);
     if (skipped > 0) {
       // Alert rather than an inline error: the reload below wipes this screen.
       window.alert(
-        `${skipped} Book(s) in this backup need a newer app and were not restored. Everything else was.`,
+        t(
+          "{skipped} Book(s) in this backup need a newer app and were not restored. Everything else was.",
+          { skipped },
+        ),
       );
     }
     location.reload();
@@ -228,6 +247,10 @@ export function SettingsScreen({
     setError: (error: string | null) => void,
   ): Promise<void> {
     setError(null);
+    const notAnExport =
+      kind === "topic"
+        ? t("This is not a file with exported Books.")
+        : t("This is not a file with exported domains.");
     try {
       const parsed: unknown = JSON.parse(await file.text());
       const all = Array.isArray(parsed) ? parsed : [parsed];
@@ -236,9 +259,7 @@ export function SettingsScreen({
         (e) => e?.kind === kind,
       );
       if (entries.length === 0) {
-        throw new Error(
-          `not a BetterBeaver ${kind === "topic" ? "book" : "domain"} export file`,
-        );
+        throw new Error(notAnExport);
       }
       const checked = (entries as unknown[]).map((entry) => {
         // Light structural check only — full schema validation happens at
@@ -249,15 +270,13 @@ export function SettingsScreen({
           typeof e?.doc !== "object" ||
           e.doc === null
         ) {
-          throw new Error(
-            `not a BetterBeaver ${kind === "topic" ? "book" : "domain"} export file`,
-          );
+          throw new Error(notAnExport);
         }
         return { id: e.id, doc: e.doc };
       });
       await onImportBook(checked);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Import failed");
+      setError(err instanceof Error ? err.message : t("Import failed"));
     }
   }
 
@@ -282,7 +301,9 @@ export function SettingsScreen({
       if (
         existing !== undefined &&
         !window.confirm(
-          "A Book with this id already exists on this device. Importing replaces it. Continue?",
+          t(
+            "A Book with this id already exists on this device. Importing replaces it. Continue?",
+          ),
         )
       ) {
         return;
@@ -295,7 +316,7 @@ export function SettingsScreen({
       );
     } catch (err) {
       setPrivateImportError(
-        err instanceof Error ? err.message : "Import failed",
+        err instanceof Error ? err.message : t("Import failed"),
       );
     }
   }
@@ -303,7 +324,9 @@ export function SettingsScreen({
   async function handleErase(): Promise<void> {
     if (
       !window.confirm(
-        "This erases all your progress, settings, and drafts on this device, including any Books you created here — those can't be downloaded again. Export first if you want a backup. Continue?",
+        t(
+          "This erases all your progress, settings, and drafts on this device, including any Books you created here — those can't be downloaded again. Export first if you want a backup. Continue?",
+        ),
       )
     ) {
       return;
@@ -316,22 +339,40 @@ export function SettingsScreen({
     <main>
       <header className="screen-header">
         <button className="plain" onClick={onBack}>
-          <img
-            className="icon-glyph"
-            src={`${import.meta.env.BASE_URL}art/icons/arrow_W.png`}
-            alt="Back"
-          />
+          <Icon name="back" label={t("Back")} />
         </button>
-        <h1>Settings</h1>
+        <h1>{t("Settings")}</h1>
       </header>
 
       <section className="card">
-        <h2>Appearance</h2>
-        <div className="grade-buttons">
+        <h2>{t("Language")}</h2>
+        <div className="grade-buttons choices">
+          {LANGUAGE_OPTIONS.map(({ pref, label }) => (
+            <button
+              key={pref}
+              className={getLanguagePref() === pref ? "primary" : undefined}
+              aria-pressed={getLanguagePref() === pref}
+              onClick={() => setLanguagePref(pref)}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+        <p className="status">
+          {t(
+            "The language of the app itself. Books keep the language they are written in.",
+          )}
+        </p>
+      </section>
+
+      <section className="card">
+        <h2>{t("Appearance")}</h2>
+        <div className="grade-buttons choices">
           {THEME_OPTIONS.map(({ pref, label }) => (
             <button
               key={pref}
-              className={themePref === pref ? "primary" : "plain"}
+              className={themePref === pref ? "primary" : undefined}
+              aria-pressed={themePref === pref}
               onClick={() => selectTheme(pref)}
             >
               {label}
@@ -341,9 +382,9 @@ export function SettingsScreen({
       </section>
 
       <section className="card">
-        <h2>Learning</h2>
+        <h2>{t("Learning")}</h2>
         <label className="field">
-          Review pace
+          {t("Review pace")}
           <select
             value={learning.pace}
             onChange={(event) =>
@@ -352,22 +393,27 @@ export function SettingsScreen({
           >
             {PACE_OPTIONS.map(({ pace, label }) => (
               <option key={pace} value={pace}>
-                {label} — {REVIEW_PACES[pace].slice(1).join(", ")} days
+                {label}
               </option>
             ))}
           </select>
         </label>
         <p className="status">
-          How fast a word you keep getting right moves out of your way. Every
-          word has a level: getting it right moves it one level up — two on
-          Fast, once it is being asked to produce the word — and at most one
-          step a day at that stage. The level says both how hard the next
-          question is and how long until you see it again. Getting it wrong
-          steps back two levels, never back to the start. Cards you already have
-          keep their current due dates.
+          {t("Each right answer sends a word further off: {days} days.", {
+            // The table's first rungs repeat the one-day gap.
+            days: [...new Set(REVIEW_PACES[learning.pace])].join(", "),
+          })}
         </p>
+        <details className="explainer">
+          <summary>{t("How this works")}</summary>
+          <p className="status">
+            {t(
+              "Every word has a level, which decides how hard its next question is and when you see it again. A right answer moves it up one level, a wrong one moves it back two, never to the start. Once you have to produce the word yourself it climbs at most once a day, and by two levels if the practice depth is Fast. Cards you already have keep their due dates.",
+            )}
+          </p>
+        </details>
         <label className="field">
-          Practice depth
+          {t("Practice depth")}
           <select
             value={learning.progression}
             onChange={(event) =>
@@ -379,20 +425,28 @@ export function SettingsScreen({
             {PROGRESSION_OPTIONS.map(({ progression, label }) => (
               <option key={progression} value={progression}>
                 {progression === "book"
-                  ? `${label} — Normal unless the Book sets its own`
-                  : `${label} — ${REPETITIONS_PER_WORD[progression]}× per word`}
+                  ? label
+                  : t("{label} — {times}× per word", {
+                      label,
+                      times: REPETITIONS_PER_WORD[progression],
+                    })}
               </option>
             ))}
           </select>
         </label>
         <p className="status">
-          How many times you have to get a word right before a practice session
-          lets it go. More is slower but sticks harder; one is every question a
-          step up. Fast also climbs in twos once a word is being produced, so it
-          trades the repetitions it skips for a shorter ladder. Book&rsquo;s
-          choice uses the depth each Book recommends (Normal where it recommends
-          none); picking one yourself applies it everywhere.
+          {t(
+            "How often you have to get a word right before a practice session lets it go. More takes longer but sticks better.",
+          )}
         </p>
+        <details className="explainer">
+          <summary>{t("How this works")}</summary>
+          <p className="status">
+            {t(
+              "At one time per word, every question is a step harder. Fast also climbs two levels at a time once you produce a word yourself. Book’s choice uses the depth each Book recommends, or Normal if it recommends none; choosing one yourself applies it to every Book.",
+            )}
+          </p>
+        </details>
         {extraChars !== undefined && extraChars.length > 0 && (
           <>
             <label className="field">
@@ -403,15 +457,17 @@ export function SettingsScreen({
                   updateLearning({ extraKeys: event.target.checked })
                 }
               />{" "}
-              Show {extraChars.join(" ")} under typed answers
+              {t("Show {keys} under typed answers", {
+                keys: extraChars.join(" "),
+              })}
             </label>
             <p className="status">
-              Off by default: adding the language&rsquo;s own keyboard layout
-              works everywhere on your phone, not just here. These keys are the
-              fallback if you cannot.
+              {t(
+                "Off by default: adding the language’s own keyboard layout works everywhere on your phone, not just here. These keys are the fallback if you cannot.",
+              )}
             </p>
             <button onClick={() => setKeyboardHelpOpen((open) => !open)}>
-              {keyboardHelpOpen ? "Hide" : "How to add the keyboard"}
+              {keyboardHelpOpen ? t("Hide") : t("How to add the keyboard")}
             </button>
             {keyboardHelpOpen && (
               <KeyboardSetupCard
@@ -426,7 +482,7 @@ export function SettingsScreen({
           </>
         )}
         <label className="field">
-          Skip for
+          {t("Skip for")}
           <select
             value={learning.skip}
             onChange={(event) =>
@@ -441,48 +497,51 @@ export function SettingsScreen({
           </select>
         </label>
         <p className="status">
-          How long Skip hides a card in Daily Review. Long-press Skip to pick a
-          different length for one card.
+          {t(
+            "How long Skip hides a card in Daily Review. Long-press Skip to pick a different length for one card.",
+          )}
         </p>
       </section>
 
       <section className="card">
-        <h2>Sound</h2>
+        <h2>{t("Sound")}</h2>
         <label>
           <input
             type="checkbox"
             checked={soundOn}
             onChange={(event) => toggleSound(event.target.checked)}
           />{" "}
-          Sound effects
+          {t("Sound effects")}
         </label>
         <p className="status">
-          Chirps on right/wrong answers (word pronunciation always plays).
+          {t(
+            "Chirps on right/wrong answers (word pronunciation always plays).",
+          )}
         </p>
       </section>
 
       <section className="card">
-        <h2>Offline mode</h2>
+        <h2>{t("Offline mode")}</h2>
         <label>
           <input
             type="checkbox"
             checked={offlineOn}
             onChange={(event) => toggleOffline(event.target.checked)}
           />{" "}
-          Never go online
+          {t("Never go online")}
         </label>
         <p className="status">
-          No content updates and no connection to the database. Your downloaded
-          Books, vocabulary and progress all keep working; the Library, content
-          editing and feedback are hidden while this is on.
+          {t(
+            "No content updates and no connection to the database. Your downloaded Books, vocabulary and progress all keep working; the Library, content editing and feedback are hidden while this is on.",
+          )}
         </p>
       </section>
 
       {getSupabase() !== null ? (
         <section className="card">
-          <h2>Feedback name</h2>
+          <h2>{t("Feedback name")}</h2>
           <p className="status">
-            Shown next to your votes and reports — no account needed.
+            {t("Shown next to your votes and reports — no account needed.")}
           </p>
           <input
             type="text"
@@ -498,23 +557,23 @@ export function SettingsScreen({
 
       {getSupabase() !== null ? (
         <section className="card">
-          <h2>Account</h2>
+          <h2>{t("Account")}</h2>
           {user === "loading" ? (
-            <p className="status">Loading…</p>
+            <p className="status">{t("Loading…")}</p>
           ) : user === null ? (
             <button className="plain" onClick={onSignIn}>
-              Sign in to create content
+              {t("Sign in to create content")}
             </button>
           ) : (
             <>
-              <p>Signed in as {user.email}</p>
+              <p>{t("Signed in as {email}", { email: user.email ?? "" })}</p>
               <button
                 className="plain"
                 onClick={() => {
                   void signOut().then(() => setUser(null));
                 }}
               >
-                Sign out
+                {t("Sign out")}
               </button>
             </>
           )}
@@ -522,7 +581,7 @@ export function SettingsScreen({
       ) : null}
 
       <section className="card">
-        <h2>Content</h2>
+        <h2>{t("Content")}</h2>
         {/* Both controls need the network: a refresh is a re-download, and
             offline there is nothing to download from. */}
         <button
@@ -550,14 +609,17 @@ export function SettingsScreen({
             );
           }}
         >
-          {refreshing ? "Refreshing…" : "Refresh content"}
+          {refreshing ? t("Refreshing…") : t("Refresh content")}
         </button>
         <p className="status">
-          Re-downloads your Books' lessons from the server, and repairs a Book
-          that stopped loading. Your progress is not affected.
+          {t(
+            "Re-downloads your Books' lessons from the server, and repairs a Book that stopped loading. Your progress is not affected.",
+          )}
         </p>
         {refreshError !== null && <p className="error-text">{refreshError}</p>}
-        {refreshDone && <p className="status">Your Books are up to date.</p>}
+        {refreshDone && (
+          <p className="status">{t("Your Books are up to date.")}</p>
+        )}
         <label>
           <input
             type="checkbox"
@@ -565,20 +627,22 @@ export function SettingsScreen({
             disabled={offlineOn}
             onChange={(event) => toggleAutoUpdate(event.target.checked)}
           />{" "}
-          Auto-update content
+          {t("Auto-update content")}
         </label>
         <p className="status">
-          Apply a found content update right away instead of showing the update
-          banner. Applies when the app starts and when you come back to My
-          Books.
+          {t(
+            "Apply a found content update right away instead of showing the update banner. Applies when the app starts and when you come back to Today.",
+          )}
         </p>
         {offlineOn ? (
-          <p className="setting-hint">Unavailable while offline mode is on.</p>
+          <p className="setting-hint">
+            {t("Unavailable while offline mode is on.")}
+          </p>
         ) : null}
       </section>
 
       <section className="card">
-        <h2>Data</h2>
+        <h2>{t("Data")}</h2>
         <div className="grade-buttons">
           <button
             className="plain"
@@ -589,18 +653,18 @@ export function SettingsScreen({
               // whose job is "don't lose my data".
               exportBackup().catch(() =>
                 setExportError(
-                  "Export failed — your Books' files could not be read.",
+                  t("Export failed — your Books' files could not be read."),
                 ),
               );
             }}
           >
-            Export my progress
+            {t("Export my progress")}
           </button>
           <button
             className="plain"
             onClick={() => progressFileRef.current?.click()}
           >
-            Import progress…
+            {t("Import progress…")}
           </button>
           <input
             ref={progressFileRef}
@@ -617,9 +681,9 @@ export function SettingsScreen({
           />
         </div>
         <p className="status">
-          The export includes any Books you created on this device. Importing
-          restores your progress and adds those Books back; it never deletes a
-          Book you created since.
+          {t(
+            "The export includes any Books you created on this device. Importing restores your progress and adds those Books back; it never deletes a Book you created since.",
+          )}
         </p>
         {exportError !== null ? (
           <p className="error-text">{exportError}</p>
@@ -627,13 +691,13 @@ export function SettingsScreen({
       </section>
 
       <section className="card">
-        <h2>Your Books</h2>
+        <h2>{t("Your Books")}</h2>
         <div className="grade-buttons">
           <button
             className="plain"
             onClick={() => privateBookFileRef.current?.click()}
           >
-            Import a Book…
+            {t("Import a Book…")}
           </button>
           <input
             ref={privateBookFileRef}
@@ -650,8 +714,9 @@ export function SettingsScreen({
           />
         </div>
         <p className="status">
-          Loads a Book someone exported from another device. No account needed.
-          A Book already on this device with the same id gets replaced.
+          {t(
+            "Loads a Book someone exported from another device. No account needed. A Book already on this device with the same id gets replaced.",
+          )}
         </p>
         {privateImportError !== null ? (
           <p className="error-text">{privateImportError}</p>
@@ -660,16 +725,16 @@ export function SettingsScreen({
 
       {getSupabase() !== null && user !== "loading" && user !== null ? (
         <section className="card">
-          <h2>Books</h2>
+          <h2>{t("Books")}</h2>
           <div className="grade-buttons">
             <button className="plain" onClick={() => void handleExportBooks()}>
-              Export my books
+              {t("Export my books")}
             </button>
             <button
               className="plain"
               onClick={() => bookFileRef.current?.click()}
             >
-              Import book…
+              {t("Import book…")}
             </button>
             <input
               ref={bookFileRef}
@@ -686,8 +751,9 @@ export function SettingsScreen({
             />
           </div>
           <p className="status">
-            Import loads a book into your draft; open it to review and publish.
-            You can only publish books you maintain.
+            {t(
+              "Import loads a book into your draft; open it to review and publish. You can only publish books you maintain.",
+            )}
           </p>
           {bookImportError !== null ? (
             <p className="error-text">{bookImportError}</p>
@@ -697,19 +763,19 @@ export function SettingsScreen({
 
       {getSupabase() !== null && user !== "loading" && user !== null ? (
         <section className="card">
-          <h2>Domains</h2>
+          <h2>{t("Domains")}</h2>
           <div className="grade-buttons">
             <button
               className="plain"
               onClick={() => void handleExportDomains()}
             >
-              Export my domains
+              {t("Export my domains")}
             </button>
             <button
               className="plain"
               onClick={() => domainFileRef.current?.click()}
             >
-              Import domain…
+              {t("Import domain…")}
             </button>
             <input
               ref={domainFileRef}
@@ -726,8 +792,9 @@ export function SettingsScreen({
             />
           </div>
           <p className="status">
-            Import loads a domain into your draft; open it to review and
-            publish. You can only publish domains you maintain.
+            {t(
+              "Import loads a domain into your draft; open it to review and publish. You can only publish domains you maintain.",
+            )}
           </p>
           {domainImportError !== null ? (
             <p className="error-text">{domainImportError}</p>
@@ -739,24 +806,22 @@ export function SettingsScreen({
           by scrolling, and "which version am I on" is the first thing a bug
           report needs. */}
       <section className="card">
-        <h2>About</h2>
+        <h2>{t("About")}</h2>
         <button className="plain" onClick={onAbout}>
-          About BetterBeaver
+          {t("About BetterBeaver")}
         </button>
         <p className="status">
-          Version {APP_VERSION}
-          {APP_COMMIT === "" ? null : ` · build ${APP_COMMIT}`} —{" "}
+          {versionLine()} —{" "}
           <a href={REPO_URL} target="_blank" rel="noreferrer">
-            source on GitHub
+            {t("Source code on GitHub")}
           </a>
-          .
         </p>
       </section>
 
       <section className="card">
-        <h2>Danger</h2>
+        <h2>{t("Danger")}</h2>
         <button className="plain danger" onClick={() => void handleErase()}>
-          Erase all my data
+          {t("Erase all my data")}
         </button>
       </section>
     </main>

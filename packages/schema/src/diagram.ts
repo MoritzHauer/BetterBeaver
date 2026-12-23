@@ -330,22 +330,30 @@ export function noteDiagramSources(markdown: string): string[] {
 export const flatLabel = (label: string) => label.replace(/\n/g, " ");
 
 /** The diagram in words: what a screen reader gets in place of the picture. */
-export function describeDiagram(diagram: Diagram): string {
+export function describeDiagram(
+  diagram: Diagram,
+  /** Names an arrow, for an app that speaks another language. */
+  arrow = (from: string, to: string) => `${from} to ${to}`,
+): string {
   if (diagram.kind === "sequence") {
-    const name = new Map(diagram.participants.map((p) => [p.id, p.label]));
+    const participants = new Map(
+      diagram.participants.map((p) => [p.id, p.label]),
+    );
+    const name = (id: string) => participants.get(id) ?? id;
     return diagram.steps
       .map(
         (step, index) =>
-          `${index + 1}. ${name.get(step.from)} to ${name.get(step.to)}: ${step.text}`,
+          `${index + 1}. ${arrow(name(step.from), name(step.to))}: ${step.text}`,
       )
       .join("; ");
   }
-  const name = new Map(diagram.nodes.map((n) => [n.id, flatLabel(n.label)]));
+  const labels = new Map(diagram.nodes.map((n) => [n.id, flatLabel(n.label)]));
+  const name = (id: string) => labels.get(id) ?? id;
   const inGroups = diagram.groups.map(
     (group) =>
       `${group.label}: ${diagram.nodes
         .filter((node) => node.group === group.id)
-        .map((node) => name.get(node.id))
+        .map((node) => name(node.id))
         .join(", ")}`,
   );
   const connected = new Set(diagram.edges.flatMap((e) => [e.from, e.to]));
@@ -353,7 +361,7 @@ export function describeDiagram(diagram: Diagram): string {
     ...inGroups,
     ...diagram.edges.map(
       (edge) =>
-        `${name.get(edge.from)} to ${name.get(edge.to)}${edge.label === undefined ? "" : ` (${flatLabel(edge.label)})`}`,
+        `${arrow(name(edge.from), name(edge.to))}${edge.label === undefined ? "" : ` (${flatLabel(edge.label)})`}`,
     ),
     ...diagram.nodes
       .filter((node) => node.group === undefined && !connected.has(node.id))

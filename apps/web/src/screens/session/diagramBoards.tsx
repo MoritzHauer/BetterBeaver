@@ -12,12 +12,7 @@ import {
   isStepAt,
   type OrderQuestion,
 } from "@betterbeaver/engine";
-import {
-  arrowKey,
-  describeDiagram,
-  flatLabel,
-  type FlowDiagram,
-} from "@betterbeaver/schema";
+import { arrowKey, flatLabel, type FlowDiagram } from "@betterbeaver/schema";
 import {
   type PointerEvent,
   type ReactNode,
@@ -27,6 +22,8 @@ import {
 } from "react";
 import {
   Arrow,
+  arrowName,
+  diagramInWords,
   FlowPicture,
   FlowView,
   type PartState,
@@ -43,6 +40,7 @@ import {
   route,
 } from "../../components/diagramLayout";
 import { QuestionStem, toggled, useDisplayOrder } from "./questionInputs";
+import { t } from "../../i18n";
 
 /** The reasons of the parts an answer turned on: each one named, since they
  * stand below the picture rather than at their part. */
@@ -98,21 +96,32 @@ export function MarkBoard({
   const tap = (id: string) =>
     onChange(toggled(selected, ids.indexOf(id), question.selectCount));
   const arrows = ids[0]?.includes("-->") === true;
-  const [one, many] = arrows ? ["arrow", "arrows"] : ["box", "boxes"];
+  const count = question.selectCount;
+  const instruction =
+    count === 1
+      ? arrows
+        ? t("Tap one arrow.")
+        : t("Tap one box.")
+      : arrows
+        ? t("Tap {count} arrows. ({n}/{count})", { count, n: selected.length })
+        : t("Tap {count} boxes. ({n}/{count})", { count, n: selected.length });
+  const labels = new Map(diagram.nodes.map((n) => [n.id, flatLabel(n.label)]));
+  const partName = (id: string) => {
+    const [from = "", to] = id
+      .split("-->")
+      .map((end) => labels.get(end) ?? end);
+    return to === undefined ? from : arrowName(from, to);
+  };
   return (
     <>
       <QuestionStem stem={question.stem} />
-      <p className="status">
-        {question.selectCount === 1
-          ? `Tap one ${one}.`
-          : `Tap ${question.selectCount} ${many}. (${selected.length}/${question.selectCount})`}
-      </p>
+      <p className="status">{instruction}</p>
       <div className="diagram">
         <FlowPicture
           diagram={diagram}
           layout={layout}
           states={states}
-          label={describeDiagram(diagram)}
+          label={diagramInWords(diagram)}
           tapBox={(id) => ids.includes(id)}
           {...(reveal ? {} : arrows ? { onTapArrow: tap } : { onTap: tap })}
         />
@@ -121,7 +130,7 @@ export function MarkBoard({
         <Reasons
           parts={ids.flatMap((id, index) =>
             states.has(id)
-              ? [{ name: question.choices[index]!, why: question.whys[index] }]
+              ? [{ name: partName(id), why: question.whys[index] }]
               : [],
           )}
         />
@@ -209,8 +218,8 @@ export function SortBoard({
         {current === null
           ? reveal
             ? ""
-            : "All sorted. Tap a part to move it."
-          : `Tap where “${question.rows[current]}” belongs.`}
+            : t("All sorted. Tap a part to move it.")
+          : t("Tap where “{part}” belongs.", { part: question.rows[current]! })}
       </p>
       {waiting.length > 0 ? (
         <div className={`diagram-tray${reveal ? " done" : ""}`}>
@@ -293,8 +302,8 @@ export function OrderBoard({
         {reveal
           ? ""
           : next === -1
-            ? "All placed. Tap a step to take it out."
-            : "Tap the message that comes next."}
+            ? t("All placed. Tap a step to take it out.")
+            : t("Tap the message that comes next.")}
       </p>
       <div className="diagram">
         <SequencePicture
@@ -302,12 +311,14 @@ export function OrderBoard({
           layout={layout}
           rows={rows.map((step) => (step === null ? null : steps[step]!))}
           states={states}
-          label={`Your order. ${rows
-            .map(
-              (step, i) =>
-                `${i + 1}: ${step === null ? "empty" : steps[step]!.text}`,
-            )
-            .join("; ")}`}
+          label={t("Your order. {steps}", {
+            steps: rows
+              .map(
+                (step, i) =>
+                  `${i + 1}: ${step === null ? t("empty") : steps[step]!.text}`,
+              )
+              .join("; "),
+          })}
           {...(reveal
             ? {}
             : { next, onTapRow: (row: number) => set(row, null) })}
@@ -316,13 +327,13 @@ export function OrderBoard({
       {reveal ? (
         allRight ? null : (
           <>
-            <p className="status">The right order:</p>
+            <p className="status">{t("The right order:")}</p>
             <div className="diagram">
               <SequencePicture
                 diagram={diagram}
                 layout={layout}
                 rows={steps}
-                label={describeDiagram(diagram)}
+                label={diagramInWords(diagram)}
               />
             </div>
           </>
@@ -528,14 +539,19 @@ export function ConnectBoard({
     <>
       <QuestionStem stem={question.stem} />
       <p className="status">
-        {`Draw ${solution.length} ${solution.length === 1 ? "arrow" : "arrows"}. (${arrows.length}/${solution.length}) `}
+        {solution.length === 1
+          ? t("Draw 1 arrow. ({n}/1)", { n: arrows.length })
+          : t("Draw {count} arrows. ({n}/{count})", {
+              count: solution.length,
+              n: arrows.length,
+            })}{" "}
         {reveal
           ? ""
           : from !== null
-            ? `Now tap the box “${nameOf(from)}” points to.`
+            ? t("Now tap the box “{box}” points to.", { box: nameOf(from) })
             : full
-              ? "Tap an arrow to remove it."
-              : "Drag from box to box, or tap one and then the other."}
+              ? t("Tap an arrow to remove it.")
+              : t("Drag from box to box, or tap one and then the other.")}
       </p>
       <div className="diagram">
         <FlowPicture
@@ -543,7 +559,7 @@ export function ConnectBoard({
           layout={layout}
           routes={routes}
           states={states}
-          label={reveal ? describeDiagram(diagram) : "Drawing board"}
+          label={reveal ? diagramInWords(diagram) : t("Drawing board")}
           {...(reveal
             ? {}
             : {
@@ -563,7 +579,9 @@ export function ConnectBoard({
       {reveal ? (
         <>
           {missed.length > 0 ? (
-            <p className="status">Dashed: the arrows that were missing.</p>
+            <p className="status">
+              {t("Dashed: the arrows that were missing.")}
+            </p>
           ) : null}
           <Reasons
             parts={[...routes.keys()]
@@ -584,7 +602,7 @@ export function ConnectBoard({
             setFrom(null);
           }}
         >
-          Clear all
+          {t("Clear all")}
         </button>
       )}
     </>

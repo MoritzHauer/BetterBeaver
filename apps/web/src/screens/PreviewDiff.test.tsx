@@ -410,7 +410,7 @@ describe("a deleted note in Diff", () => {
           lookup={lookup}
           onPractice={() => {}}
           onCheck={() => {}}
-          checkLevels={null}
+          itemLevels={null}
           onRecall={() => {}}
           onPinNote={() => {}}
           isNotePinned={async () => false}

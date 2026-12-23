@@ -1,5 +1,6 @@
 import { Component, type ErrorInfo, type ReactNode } from "react";
 import { recordNav } from "../nav-diary";
+import { t } from "../i18n";
 
 /**
  * Catches a render/lifecycle throw anywhere below it.
@@ -41,20 +42,22 @@ export class ErrorBoundary extends Component<
     return (
       <main>
         <header className="screen-header">
-          <h1>Something broke</h1>
+          <h1>{t("Something broke")}</h1>
         </header>
         <section className="card">
           <p>
-            The app hit an error and stopped drawing this screen. Your Books and
-            progress are stored separately and are not affected.
+            {t(
+              "The app hit an error and stopped drawing this screen. Your Books and progress are stored separately and are not affected.",
+            )}
           </p>
           <p className="error-text">{error.message}</p>
           <button className="primary" onClick={() => location.reload()}>
-            Reload the app
+            {t("Reload the app")}
           </button>
           <p className="status">
-            If this keeps happening, the details under About → Diagnostics are
-            what a bug report needs.
+            {t(
+              "If this keeps happening, the details under About → Diagnostics are what a bug report needs.",
+            )}
           </p>
         </section>
       </main>

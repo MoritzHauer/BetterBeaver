@@ -89,12 +89,8 @@ async function enterEditMode(): Promise<void> {
   const contentInit = await initContentSource();
   render(<App contentInit={contentInit} />);
   (await screen.findByText("Get Started")).click();
-  // A real book card, not the always-shown "Create a Book" one (which
-  // renders with the `primary` class) — same selector the nav-perf suite uses.
   const bookCard = await waitFor(() => {
-    const button = document.querySelector<HTMLButtonElement>(
-      ".card-list .card:not(.primary) button",
-    );
+    const button = document.querySelector<HTMLButtonElement>(".row .row-main");
     expect(button).not.toBeNull();
     return button!;
   });
@@ -121,6 +117,8 @@ describe("edit mode as a route flag", () => {
 
   it("survives book → lesson → unit and back", async () => {
     await enterEditMode();
+    // The header's own Edit did nothing in here and crowded the way back.
+    expect(screen.getAllByRole("button", { name: "Edit" })).toHaveLength(1);
 
     // Down: Book → Lesson. From slice 7 the lesson card holds inputs, so
     // opening it is its own control rather than the whole card.

@@ -42,17 +42,20 @@ import { SpeakerButton } from "../../tts";
 import { playCorrect, playWrong } from "../../sounds";
 import { getLearning, setLearning as setLearningSetting } from "../../learning";
 import {
-  KeyboardSetupCard,
+  KeyboardSetupHint,
   keyboardPlatform,
 } from "../../components/KeyboardSetupCard";
 import { ActionBar, VerdictBar, type Verdict } from "./ActionBar";
 import { QuestionBoard } from "./QuestionBoard";
 import { QuestionFeedback } from "./questionInputs";
+import { t } from "../../i18n";
 
 function AudioPlayer({ bookId, stem }: { bookId: string; stem: string }) {
   const url = getAssetUrl(bookId, "audio", stem);
   if (url === undefined) {
-    return <p className="status">Missing audio asset: {stem}</p>;
+    return (
+      <p className="status">{t("Missing audio asset: {stem}", { stem })}</p>
+    );
   }
   return <audio controls src={url} />;
 }
@@ -68,7 +71,9 @@ function ImageDisplay({
 }) {
   const url = getAssetUrl(bookId, "img", stem);
   if (url === undefined) {
-    return <p className="status">Missing image asset: {stem}</p>;
+    return (
+      <p className="status">{t("Missing image asset: {stem}", { stem })}</p>
+    );
   }
   return <img src={url} alt={alt} />;
 }
@@ -119,7 +124,7 @@ function ChoiceList({
           )}
         </p>
       ) : null}
-      <ul className="card-list">
+      <ul className="card-list answers">
         {choices.map((choice, choiceIndex) => {
           const state =
             picked === null
@@ -144,7 +149,7 @@ function ChoiceList({
       {picked !== null ? (
         <VerdictBar
           verdict={picked === correctIndex ? "correct" : "incorrect"}
-          detail={`Answer: ${choices[correctIndex]}`}
+          detail={t("Answer: {answer}", { answer: choices[correctIndex]! })}
           advance={advance}
         />
       ) : null}
@@ -197,16 +202,16 @@ function SelfGradeReveal({
                 the two buttons look identical again — which is the confusion
                 the ladder exists to remove. */}
             <button disabled={graded} onClick={() => grade("again")}>
-              Again
-              <small>start over</small>
+              {t("Again")}
+              <small>{t("start over")}</small>
             </button>
             <button disabled={graded} onClick={() => grade("hard")}>
-              Hard
-              <small>keep my place</small>
+              {t("Hard")}
+              <small>{t("keep my place")}</small>
             </button>
             <button disabled={graded} onClick={() => grade("good")}>
-              Good
-              <small>advance</small>
+              {t("Good")}
+              <small>{t("advance")}</small>
             </button>
           </div>
         )}
@@ -261,13 +266,13 @@ function NoteReview({
       <ActionBar>
         <div className="grade-buttons">
           <button disabled={graded} onClick={() => grade("again")}>
-            Again
+            {t("Again")}
           </button>
           <button disabled={graded} onClick={() => grade("hard")}>
-            Hard
+            {t("Hard")}
           </button>
           <button disabled={graded} onClick={() => grade("good")}>
-            Good
+            {t("Good")}
           </button>
         </div>
       </ActionBar>
@@ -286,10 +291,10 @@ function HintReveal({ text }: { text: string }) {
   ) : (
     <button
       type="button"
-      className="plain tappable-token"
+      className="plain text-action"
       onClick={() => setRevealed(true)}
     >
-      Hint
+      {t("Hint")}
     </button>
   );
 }
@@ -340,18 +345,17 @@ function TypedInput({
 }) {
   const formId = useId();
   const inputRef = useRef<HTMLInputElement>(null);
-  // State, not a bare read: the setup card below can turn the row on, and
-  // dismissing the card has to take it off screen without a navigation.
+  // State, not a bare read: the setup sheet below can turn the row on, and
+  // dismissing it has to take the line off screen without a navigation.
   const [learning, setLearning] = useState(() => getLearning());
   const showExtraKeys = learning.extraKeys;
   const [value, setValue] = useState("");
   const [result, setResult] = useState<Verdict | null>(null);
   const declared = extraChars ?? [];
-  // The card is the first thing a learner sees on a typed answer whose
-  // script needs characters their keyboard may not have (plan 0025 §10) —
-  // once, until they dismiss it. Not shown after answering: by then the
-  // question is moot for this card.
-  const showSetupCard =
+  // One line under the field on a typed answer whose script needs characters
+  // the learner's keyboard may not have (plan 0025 §10), until they dismiss
+  // it. Not after answering: by then it is moot for this question.
+  const showSetupHint =
     result === null && declared.length > 0 && !learning.keyboardHelpDismissed;
 
   /** Inserts `char` at the caret and puts the caret after it, keeping focus
@@ -384,21 +388,6 @@ function TypedInput({
 
   return (
     <div>
-      {showSetupCard && (
-        <KeyboardSetupCard
-          chars={declared}
-          platform={keyboardPlatform(navigator.userAgent)}
-          extraKeys={showExtraKeys}
-          onToggleExtraKeys={(next) => {
-            setLearningSetting({ extraKeys: next });
-            setLearning(getLearning());
-          }}
-          onDismiss={() => {
-            setLearningSetting({ keyboardHelpDismissed: true });
-            setLearning(getLearning());
-          }}
-        />
-      )}
       <form id={formId} onSubmit={handleSubmit}>
         <input
           ref={inputRef}
@@ -425,6 +414,21 @@ function TypedInput({
           ))}
         </div>
       ) : null}
+      {showSetupHint && (
+        <KeyboardSetupHint
+          chars={declared}
+          platform={keyboardPlatform(navigator.userAgent)}
+          extraKeys={showExtraKeys}
+          onToggleExtraKeys={(next) => {
+            setLearningSetting({ extraKeys: next });
+            setLearning(getLearning());
+          }}
+          onDismiss={() => {
+            setLearningSetting({ keyboardHelpDismissed: true });
+            setLearning(getLearning());
+          }}
+        />
+      )}
       {result === null && hint !== undefined ? (
         <HintReveal text={hint} />
       ) : null}
@@ -436,13 +440,13 @@ function TypedInput({
       {result === null ? (
         <ActionBar>
           <button className="primary" type="submit" form={formId}>
-            Check
+            {t("Check|verb")}
           </button>
         </ActionBar>
       ) : (
         <VerdictBar
           verdict={result}
-          detail={`Answer: ${target}`}
+          detail={t("Answer: {answer}", { answer: target })}
           advance={advance}
         />
       )}
@@ -564,13 +568,15 @@ function ScrambleInteraction({
                 : answer.length === 0
             }
           >
-            Check
+            {t("Check|verb")}
           </button>
         </ActionBar>
       ) : (
         <VerdictBar
           verdict={result}
-          detail={`Answer: ${question.targetTokens.join(" ")}`}
+          detail={t("Answer: {answer}", {
+            answer: question.targetTokens.join(" "),
+          })}
           advance={advance}
         />
       )}
@@ -668,7 +674,9 @@ function MatchingBoard({
   return (
     <div>
       <div className={`matching-board${stacked ? " stacked" : ""}`}>
-        <ul className={stacked ? "matching-terms" : "card-list"}>
+        <ul
+          className={stacked ? "matching-terms answers" : "card-list answers"}
+        >
           {question.prompts.map((prompt, index) => {
             const cleared = clearedPrompts.has(index);
             return (
@@ -695,7 +703,9 @@ function MatchingBoard({
             );
           })}
         </ul>
-        <ul className={`card-list${stacked ? " matching-definitions" : ""}`}>
+        <ul
+          className={`card-list answers${stacked ? " matching-definitions" : ""}`}
+        >
           {question.answers.map((answer, index) => (
             <li
               key={index}
@@ -783,7 +793,7 @@ function AuthoredQuestionView({
       {!checked ? (
         <ActionBar>
           <button className="primary" disabled={!complete} onClick={check}>
-            Check
+            {t("Check|verb")}
           </button>
         </ActionBar>
       ) : (
@@ -797,8 +807,11 @@ function AuthoredQuestionView({
           }
           detail={
             marks.right > 0
-              ? `Partly right: ${marks.right} of ${marks.required}. The correct answer is marked.`
-              : "Not quite — the correct answer is marked."
+              ? t(
+                  "Partly right: {right} of {required}. The correct answer is marked.",
+                  { right: marks.right, required: marks.required },
+                )
+              : t("Not quite — the correct answer is marked.")
           }
           advance={advance}
         />
@@ -815,46 +828,46 @@ function AuthoredQuestionView({
 export function questionInstruction(question: Question): string {
   switch (question.kind) {
     case "recognize":
-      return "Pick the matching meaning";
+      return t("Pick the matching meaning");
     case "recall":
-      return "Do you remember this?";
+      return t("Do you remember this?");
     case "cloze":
-      return "Fill in the gap";
+      return t("Fill in the gap");
     case "dictation":
-      return "Type what you hear";
+      return t("Type what you hear");
     case "scramble":
-      return "Put the words in order";
+      return t("Put the words in order");
     case "build":
-      return "Build the sentence";
+      return t("Build the sentence");
     case "matching":
-      return "Match the pairs";
+      return t("Match the pairs");
     case "listen":
-      return "What did you hear?";
+      return t("What did you hear?");
     case "shadowing":
-      return "Listen and repeat aloud";
+      return t("Listen and repeat aloud");
     case "minimal-pair":
-      return "Which one did you hear?";
+      return t("Which one did you hear?");
     case "picture":
-      return "What is in the picture?";
+      return t("What is in the picture?");
     case "note":
-      return "Do you remember this note?";
+      return t("Do you remember this note?");
     case "write":
-      return "Type the matching term";
+      return t("Type the matching term");
     case "choice":
       if (question.parts !== undefined) {
-        return "Answer on the diagram";
+        return t("Answer on the diagram");
       }
       return question.selectCount === 1
-        ? "Choose one answer"
-        : `Choose ${question.selectCount} answers`;
+        ? t("Choose one answer")
+        : t("Choose {count} answers", { count: question.selectCount });
     case "assign":
       return question.sorts !== undefined
-        ? "Sort each part"
-        : "Sort each statement";
+        ? t("Sort each part")
+        : t("Sort each statement");
     case "order":
-      return "Put the messages in order";
+      return t("Put the messages in order");
     case "connect":
-      return "Draw the arrows";
+      return t("Draw the arrows");
     default:
       question satisfies never;
       throw new Error(`unknown question kind: ${(question as Question).kind}`);
@@ -894,7 +907,7 @@ export function renderInteraction(
           <p className="prompt">{question.prompt}</p>
           <SelfGradeReveal
             lines={question.reveal}
-            revealLabel="Show answer"
+            revealLabel={t("Show answer")}
             unitId={question.unitId}
             applySelf={applySelf}
             advance={advance}
@@ -992,7 +1005,7 @@ export function renderInteraction(
           <AudioPlayer bookId={bookId} stem={question.audioStem} />
           <SelfGradeReveal
             lines={question.transcript}
-            revealLabel="Show transcript"
+            revealLabel={t("Show transcript")}
             unitId={question.unitId}
             applySelf={applySelf}
             advance={advance}

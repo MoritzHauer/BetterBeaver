@@ -47,15 +47,11 @@ describe("App navigation render cost", () => {
     await screen.findByText("Get Started");
     screen.getByText("Get Started").click();
 
-    // A real book card, not a header icon button (Stats/Settings render
-    // first in the DOM but don't exercise the content-loading cascade) and
-    // not the always-shown "Create a Book" card (plan 0017 §3) — both of
-    // those, like Library, render with the "primary" card class; a real
-    // book card never does.
+    // A Book's own row, not a header icon button: those don't exercise the
+    // content-loading cascade.
     const bookButton = await waitFor(() => {
-      const button = container.querySelector<HTMLButtonElement>(
-        ".card-list .card:not(.primary) button",
-      );
+      const button =
+        container.querySelector<HTMLButtonElement>(".row .row-main");
       expect(button).not.toBeNull();
       return button!;
     });
@@ -66,7 +62,7 @@ describe("App navigation render cost", () => {
     // BookScreen only renders once both loadBook and loadDomain resolve
     // (App.tsx gates on `content` and `domainContent`), so this back button
     // appearing marks the full cascade having committed.
-    await screen.findByRole("button", { name: /Books/ });
+    await screen.findByRole("button", { name: "Today" });
     await new Promise((resolve) => setTimeout(resolve, 50));
 
     expect(commits).toBeLessThanOrEqual(3);

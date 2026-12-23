@@ -7,8 +7,8 @@ import { keyboardPlatform } from "../components/KeyboardSetupCard";
 import { getLearning } from "../learning";
 
 /**
- * The keyboard setup card (plan 0025 §10). The platform keyboard is the real
- * fix for a script whose characters a learner's keyboard lacks, so the card
+ * The keyboard setup help (plan 0025 §10). The platform keyboard is the real
+ * fix for a script whose characters a learner's keyboard lacks, so the sheet
  * leads with the walkthrough and offers the in-app key row underneath as the
  * fallback — for iOS without a native layout, for managed or Play-less
  * devices, and for anyone who simply will not install one.
@@ -100,38 +100,67 @@ describe("keyboardPlatform", () => {
   });
 });
 
-describe("the keyboard setup card", () => {
-  it("appears on a typed answer whose script declares extra characters", () => {
+/** Taps the line under the field, which opens the walkthrough. */
+function openSetup() {
+  fireEvent.click(screen.getByRole("button", { name: /Set it up/ }));
+}
+
+describe("the keyboard setup hint", () => {
+  it("is one line under the field, with the steps behind it", () => {
     renderSession(["ң", "ө", "ү"]);
-    expect(screen.getByText("Typing ң ө ү")).toBeTruthy();
+    const hint = screen.getByText(/No ң ө ү on your keyboard\?/);
+    // Under it: as a card above, it pushed the field off a phone's screen.
+    expect(
+      screen.getByRole("textbox").compareDocumentPosition(hint) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    expect(screen.queryAllByRole("listitem")).toEqual([]);
+
+    openSetup();
+    expect(screen.getByRole("heading", { name: "Typing ң ө ү" })).toBeTruthy();
     // Steps, not a wall of prose: the walkthrough is the primary fix.
     expect(screen.getAllByRole("listitem").length).toBeGreaterThan(2);
   });
 
   it("stays away for a domain that declares none — every domain shipping today", () => {
     renderSession();
-    expect(screen.queryByText(/^Typing /)).toBeNull();
+    expect(screen.queryByText(/on your keyboard/)).toBeNull();
   });
 
-  it("offers the key row as the fallback, and turning it on shows the keys", () => {
+  it("offers the key row as the fallback, which then replaces the line", () => {
     renderSession(["ң", "ө", "ү"]);
     // Off by default, so there are no keys to press yet.
     expect(screen.queryByRole("button", { name: "ң" })).toBeNull();
 
+    openSetup();
     fireEvent.click(screen.getByRole("checkbox"));
     expect(getLearning().extraKeys).toBe(true);
-    expect(screen.getByRole("button", { name: "ң" })).toBeTruthy();
+    expect(screen.getByText("ң")).toBeTruthy();
+    expect(screen.queryByText(/on your keyboard/)).toBeNull();
+    // The sheet stays: unticking it again must be possible right there.
+    expect(screen.getByRole("checkbox")).toBeTruthy();
   });
 
   it("stays dismissed once dismissed", () => {
     renderSession(["ң", "ө", "ү"]);
+    openSetup();
     fireEvent.click(screen.getByRole("button", { name: "Got it" }));
-    expect(screen.queryByText("Typing ң ө ү")).toBeNull();
+    expect(screen.queryByText(/on your keyboard|Typing ң ө ү/)).toBeNull();
     expect(getLearning().keyboardHelpDismissed).toBe(true);
 
     cleanup();
     renderSession(["ң", "ө", "ү"]);
-    expect(screen.queryByText("Typing ң ө ү")).toBeNull();
+    expect(screen.queryByText(/on your keyboard/)).toBeNull();
+  });
+
+  it("keeps the line when the sheet is closed without Got it", () => {
+    // Following the steps means leaving the app and coming back.
+    renderSession(["ң", "ө", "ү"]);
+    openSetup();
+    fireEvent.click(document.querySelector("dialog")!);
+    expect(screen.queryByRole("heading", { name: "Typing ң ө ү" })).toBeNull();
+    expect(screen.getByText(/on your keyboard/)).toBeTruthy();
+    expect(getLearning().keyboardHelpDismissed).toBe(false);
   });
 
   it("leaves the key row it turned on behind when it is dismissed", () => {
@@ -139,6 +168,7 @@ describe("the keyboard setup card", () => {
     // learner who cannot add a layout has just chosen the only thing that
     // makes those blanks answerable.
     renderSession(["ң", "ө", "ү"]);
+    openSetup();
     fireEvent.click(screen.getByRole("checkbox"));
     fireEvent.click(screen.getByRole("button", { name: "Got it" }));
     expect(screen.queryByText("Typing ң ө ү")).toBeNull();
@@ -151,6 +181,6 @@ describe("the keyboard setup card", () => {
       target: { value: "жаңы" },
     });
     fireEvent.click(screen.getByRole("button", { name: "Check" }));
-    expect(screen.queryByText("Typing ң ө ү")).toBeNull();
+    expect(screen.queryByText(/on your keyboard/)).toBeNull();
   });
 });

@@ -1,3 +1,4 @@
+import { Icon } from "./icons";
 import { useState } from "react";
 import {
   castVote,
@@ -8,12 +9,13 @@ import {
 } from "../backend/feedback";
 import { getSupabase } from "../backend/supabase";
 import { Sheet } from "./Sheet";
+import { t } from "../i18n";
 
 const CATEGORIES: { value: ReportCategory; label: string }[] = [
-  { value: "error", label: "Error" },
-  { value: "explicit", label: "Explicit content" },
-  { value: "spam", label: "Spam" },
-  { value: "feedback", label: "Give feedback" },
+  { value: "error", label: t("Error") },
+  { value: "explicit", label: t("Explicit content") },
+  { value: "spam", label: t("Spam") },
+  { value: "feedback", label: t("Give feedback") },
 ];
 
 /** Thumbs up/down + report action (plan 0014), attached to any content
@@ -52,36 +54,30 @@ export function FeedbackWidget({
         className={
           vote === 1 ? "plain feedback-vote active" : "plain feedback-vote"
         }
-        aria-label="Thumbs up"
+        aria-label={t("Thumbs up")}
         aria-pressed={vote === 1}
         onClick={() => void handleVote(1)}
       >
-        <img
-          src={`${import.meta.env.BASE_URL}art/icons/thumbs_up.png`}
-          alt=""
-        />
+        <Icon name="thumbs-up" />
       </button>
       <button
         type="button"
         className={
           vote === -1 ? "plain feedback-vote active" : "plain feedback-vote"
         }
-        aria-label="Thumbs down"
+        aria-label={t("Thumbs down")}
         aria-pressed={vote === -1}
         onClick={() => void handleVote(-1)}
       >
-        <img
-          src={`${import.meta.env.BASE_URL}art/icons/thumbs_down.png`}
-          alt=""
-        />
+        <Icon name="thumbs-down" />
       </button>
       <button
         type="button"
         className="plain feedback-vote"
-        aria-label="Report"
+        aria-label={t("Report")}
         onClick={() => setReportOpen(true)}
       >
-        <img src={`${import.meta.env.BASE_URL}art/icons/flag.png`} alt="" />
+        <Icon name="flag" />
       </button>
       {reportOpen && (
         <ReportPopup
@@ -127,7 +123,11 @@ function ReportPopup({
     // mismatch a screen reader has no way to reconcile.
     <Sheet
       label={
-        sent ? "Thanks" : category === "feedback" ? "Give feedback" : "Report"
+        sent
+          ? t("Thanks")
+          : category === "feedback"
+            ? t("Give feedback")
+            : t("Report")
       }
       onDismiss={onClose}
     >
@@ -135,26 +135,26 @@ function ReportPopup({
         <button
           type="button"
           className="plain sheet-close"
-          aria-label="Close"
+          aria-label={t("Close")}
           onClick={onClose}
         >
           &#10005;
         </button>
         {sent ? (
           <>
-            <p>Thanks — got it.</p>
+            <p>{t("Thanks — got it.")}</p>
             <button className="primary" onClick={onClose}>
-              Close
+              {t("Close")}
             </button>
           </>
         ) : category === "feedback" ? (
           <>
-            <h2>Give feedback</h2>
+            <h2>{t("Give feedback")}</h2>
             <textarea
               value={message}
               onChange={(event) => setMessage(event.target.value)}
               rows={4}
-              placeholder="What's on your mind?"
+              placeholder={t("What's on your mind?")}
             />
             {error !== null && <p className="error-text">{error}</p>}
             <button
@@ -162,12 +162,12 @@ function ReportPopup({
               disabled={message.trim() === ""}
               onClick={() => void submit("feedback", message)}
             >
-              Send
+              {t("Send")}
             </button>
           </>
         ) : (
           <>
-            <h2>Report</h2>
+            <h2>{t("Report")}</h2>
             {error !== null && <p className="error-text">{error}</p>}
             <div className="grade-buttons">
               {CATEGORIES.map(({ value, label }) => (

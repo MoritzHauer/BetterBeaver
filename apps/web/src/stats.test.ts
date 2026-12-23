@@ -25,4 +25,14 @@ describe("gatherStats", () => {
       itemsInReview: 0,
     });
   });
+
+  it("counts the streak of a Book that is not bundled with the app", async () => {
+    localStorage.setItem(
+      "bb.streak.from-the-library",
+      JSON.stringify({ lastActiveDay: "2026-12-23", length: 5 }),
+    );
+    await expect(
+      gatherStats(new Date(2026, 11, 23, 12)),
+    ).resolves.toMatchObject({ streak: 5 });
+  });
 });

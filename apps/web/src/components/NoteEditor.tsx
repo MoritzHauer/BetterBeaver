@@ -32,6 +32,7 @@ import { CALLOUT_ICON, ProseBlock } from "./NoteView";
 import { Sheet } from "./Sheet";
 import { SettingsSheet } from "./SettingsSheet";
 import { UndoToast, useUndoSnapshot } from "./UndoToast";
+import { t } from "../i18n";
 
 type FieldElement = HTMLInputElement | HTMLTextAreaElement;
 
@@ -115,8 +116,8 @@ type FocusTarget =
 
 /** What "+ Diagram" starts from: one of everything a first diagram needs. */
 const NEW_DIAGRAM = `flowchart TD
-  a[First box] --> b[Second box]
-  %% a: What to know about the first box.`;
+  a[${t("First box")}] --> b[${t("Second box")}]
+  %% a: ${t("What to know about the first box.")}`;
 
 function updateAt<T>(arr: T[], index: number, fn: (item: T) => T): T[] {
   return arr.map((item, i) => (i === index ? fn(item) : item));
@@ -365,7 +366,7 @@ export function NoteEditor({
   };
 
   const removeBlock = (index: number) => {
-    capture("Block", () => onChange(markdown));
+    capture(t("Block"), () => onChange(markdown));
     commitStructural(blocks.filter((_, i) => i !== index));
   };
 
@@ -386,11 +387,11 @@ export function NoteEditor({
     // added box isn't just a blank aside.
     const fresh: NoteBlock =
       kind === "paragraph"
-        ? { kind: "paragraph", text: "New paragraph", raw: "" }
+        ? { kind: "paragraph", text: t("New paragraph"), raw: "" }
         : kind === "heading"
-          ? { kind: "heading", text: "New heading", raw: "" }
+          ? { kind: "heading", text: t("New heading"), raw: "" }
           : kind === "list"
-            ? { kind: "list", items: ["New item"], raw: "" }
+            ? { kind: "list", items: [t("New item")], raw: "" }
             : kind === "table"
               ? { kind: "table", rows: [[""]], raw: "" }
               : kind === "diagram"
@@ -399,7 +400,7 @@ export function NoteEditor({
                     kind: "callout",
                     variant: "note",
                     title: "",
-                    text: "New callout",
+                    text: t("New callout"),
                     raw: "",
                   };
     commitEdit([...blocks, fresh], blocks.length);
@@ -486,7 +487,7 @@ export function NoteEditor({
     ) {
       return;
     }
-    capture("Item", () => onChange(markdown));
+    capture(t("Item"), () => onChange(markdown));
     const items = block.items.filter((_, i) => i !== itemIndex);
     commitEdit(
       updateAt(blocks, blockIndex, (b) =>
@@ -548,7 +549,7 @@ export function NoteEditor({
     ) {
       return;
     }
-    capture("Row", () => onChange(markdown));
+    capture(t("Row"), () => onChange(markdown));
     const rows = padRows(block.rows.filter((_, i) => i !== rowIndex));
     commitEdit(
       updateAt(blocks, blockIndex, (b) =>
@@ -571,7 +572,7 @@ export function NoteEditor({
     if (width <= 1) {
       return;
     }
-    capture("Column", () => onChange(markdown));
+    capture(t("Column"), () => onChange(markdown));
     // Closes the settings sheet this is only reachable from: the undo toast
     // renders back on the page (spec §5), and a `<dialog>` opened with
     // `showModal()` makes everything outside it inert (Sheet.tsx's own doc
@@ -785,7 +786,7 @@ export function NoteEditor({
       <div
         role="button"
         tabIndex={0}
-        aria-label="Edit this text"
+        aria-label={t("Edit this text")}
         onClick={() => setEditingIndex(blockIndex)}
         onKeyDown={(e) => {
           if (e.key === "Enter" || e.key === " ") {
@@ -836,14 +837,14 @@ export function NoteEditor({
           onMouseDown={(e) => e.preventDefault()}
           onClick={() => setIconPickerOpen((open) => !open)}
         >
-          icon
+          {t("icon")}
         </button>
       </div>
       {iconPickerOpen && (
         <div className="note-editor-icon-picker">
           <input
             type="text"
-            placeholder="Search…"
+            placeholder={t("Search…")}
             value={iconSearch}
             onChange={(e) => setIconSearch(e.target.value)}
           />
@@ -881,9 +882,9 @@ export function NoteEditor({
           // already treats as absent for both `onSettings` and its label.
           const settingsLabel =
             block.kind === "table"
-              ? "Table settings"
+              ? t("Table settings")
               : block.kind === "callout"
-                ? "Box settings"
+                ? t("Box settings")
                 : undefined;
           return (
             // No stable id exists per block (the pinned `NoteBlock` type has
@@ -936,9 +937,9 @@ export function NoteEditor({
                               : undefined
                           }
                           onRemove={() => removeItem(index, itemIndex)}
-                          removeLabel="Delete item"
-                          upLabel="Move item up"
-                          downLabel="Move item down"
+                          removeLabel={t("Delete item")}
+                          upLabel={t("Move item up")}
+                          downLabel={t("Move item down")}
                         />
                       </li>
                     ))}
@@ -946,7 +947,7 @@ export function NoteEditor({
                   <button
                     type="button"
                     className="editor-add"
-                    aria-label="Add item"
+                    aria-label={t("Add item")}
                     onClick={() => addItem(index)}
                   >
                     <PlusIcon />
@@ -969,11 +970,13 @@ export function NoteEditor({
                   {figureAsset !== undefined ? (
                     <img src={figureAsset.url} alt="" />
                   ) : (
-                    <p className="status">Image not available: {block.stem}</p>
+                    <p className="status">
+                      {t("Image not available: {stem}", { stem: block.stem })}
+                    </p>
                   )}
                   <input
                     type="text"
-                    placeholder="Caption (optional)"
+                    placeholder={t("Caption (optional)")}
                     value={block.caption}
                     onFocus={blurToolbar}
                     onChange={(e) => editFigureCaption(index, e.target.value)}
@@ -982,7 +985,7 @@ export function NoteEditor({
               ) : block.kind === "diagram" ? (
                 <div className="note-editor-diagram-block">
                   <textarea
-                    aria-label="Diagram as text"
+                    aria-label={t("Diagram as text")}
                     rows={Math.max(4, block.source.split("\n").length + 1)}
                     spellCheck={false}
                     autoCapitalize="off"
@@ -1036,7 +1039,7 @@ export function NoteEditor({
                             <td>
                               <RowActions
                                 onRemove={() => removeRow(index, rowIndex)}
-                                removeLabel="Delete row"
+                                removeLabel={t("Delete row")}
                               />
                             </td>
                           </tr>
@@ -1047,7 +1050,7 @@ export function NoteEditor({
                   <div className="editor-add">
                     <button
                       type="button"
-                      aria-label="Add row"
+                      aria-label={t("Add row")}
                       onClick={() => addRow(index)}
                     >
                       <PlusIcon />
@@ -1062,8 +1065,8 @@ export function NoteEditor({
                     ? () => moveBlock(index, 1)
                     : undefined
                 }
-                upLabel="Move block up"
-                downLabel="Move block down"
+                upLabel={t("Move block up")}
+                downLabel={t("Move block down")}
                 onSettings={
                   settingsLabel === undefined
                     ? undefined
@@ -1071,7 +1074,7 @@ export function NoteEditor({
                 }
                 settingsLabel={settingsLabel}
                 onRemove={() => removeBlock(index)}
-                removeLabel="Delete block"
+                removeLabel={t("Delete block")}
               />
               {/* Column controls and the callout's variant/title move behind
                   the block's own `⚙` (spec 0021-12 §3/§4): rare edits that
@@ -1080,20 +1083,20 @@ export function NoteEditor({
                   so opening one never reflows the block underneath it. */}
               {settingsBlock === index && block.kind === "table" && (
                 <SettingsSheet
-                  title="Table settings"
+                  title={t("Table settings")}
                   onDismiss={() => setSettingsBlock(null)}
                 >
                   <button type="button" onClick={() => addColumn(index)}>
-                    + column
+                    {t("+ column")}
                   </button>
                   <button type="button" onClick={() => removeColumn(index)}>
-                    - column
+                    {t("- column")}
                   </button>
                 </SettingsSheet>
               )}
               {settingsBlock === index && block.kind === "callout" && (
                 <SettingsSheet
-                  title="Box settings"
+                  title={t("Box settings")}
                   onDismiss={() => setSettingsBlock(null)}
                 >
                   <select
@@ -1113,7 +1116,7 @@ export function NoteEditor({
                   </select>
                   <input
                     type="text"
-                    placeholder="Title (optional)"
+                    placeholder={t("Title (optional)")}
                     value={block.title}
                     onFocus={blurToolbar}
                     onChange={(e) => editCalloutTitle(index, e.target.value)}
@@ -1128,36 +1131,36 @@ export function NoteEditor({
           0021-12 §3): six unlabelled icons in a row is a puzzle. */}
       <div className="editor-add">
         <button type="button" onClick={() => addBlock("paragraph")}>
-          <PlusIcon /> Text
+          <PlusIcon /> {t("Text")}
         </button>
         <button type="button" onClick={() => addBlock("heading")}>
-          <PlusIcon /> Heading
+          <PlusIcon /> {t("Heading")}
         </button>
         <button type="button" onClick={() => addBlock("list")}>
-          <PlusIcon /> List
+          <PlusIcon /> {t("List")}
         </button>
         <button type="button" onClick={() => addBlock("table")}>
-          <PlusIcon /> Table
+          <PlusIcon /> {t("Table")}
         </button>
         <button type="button" onClick={() => addBlock("callout")}>
-          <PlusIcon /> Box
+          <PlusIcon /> {t("Box")}
         </button>
         <button type="button" onClick={() => addBlock("diagram")}>
-          <PlusIcon /> Diagram
+          <PlusIcon /> {t("Diagram")}
         </button>
         <button
           type="button"
           disabled={assets.length === 0}
           onClick={() => setImagePickerOpen((open) => !open)}
         >
-          <PlusIcon /> Image
+          <PlusIcon /> {t("Image")}
         </button>
       </div>
       {/* No "add one in Assets" hint: propose mode has no assets manager at
           all (Storage RLS is maintainer-only), so pointing there would
           misdirect exactly the reader §2f's reason exists to inform. */}
       {assets.length === 0 && (
-        <p className="status">No images available to insert.</p>
+        <p className="status">{t("No images available to insert.")}</p>
       )}
       {imagePickerOpen && (
         <div className="note-editor-image-picker">
@@ -1192,23 +1195,23 @@ export function NoteEditor({
       )}
       {lexicon !== undefined && lexiconSheet !== null && (
         <Sheet
-          label={`Lexicon: ${lexiconSheet.token}`}
+          label={t("Lexicon: {token}", { token: lexiconSheet.token })}
           onDismiss={() => setLexiconSheet(null)}
         >
           <button
             type="button"
             className="plain sheet-close"
-            aria-label="Close"
+            aria-label={t("Close")}
             onClick={() => setLexiconSheet(null)}
           >
             &#10005;
           </button>
           <p className="status">
             {lexiconResolved === undefined
-              ? "⚠ no entry for this word"
+              ? t("⚠ no entry for this word")
               : lexiconExact
                 ? `✓ ${lexiconResolvedText} · ${itemDisplayText(lexiconResolved)}`
-                : `→ ${lexiconResolvedText} · ${itemDisplayText(lexiconResolved)}  (prefix match, not exact)`}
+                : `→ ${lexiconResolvedText} · ${itemDisplayText(lexiconResolved)} ${t("(prefix match, not exact)")}`}
           </p>
           {lexiconSheet.adding ? (
             <AddWordForm
@@ -1240,7 +1243,7 @@ export function NoteEditor({
                   opened for. */}
               <input
                 type="text"
-                placeholder="Search the lexicon…"
+                placeholder={t("Search the lexicon…")}
                 value={lexiconSheet.search}
                 onChange={(e) =>
                   setLexiconSheet((s) =>
@@ -1275,7 +1278,11 @@ export function NoteEditor({
                   );
                 })}
                 {lexiconHidden > 0 && (
-                  <li>…{lexiconHidden} more — search to narrow</li>
+                  <li>
+                    {t("…{lexiconHidden} more — search to narrow", {
+                      lexiconHidden,
+                    })}
+                  </li>
                 )}
               </ul>
               {lexicon.onAddEntry !== undefined ? (
@@ -1288,18 +1295,19 @@ export function NoteEditor({
                     )
                   }
                 >
-                  ⊕ add "{lexiconSheet.token}" as new
+                  {t('⊕ add "{token}" as new', { token: lexiconSheet.token })}
                 </button>
               ) : (
                 <>
                   <button type="button" className="editor-add" disabled>
-                    ⊕ add "{lexiconSheet.token}" as new
+                    {t('⊕ add "{token}" as new', { token: lexiconSheet.token })}
                   </button>
                   {/* §0: a deliberate staging gap, not an oversight — say
                       why rather than just disabling. */}
                   <p className="status">
-                    This mode can't add lexicon entries yet — open this Book
-                    privately (no account) to add one.
+                    {t(
+                      "This mode can't add lexicon entries yet — open this Book privately (no account) to add one.",
+                    )}
                   </p>
                 </>
               )}

@@ -14,6 +14,7 @@
  * The boards themselves are the practice session's boards (`QuestionBoard`),
  * so a question reads identically wherever it is asked.
  */
+import { Icon } from "../components/icons";
 import { useEffect, useRef, useState } from "react";
 import { ConfirmSheet } from "../components/Sheet";
 import type { Content, Exam } from "@betterbeaver/schema";
@@ -30,6 +31,7 @@ import {
 } from "@betterbeaver/engine";
 import { QuestionBoard } from "./session/QuestionBoard";
 import { QuestionFeedback } from "./session/questionInputs";
+import { questionInstruction } from "./session/interactions";
 import {
   readExamRecord,
   saveAnswer,
@@ -37,6 +39,7 @@ import {
   submitAttempt,
   type ExamAttempt,
 } from "../progress/exam-attempts";
+import { formatNumber, formatPercent, t } from "../i18n";
 
 /** How often the countdown re-renders. A second is the resolution the
  * learner reads; the deadline itself is an absolute timestamp, so a missed
@@ -77,7 +80,11 @@ function formatClock(msLeft: number): string {
  * partial credit made them fractional. `2` rather than `2.0`, `0.7` rather
  * than `0.6666666666666666`. */
 function formatPoints(points: number): string {
-  return Number.isInteger(points) ? String(points) : points.toFixed(1);
+  return Number.isInteger(points) ? String(points) : formatNumber(points, 1);
+}
+
+function pointsLabel(points: number): string {
+  return points === 1 ? t("1 point") : t("{points} points", { points });
 }
 
 export function ExamScreen({
@@ -113,6 +120,7 @@ export function ExamScreen({
   const [record, setRecord] = useState(() => readExamRecord(exam.id));
   const [now, setNow] = useState(() => Date.now());
   const [restartAsked, setRestartAsked] = useState(false);
+  const [submitAsked, setSubmitAsked] = useState(false);
 
   const attempt = record.attempt;
   const maxPoints = exam.questions.reduce(
@@ -144,16 +152,16 @@ export function ExamScreen({
     }
   }, [attempt, now, exam.id, onOpenReport]);
 
-  // Weiter is at the bottom of a question taller than a phone screen, and
-  // the window keeps its scroll offset across questions — so each one opens
-  // at its top. Runs after `ExamNavigator`'s own effect (children first),
+  // Next and Submit are at the bottom of a question taller than a phone
+  // screen, and the window keeps its scroll offset — so each question opens
+  // at its top, and so does the report, whose verdict was scrolled away. Runs after `ExamNavigator`'s own effect (children first),
   // whose `scrollIntoView` only happened to pull the window most of the way
   // up; the bar's horizontal centring is its own scroll and stays.
   useEffect(() => {
-    if (questionIndex !== undefined) {
+    if (questionIndex !== undefined || atEnd === true) {
       window.scrollTo(0, 0);
     }
-  }, [questionIndex]);
+  }, [questionIndex, atEnd]);
 
   function answerCurrent(taskId: string, answer: QuestionAnswer) {
     saveAnswer(exam.id, taskId, answer);
@@ -167,6 +175,7 @@ export function ExamScreen({
   }
 
   function submit() {
+    setSubmitAsked(false);
     submitAttempt(exam.id);
     setRecord(readExamRecord(exam.id));
     onOpenReport();
@@ -204,12 +213,18 @@ export function ExamScreen({
       // The intro is the honest landing place; it is one tap from the run.
       return (
         <main className="exam">
-          <p className="status">That question is not part of this exam.</p>
-          <button onClick={onOpenIntro}>Back to the exam</button>
+          <p className="status">
+            {t("That question is not part of this exam.")}
+          </p>
+          <button onClick={onOpenIntro}>{t("Back to the exam")}</button>
         </main>
       );
     }
     const answer = attempt.answers[entry.taskId];
+    const isLastQuestion = questionIndex + 1 === exam.questions.length;
+    const openCount = exam.questions.filter(
+      ({ taskId }) => attempt.answers[taskId] === undefined,
+    ).length;
     return (
       <main className="exam">
         <div className="exam-header">
@@ -220,13 +235,9 @@ export function ExamScreen({
           <button
             className="plain exam-back"
             onClick={onOpenIntro}
-            aria-label="Zurück zur Prüfungsübersicht"
+            aria-label={t("Back to the exam overview")}
           >
-            <img
-              className="icon-glyph"
-              src={`${import.meta.env.BASE_URL}art/icons/arrow_W.png`}
-              alt=""
-            />
+            <Icon name="back" />
           </button>
           <ExamNavigator
             exam={exam}
@@ -237,9 +248,13 @@ export function ExamScreen({
           <ExamClock deadlineAt={attempt.deadlineAt} now={now} />
         </div>
         <p className="status">
-          Frage {questionIndex + 1} von {exam.questions.length} · {entry.points}{" "}
-          {entry.points === 1 ? "Punkt" : "Punkte"}
+          {t("Question {n} of {total} · {points}", {
+            n: questionIndex + 1,
+            total: exam.questions.length,
+            points: pointsLabel(entry.points),
+          })}
         </p>
+        <h2 className="session-instruction">{questionInstruction(question)}</h2>
         <QuestionBoard
           // A board holds what is half done (a box to draw from), which must
           // not follow the learner to the next question.
@@ -253,17 +268,46 @@ export function ExamScreen({
             disabled={questionIndex === 0}
             onClick={() => onOpenQuestion(questionIndex - 1)}
           >
-            &lsaquo; Zurück
+            {t("‹ Back")}
           </button>
-          {questionIndex + 1 < exam.questions.length ? (
-            <button onClick={() => onOpenQuestion(questionIndex + 1)}>
-              Weiter &rsaquo;
+          {/* "Next" leads until there is no next, and handing in always asks
+              first: it ends the exam for good, and on the last question the
+              button sits where "Next" was a tap earlier. */}
+          {isLastQuestion ? null : (
+            <button
+              className="primary"
+              onClick={() => onOpenQuestion(questionIndex + 1)}
+            >
+              {t("Next ›")}
             </button>
-          ) : null}
-          <button className="primary" onClick={submit}>
-            Abgeben
+          )}
+          <button
+            className={isLastQuestion ? "primary" : "plain"}
+            onClick={() => setSubmitAsked(true)}
+          >
+            {t("Submit")}
           </button>
         </div>
+        {submitAsked && (
+          <ConfirmSheet
+            icon="trophy"
+            title={t("Submit the exam?")}
+            body={
+              openCount === 0
+                ? t("Every question is answered. You cannot change them later.")
+                : openCount === 1
+                  ? t("1 question is still open. You cannot answer it later.")
+                  : t(
+                      "{n} questions are still open. You cannot answer them later.",
+                      { n: openCount },
+                    )
+            }
+            cancelLabel={t("Keep going")}
+            confirmLabel={t("Submit")}
+            onCancel={() => setSubmitAsked(false)}
+            onConfirm={submit}
+          />
+        )}
       </main>
     );
   }
@@ -275,59 +319,67 @@ export function ExamScreen({
     <main className="exam">
       <header className="screen-header">
         <button className="plain" onClick={onBack}>
-          <img
-            className="icon-glyph"
-            src={`${import.meta.env.BASE_URL}art/icons/arrow_W.png`}
-            alt=""
-          />{" "}
-          {content.topic.title}
+          <Icon name="back" /> {content.topic.title}
         </button>
       </header>
       <h1>{exam.title}</h1>
       {examIsGenerated(exam, content) ? (
-        <p className="badge-generated">KI-generiert</p>
+        <p className="badge-generated">{t("AI-generated")}</p>
       ) : null}
       <p>{exam.description}</p>
-      <ul className="status">
-        <li>{exam.questions.length} Fragen</li>
-        <li>{maxPoints} Punkte</li>
-        <li>Bestanden ab {exam.ruleset.passPercent}%</li>
-        <li>{exam.ruleset.timeLimitMinutes} Minuten, am Stück</li>
+      <ul className="exam-facts">
+        <li>{t("{n} questions", { n: exam.questions.length })}</li>
+        <li>{pointsLabel(maxPoints)}</li>
+        <li>
+          {t("Pass mark {passPercent}%", {
+            passPercent: exam.ruleset.passPercent,
+          })}
+        </li>
+        <li>
+          {t("{timeLimitMinutes} minutes in one go", {
+            timeLimitMinutes: exam.ruleset.timeLimitMinutes,
+          })}
+        </li>
       </ul>
       {resumable ? (
         <p className="status">
-          Ein Versuch läuft noch — {formatClock(attempt.deadlineAt - now)}{" "}
-          übrig.
+          {t("An attempt is still running — {time} left.", {
+            time: formatClock(attempt.deadlineAt - now),
+          })}
         </p>
       ) : null}
       <div className="exam-actions">
         {resumable ? (
           <>
             <button className="primary" onClick={() => onOpenQuestion(0)}>
-              Weitermachen
+              {t("Resume")}
             </button>
             {/* Before this there was no way to abandon a running attempt:
                 the intro offered Resume and nothing else, so a half-finished
                 run had to be sat out or submitted. */}
-            <button onClick={() => setRestartAsked(true)}>Neu starten</button>
+            <button onClick={() => setRestartAsked(true)}>
+              {t("Start over")}
+            </button>
           </>
         ) : (
           <button className="primary" onClick={start}>
-            Prüfung starten
+            {t("Start exam")}
           </button>
         )}
-        <button onClick={onReview}>Testmodus (ohne Zeitlimit)</button>
+        <button onClick={onReview}>{t("Practice run (no time limit)")}</button>
         {record.lastResult !== undefined ? (
-          <button onClick={onOpenReport}>Letztes Ergebnis ansehen</button>
+          <button onClick={onOpenReport}>{t("See the last result")}</button>
         ) : null}
       </div>
       {restartAsked && (
         <ConfirmSheet
           icon="repeat"
-          title="Prüfung neu starten?"
-          body="Der laufende Versuch wird verworfen — alle Antworten darin gehen verloren und die Zeit beginnt von vorn."
-          cancelLabel="Weitermachen"
-          confirmLabel="Neu starten"
+          title={t("Start the exam over?")}
+          body={t(
+            "The running attempt will be discarded: all its answers are lost and the clock starts again.",
+          )}
+          cancelLabel={t("Resume")}
+          confirmLabel={t("Start over")}
           onCancel={() => setRestartAsked(false)}
           onConfirm={() => {
             setRestartAsked(false);
@@ -377,7 +429,7 @@ function ExamNavigator({
     });
   }, [current]);
   return (
-    <nav className="exam-nav" aria-label="Fragen">
+    <nav className="exam-nav" aria-label={t("Questions")}>
       {exam.questions.map((entry, index) => {
         const answered = attempt.answers[entry.taskId] !== undefined;
         const classes = [
@@ -393,7 +445,11 @@ function ExamNavigator({
             ref={index === current ? currentRef : undefined}
             className={classes}
             aria-current={index === current ? "true" : undefined}
-            aria-label={`Frage ${index + 1}${answered ? ", beantwortet" : ", offen"}`}
+            aria-label={
+              answered
+                ? t("Question {n}, answered", { n: index + 1 })
+                : t("Question {n}, open", { n: index + 1 })
+            }
             onClick={() => onOpenQuestion(index)}
           >
             {index + 1}
@@ -426,8 +482,8 @@ function ExamReport({
   if (!submitted) {
     return (
       <main className="exam">
-        <p className="status">Für diese Prüfung gibt es noch kein Ergebnis.</p>
-        <button onClick={onBack}>Zurück</button>
+        <p className="status">{t("There is no result for this exam yet.")}</p>
+        <button onClick={onBack}>{t("Back")}</button>
       </main>
     );
   }
@@ -449,32 +505,37 @@ function ExamReport({
   );
   const lessonTitle = (lessonId: string | null): string =>
     lessonId === null
-      ? "Other"
+      ? t("Other")
       : (content.lessons.find((l) => l.id === lessonId)?.title ?? lessonId);
   return (
     <main className="exam">
       <h1>{exam.title}</h1>
       <p className={result.passed ? "exam-verdict passed" : "exam-verdict"}>
-        {result.passed ? "Bestanden" : "Nicht bestanden"}
+        {result.passed ? t("Passed") : t("Not passed")}
       </p>
       <p className="status">
-        {formatPoints(result.total)} von {result.maxPoints} Punkten ·{" "}
-        {result.percentage.toFixed(1)}% · bestanden ab{" "}
-        {exam.ruleset.passPercent}%
+        {t("{scored} of {max} points · {percent}% · pass mark {mark}%", {
+          scored: formatPoints(result.total),
+          max: result.maxPoints,
+          percent: formatNumber(result.percentage, 1),
+          mark: exam.ruleset.passPercent,
+        })}
       </p>
       {examIsGenerated(exam, content) ? (
         <p className="status">
-          KI-generiert und gegen nichts kalibriert: dieses Ergebnis sagt nichts
-          über eine echte Prüfung aus.
+          {t(
+            "AI-generated and calibrated against nothing: this result says nothing about a real exam.",
+          )}
         </p>
       ) : null}
       <section className="exam-readiness">
-        <h2>Bereitschaft nach Lektion</h2>
-        <ul className="status">
+        <h2>{t("Readiness by lesson")}</h2>
+        <ul className="exam-facts">
           {sortedReadiness.map((bucket) => (
             <li key={bucket.lessonId ?? "other"}>
               {lessonTitle(bucket.lessonId)}: {formatPoints(bucket.points)} /{" "}
-              {formatPoints(bucket.maxPoints)} · {bucket.percent.toFixed(1)}%
+              {formatPoints(bucket.maxPoints)} ·{" "}
+              {formatPercent(bucket.percent, 1)}
             </li>
           ))}
         </ul>
@@ -486,12 +547,17 @@ function ExamReport({
             <li key={scored.taskId} className="card">
               <div>
                 <p className="status">
-                  Frage {index + 1} · {formatPoints(scored.scored)} von{" "}
-                  {scored.points} {scored.points === 1 ? "Punkt" : "Punkte"}
+                  {t("Question {n} · {scored} of {points}", {
+                    n: index + 1,
+                    scored: formatPoints(scored.scored),
+                    points: pointsLabel(scored.points),
+                  })}
                   {scored.correct ? " ✓" : ""}
                 </p>
                 {question === undefined ? (
-                  <p className="status">Diese Frage gibt es nicht mehr.</p>
+                  <p className="status">
+                    {t("This question no longer exists.")}
+                  </p>
                 ) : (
                   <QuestionBoard
                     question={question}
@@ -517,10 +583,10 @@ function ExamReport({
       </ol>
       {missed.length > 0 ? (
         <button className="primary" onClick={() => onPracticeMissed(missed)}>
-          Falsche Fragen üben ({missed.length})
+          {t("Practice the missed questions ({n})", { n: missed.length })}
         </button>
       ) : null}
-      <button onClick={onBack}>Zurück</button>
+      <button onClick={onBack}>{t("Back")}</button>
     </main>
   );
 }

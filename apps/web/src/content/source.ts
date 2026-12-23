@@ -58,28 +58,9 @@ import {
 } from "./myBooks";
 import { isStorageUnwritable } from "../storage-health";
 import { isOffline } from "../offline";
+import { t } from "../i18n";
 
 export type { ContentUpdate } from "@betterbeaver/engine";
-
-/**
- * Set just before a My Books membership/content reload so `App` skips the
- * welcome cover on the way back up: adding, removing or archiving a Book is
- * a My Books action, and landing on the start screen afterwards reads as
- * having lost the tap. Session-scoped, so a genuinely fresh launch (or
- * "erase all my data") still shows the cover.
- */
-export const SKIP_COVER_KEY = "bb.skipCover";
-
-/** Reload, keeping the user on My Books rather than the welcome cover. */
-function reloadToMyBooks(): void {
-  try {
-    sessionStorage.setItem(SKIP_COVER_KEY, "1");
-  } catch {
-    // Storage denied (private-mode webviews throw rather than no-op) — the
-    // reload still has to happen; the user just sees the cover on the way back.
-  }
-  window.location.reload();
-}
 
 /**
  * Reload after a **membership** change — skipped when storage is unwritable,
@@ -89,14 +70,14 @@ function reloadToMyBooks(): void {
  * across a navigation. Staying put leaves the library as it truly is, with
  * the banner saying why.
  *
- * `acceptUpdate` deliberately calls `reloadToMyBooks` directly instead: its
+ * `acceptUpdate` deliberately reloads directly instead: its
  * documents *did* land in IndexedDB, and only a reload starts serving them.
  */
 function reloadAfterMembershipChange(): void {
   if (isStorageUnwritable()) {
     return;
   }
-  reloadToMyBooks();
+  window.location.reload();
 }
 
 export interface ContentInit {
@@ -173,7 +154,7 @@ export async function fetchRest(
     // Throw rather than resolve empty: `checkForUpdate` already treats any
     // failure as "no update", and the Library — the only other caller — is
     // unreachable in offline mode, so nothing renders this message.
-    throw new Error("offline mode is on");
+    throw new Error(t("offline mode is on"));
   }
   const response = await fetch(
     `${SUPABASE_URL}/rest/v1/${table}?select=${select}${filter}`,
@@ -185,7 +166,9 @@ export async function fetchRest(
     },
   );
   if (!response.ok) {
-    throw new Error(`${table} request failed: ${response.status}`);
+    throw new Error(
+      t("{table} request failed: {status}", { table, status: response.status }),
+    );
   }
   return response.json();
 }
@@ -563,7 +546,7 @@ export async function initContentSource(): Promise<ContentInit> {
   const broken: { bookId: string; errors: string[] }[] = [
     ...missing.map((bookId) => ({
       bookId,
-      errors: ["missing cached content — try re-adding this book"],
+      errors: [t("missing cached content — try re-adding this book")],
     })),
     ...built.broken,
   ];
@@ -622,7 +605,9 @@ export async function initContentSource(): Promise<ContentInit> {
         )) as (CatalogRow & { published: unknown })[];
         if (rows.length !== update.changed.length) {
           throw new Error(
-            "update failed: some documents were no longer available — try again later",
+            t(
+              "update failed: some documents were no longer available — try again later",
+            ),
           );
         }
       }
@@ -714,7 +699,9 @@ export async function initContentSource(): Promise<ContentInit> {
           )) as (CatalogRow & { published: unknown })[];
         } catch {
           throw new Error(
-            "update failed: could not fetch the missing content — check your connection and try again",
+            t(
+              "update failed: could not fetch the missing content — check your connection and try again",
+            ),
           );
         }
         // An unsupported schema version is dropped rather than committed:
@@ -808,7 +795,7 @@ export async function initContentSource(): Promise<ContentInit> {
         if (listingFailed) {
           failedAffected.push(bookId);
           errorsByFailedBook.set(bookId, [
-            "could not check this book's assets — try again later",
+            t("could not check this book's assets — try again later"),
           ]);
           continue;
         }
@@ -922,7 +909,7 @@ export async function initContentSource(): Promise<ContentInit> {
             if (!failedAffected.includes(bookId)) {
               failedAffected.push(bookId);
               errorsByFailedBook.set(bookId, [
-                "could not download this book's assets — try again later",
+                t("could not download this book's assets — try again later"),
               ]);
             }
           }
@@ -964,16 +951,18 @@ export async function initContentSource(): Promise<ContentInit> {
         // IndexedDB, and the running app keeps serving the old in-memory
         // source until a reload — so this one happens even when a write
         // elsewhere has already failed.
-        reloadToMyBooks();
+        window.location.reload();
       }
 
       if (failedAffected.length > 0) {
         const messages = failedAffected.map((bookId) => {
           const bookErrors = errorsByFailedBook.get(bookId) ?? [];
-          return `${bookId}: ${bookErrors[0] ?? "unknown error"}`;
+          return `${bookId}: ${bookErrors[0] ?? t("unknown error")}`;
         });
         throw new Error(
-          `update kept the current version for: ${messages.join("; ")}`,
+          t("update kept the current version for: {books}", {
+            books: messages.join("; "),
+          }),
         );
       }
     },
@@ -998,7 +987,9 @@ export async function initContentSource(): Promise<ContentInit> {
     async refreshContent(): Promise<void> {
       if (!configured) {
         throw new Error(
-          "content updates are not available on this build — there is no backend configured",
+          t(
+            "content updates are not available on this build — there is no backend configured",
+          ),
         );
       }
       const docIds = memberDocumentIds(cachedById, added, archived, privateIds);
@@ -1014,7 +1005,7 @@ export async function initContentSource(): Promise<ContentInit> {
         )) as CatalogRow[];
       } catch {
         throw new Error(
-          "could not refresh content — check your connection and try again",
+          t("could not refresh content — check your connection and try again"),
         );
       }
       const changed = catalog.filter(
@@ -1056,8 +1047,10 @@ export async function initContentSource(): Promise<ContentInit> {
         } else {
           throw new Error(
             rows === undefined
-              ? "could not add this book — check your connection and try again"
-              : "could not add this book — it may no longer be available",
+              ? t(
+                  "could not add this book — check your connection and try again",
+                )
+              : t("could not add this book — it may no longer be available"),
           );
         }
       }
@@ -1083,7 +1076,7 @@ export async function initContentSource(): Promise<ContentInit> {
           );
         } catch {
           throw new Error(
-            "could not add this book — check your connection and try again",
+            t("could not add this book — check your connection and try again"),
           );
         }
       }
@@ -1115,7 +1108,9 @@ export async function initContentSource(): Promise<ContentInit> {
       const rejection = dryRun.broken.find((b) => b.bookId === bookId);
       if (rejection !== undefined) {
         throw new Error(
-          `can't add this book: ${rejection.errors[0] ?? "content conflict"}`,
+          t("can't add this book: {reason}", {
+            reason: rejection.errors[0] ?? t("content conflict"),
+          }),
         );
       }
 
@@ -1147,7 +1142,7 @@ export async function initContentSource(): Promise<ContentInit> {
           }
         } catch {
           throw new Error(
-            "could not add this book — check your connection and try again",
+            t("could not add this book — check your connection and try again"),
           );
         }
       }
@@ -1279,8 +1274,8 @@ export async function initContentSource(): Promise<ContentInit> {
         const detail =
           rejection.errors.length > 0
             ? rejection.errors.join("; ")
-            : "content conflict";
-        throw new Error(`can't import this book: ${detail}`);
+            : t("content conflict");
+        throw new Error(t("can't import this book: {detail}", { detail }));
       }
 
       await putPrivateBook({ id: bookId, book, domain, assets });

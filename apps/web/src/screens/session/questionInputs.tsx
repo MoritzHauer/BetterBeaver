@@ -21,6 +21,7 @@ import {
 } from "@betterbeaver/engine";
 import { gapOf } from "@betterbeaver/schema";
 import { DiagramView, FlowView } from "../../components/DiagramView";
+import { t } from "../../i18n";
 
 /**
  * The order a board lists its options in, as authored indices.
@@ -181,13 +182,16 @@ export function ChoiceBoard({
         selected={selected}
         reveal={reveal}
       />
-      <p className="status">
-        {question.selectCount === 1
-          ? "Choose one."
-          : `Choose ${question.selectCount}. (${selected.length}/${question.selectCount})`}
-      </p>
+      {question.selectCount > 1 && (
+        <p className="status">
+          {t("{n} of {count} chosen", {
+            n: selected.length,
+            count: question.selectCount,
+          })}
+        </p>
+      )}
       <ul
-        className={`card-list${question.choiceDiagrams !== undefined ? " diagram-options" : ""}`}
+        className={`card-list answers${question.choiceDiagrams !== undefined ? " diagram-options" : ""}`}
       >
         {order.map((index) => {
           const choice = question.choices[index]!;
@@ -214,7 +218,11 @@ export function ChoiceBoard({
                   onChange(toggled(selected, index, question.selectCount))
                 }
               >
-                <span className="option-mark">{isSelected ? "✓" : ""}</span>
+                {isSelected && (
+                  <span className="option-mark">
+                    {reveal && !correct.has(index) ? "✕" : "✓"}
+                  </span>
+                )}
                 {picture !== undefined ? (
                   <DiagramView diagram={picture} compact />
                 ) : (
@@ -281,7 +289,7 @@ export function AssignBoard({
       {question.diagram !== undefined ? (
         <DiagramView diagram={question.diagram} />
       ) : null}
-      <ul className="card-list assign-rows">
+      <ul className="card-list answers assign-rows">
         {order.map((rowIndex) => {
           const row = question.rows[rowIndex]!;
           const answer = chosen[rowIndex] ?? null;
@@ -348,7 +356,9 @@ export function QuestionFeedback({
   return (
     <div className="question-feedback">
       <p>{explanation}</p>
-      {generated ? <p className="badge-generated">KI-generiert</p> : null}
+      {generated ? (
+        <p className="badge-generated">{t("AI-generated")}</p>
+      ) : null}
     </div>
   );
 }
