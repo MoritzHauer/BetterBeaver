@@ -1,3 +1,4 @@
+import { Icon } from "../components/icons";
 import { useEffect, useRef, useState } from "react";
 import type { Question, QuestionOutcome, Streak } from "@betterbeaver/engine";
 import type { Quality, SelfGrade } from "@betterbeaver/srs";
@@ -419,12 +420,7 @@ export function SessionScreen({
               setSkipSheetOpen(true);
             }}
           >
-            <img
-              className="icon-glyph"
-              src={`${import.meta.env.BASE_URL}art/icons/pause.png`}
-              alt=""
-            />{" "}
-            {t("Skip")}
+            <Icon name="pause" /> {t("Skip")}
           </button>
         ) : null}
         {skipSheetOpen ? (
@@ -441,22 +437,12 @@ export function SessionScreen({
                 className="plain"
                 onClick={() => onTogglePin?.(currentUnitIds)}
               >
-                <img
-                  className="icon-glyph"
-                  src={`${import.meta.env.BASE_URL}art/icons/pin.png`}
-                  alt=""
-                />{" "}
-                {isPinned ? t("Pinned") : t("Pin")}
+                <Icon name="pin" /> {isPinned ? t("Pinned") : t("Pin")}
               </button>
             ) : null}
             {showEdit ? (
               <button className="plain" onClick={() => onEdit?.(source ?? 0)}>
-                <img
-                  className="icon-glyph"
-                  src={`${import.meta.env.BASE_URL}art/icons/edit.png`}
-                  alt=""
-                />{" "}
-                {t("Edit")}
+                <Icon name="edit" /> {t("Edit")}
               </button>
             ) : null}
             {showFeedback ? (

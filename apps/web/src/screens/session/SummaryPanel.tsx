@@ -5,6 +5,7 @@
  * screen builds it and hands it over. `SessionScreen` re-exports the type
  * for callers that pass an `onFinished`.
  */
+import { Icon } from "../../components/icons";
 import { useEffect, useState } from "react";
 import type { Streak } from "@betterbeaver/engine";
 import { localDay } from "@betterbeaver/engine";
@@ -118,12 +119,7 @@ export function SummaryPanel({
       <ActionBar>
         {nextAction !== undefined ? (
           <button className="primary" autoFocus onClick={nextAction.onClick}>
-            <img
-              className="icon-glyph"
-              src={`${import.meta.env.BASE_URL}art/icons/play.png`}
-              alt=""
-            />{" "}
-            {nextAction.label}
+            <Icon name="play" /> {nextAction.label}
           </button>
         ) : null}
         <button

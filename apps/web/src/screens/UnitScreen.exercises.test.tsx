@@ -219,7 +219,7 @@ function renderUnit(session: EditSessionValue | null, book: BookDocument) {
       lookup={lookup}
       onPractice={() => {}}
       onCheck={() => {}}
-      checkLevels={null}
+      itemLevels={null}
       onRecall={() => {}}
       onPinNote={() => {}}
       isNotePinned={async () => false}

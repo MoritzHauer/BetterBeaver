@@ -1,3 +1,4 @@
+import { Icon } from "./icons";
 import { useState } from "react";
 import {
   castVote,
@@ -57,10 +58,7 @@ export function FeedbackWidget({
         aria-pressed={vote === 1}
         onClick={() => void handleVote(1)}
       >
-        <img
-          src={`${import.meta.env.BASE_URL}art/icons/thumbs_up.png`}
-          alt=""
-        />
+        <Icon name="thumbs-up" />
       </button>
       <button
         type="button"
@@ -71,10 +69,7 @@ export function FeedbackWidget({
         aria-pressed={vote === -1}
         onClick={() => void handleVote(-1)}
       >
-        <img
-          src={`${import.meta.env.BASE_URL}art/icons/thumbs_down.png`}
-          alt=""
-        />
+        <Icon name="thumbs-down" />
       </button>
       <button
         type="button"
@@ -82,7 +77,7 @@ export function FeedbackWidget({
         aria-label={t("Report")}
         onClick={() => setReportOpen(true)}
       >
-        <img src={`${import.meta.env.BASE_URL}art/icons/flag.png`} alt="" />
+        <Icon name="flag" />
       </button>
       {reportOpen && (
         <ReportPopup

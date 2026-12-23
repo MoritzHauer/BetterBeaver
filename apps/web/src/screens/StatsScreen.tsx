@@ -1,3 +1,4 @@
+import { Icon } from "../components/icons";
 import { useEffect, useState } from "react";
 import type { DomainSummary } from "@betterbeaver/engine";
 import { gatherStats, type LearnerStats } from "../stats";
@@ -70,11 +71,7 @@ export function StatsScreen({
       <main>
         <header className="screen-header">
           <button className="plain" onClick={onBack}>
-            <img
-              className="icon-glyph"
-              src={`${import.meta.env.BASE_URL}art/icons/arrow_W.png`}
-              alt={t("Back")}
-            />
+            <Icon name="back" label={t("Back")} />
           </button>
           <h1>{t("Stats")}</h1>
         </header>
@@ -83,15 +80,17 @@ export function StatsScreen({
     );
   }
 
+  // A removed Book leaves its streak behind, but no title to show it under.
+  const named = stats.domainStreaks.flatMap((streak) => {
+    const title = domains.find((d) => d.id === streak.domainId)?.title;
+    return title === undefined ? [] : [{ ...streak, title }];
+  });
+
   return (
     <main>
       <header className="screen-header">
         <button className="plain" onClick={onBack}>
-          <img
-            className="icon-glyph"
-            src={`${import.meta.env.BASE_URL}art/icons/arrow_W.png`}
-            alt={t("Back")}
-          />
+          <Icon name="back" label={t("Back")} />
         </button>
         <h1>{t("Stats")}</h1>
       </header>
@@ -110,12 +109,11 @@ export function StatsScreen({
             {t("{streak}-day streak", { streak: stats.streak })}
           </p>
         )}
-        {stats.domainStreaks.length > 1 && (
+        {named.length > 1 && (
           <ul className="stat-list">
-            {stats.domainStreaks.map((ds) => (
+            {named.map((ds) => (
               <li key={ds.domainId}>
-                {domains.find((d) => d.id === ds.domainId)?.title ??
-                  ds.domainId}{" "}
+                {ds.title}{" "}
                 <img
                   className="icon-glyph"
                   src={`${import.meta.env.BASE_URL}art/icons/fire.png`}

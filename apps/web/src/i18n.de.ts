@@ -463,7 +463,6 @@ export const de = {
   Stats: "Statistik",
   Settings: "Einstellungen",
   Continue: "Weiter",
-  "{done} of {total} lessons": "{done} von {total} Lektionen",
   private: "privat",
   "More actions": "Weitere Aktionen",
   Export: "Exportieren",
@@ -586,8 +585,8 @@ export const de = {
     "Lädt die Lektionen deiner Bücher erneut vom Server und repariert ein Buch, das nicht mehr lädt. Dein Fortschritt bleibt unberührt.",
   "Your Books are up to date.": "Deine Bücher sind auf dem neuesten Stand.",
   "Auto-update content": "Inhalte automatisch aktualisieren",
-  "Apply a found content update right away instead of showing the update banner. Applies when the app starts and when you come back to My Books.":
-    "Übernimmt neue Inhalte sofort, statt einen Hinweis zu zeigen – beim Start der App und wenn du zu „Meine Bücher“ zurückkehrst.",
+  "Apply a found content update right away instead of showing the update banner. Applies when the app starts and when you come back to Today.":
+    "Übernimmt neue Inhalte sofort, statt einen Hinweis zu zeigen – beim Start der App und wenn du zu „Heute“ zurückkehrst.",
   "Unavailable while offline mode is on.": "Im Offline-Modus nicht verfügbar.",
   Data: "Daten",
   "Export failed — your Books' files could not be read.":
@@ -938,4 +937,22 @@ export const de = {
   "Play {text}": "{text} abspielen",
   "Version {version}": "Version {version}",
   "{version} · build {commit}": "{version} · Build {commit}",
+  Start: "Los geht’s",
+  New: "Neu",
+  Finished: "Abgeschlossen",
+  "This week": "Diese Woche",
+  "{day}: practiced": "{day}: geübt",
+  "1 word to review": "1 Wort zu wiederholen",
+  "{n} words to review": "{n} Wörter zu wiederholen",
+  "Then: {unit}": "Danach: {unit}",
+  "All done for today": "Für heute fertig",
+  "Nothing is due, and you have been through every unit.":
+    "Nichts ist fällig, und du hast alle Einheiten durchgearbeitet.",
+  "1 word": "1 Wort",
+  "{n} words": "{n} Wörter",
+  "1 concept": "1 Begriff",
+  "{n} concepts": "{n} Begriffe",
+  "1 example": "1 Beispiel",
+  "{n} examples": "{n} Beispiele",
+  "{n} answered correctly": "{n} richtig beantwortet",
 };

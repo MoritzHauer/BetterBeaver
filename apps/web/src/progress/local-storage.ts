@@ -6,8 +6,12 @@ import type { ProgressStore, Streak } from "@betterbeaver/engine";
 // through `ProgressStore` (which has no delete method — items normally only
 // ever get created or updated, never removed).
 export const ITEM_STATE_PREFIX = "bb.item.";
-const STREAK_PREFIX = "bb.streak.";
+export const STREAK_PREFIX = "bb.streak.";
 export const REPS_KEY = "bb.reps";
+/** The last days with a graded answer. A streak only keeps its current run,
+ * so without this a gap would blank the days before it on Today's week. */
+export const DAYS_KEY = "bb.days";
+const DAYS_KEPT = 7;
 
 /** Parses JSON from `localStorage`, treating a corrupt/missing value — or a
  * blocked `localStorage` itself (`SecurityError`, e.g. private-browsing
@@ -80,6 +84,13 @@ export function createLocalStorageProgressStore(): ProgressStore {
         `${STREAK_PREFIX}${domainId}`,
         JSON.stringify(streak),
       );
+      const days = readJson<string[]>(DAYS_KEY) ?? [];
+      if (!days.includes(streak.lastActiveDay)) {
+        localStorage.setItem(
+          DAYS_KEY,
+          JSON.stringify([...days, streak.lastActiveDay].slice(-DAYS_KEPT)),
+        );
+      }
       return Promise.resolve();
     },
     incrementReps(): Promise<void> {

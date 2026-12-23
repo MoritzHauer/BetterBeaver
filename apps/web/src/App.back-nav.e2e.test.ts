@@ -83,7 +83,7 @@ describe("hardware back in a real browser", () => {
   it("walks back up the screens instead of taking the document away", async () => {
     await page.goto(baseUrl);
     await page.getByText("Get Started").click();
-    await page.getByText("BetterBeaver").first().waitFor();
+    await page.getByRole("heading", { name: "Today" }).waitFor();
     expect(path()).toBe("/books");
 
     await page.getByRole("button", { name: "Settings" }).click();
@@ -94,7 +94,7 @@ describe("hardware back in a real browser", () => {
     // navigation whether or not it worked, so the state is the assertion:
     // the screen came back and the document is still the app's.
     await page.goBack();
-    await page.getByText("BetterBeaver").first().waitFor();
+    await page.getByRole("heading", { name: "Today" }).waitFor();
     expect(path()).toBe("/books");
     expect(page.url().startsWith(baseUrl)).toBe(true);
 
@@ -102,6 +102,13 @@ describe("hardware back in a real browser", () => {
     await page.getByText("Get Started").waitFor();
     expect(path()).toBe("/");
     expect(page.url().startsWith(baseUrl)).toBe(true);
+  });
+
+  it("opens on Today from the second launch on", async () => {
+    await page.goto("about:blank");
+    await page.goto(baseUrl);
+    await page.getByRole("heading", { name: "Today" }).waitFor();
+    expect(path()).toBe("/books");
   });
 
   it("restores the screen a deep link names", async () => {

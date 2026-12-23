@@ -1,3 +1,4 @@
+import { Icon } from "./icons";
 import { Fragment, useState } from "react";
 import type { Item } from "@betterbeaver/schema";
 import { itemDisplayText, recognizePrompt } from "@betterbeaver/schema";
@@ -244,12 +245,7 @@ export function EntryPopup({
                 t("Saved")
               ) : (
                 <>
-                  <img
-                    className="icon-glyph"
-                    src={`${import.meta.env.BASE_URL}art/icons/star.png`}
-                    alt=""
-                  />{" "}
-                  {t("Save")}
+                  <Icon name="star" /> {t("Save")}
                 </>
               )}
             </button>

@@ -1,3 +1,4 @@
+import { Icon } from "../components/icons";
 import { Fragment, useEffect, useState } from "react";
 import type { Content } from "@betterbeaver/schema";
 import type { ProgressStore, UnitProgress } from "@betterbeaver/engine";
@@ -95,12 +96,7 @@ export function LessonScreen({
     return (
       <main>
         <button onClick={onBack}>
-          <img
-            className="icon-glyph"
-            src={`${import.meta.env.BASE_URL}art/icons/arrow_W.png`}
-            alt=""
-          />{" "}
-          {t("Back")}
+          <Icon name="back" /> {t("Back")}
         </button>
         <p>{t("Unknown lesson: {lessonId}", { lessonId })}</p>
       </main>
@@ -131,21 +127,11 @@ export function LessonScreen({
       <BookWatermark bookId={content.topic.id} />
       <header className="screen-header">
         <button className="plain" onClick={onBack}>
-          <img
-            className="icon-glyph"
-            src={`${import.meta.env.BASE_URL}art/icons/arrow_W.png`}
-            alt=""
-          />{" "}
-          {content.topic.title}
+          <Icon name="back" /> {content.topic.title}
         </button>
         {onEdit !== undefined && (
           <button className="plain header-action" onClick={onEdit}>
-            <img
-              className="icon-glyph"
-              src={`${import.meta.env.BASE_URL}art/icons/edit.png`}
-              alt=""
-            />{" "}
-            {t("Edit")}
+            <Icon name="edit" /> {t("Edit")}
           </button>
         )}
       </header>

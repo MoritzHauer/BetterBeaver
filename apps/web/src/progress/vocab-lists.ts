@@ -1,7 +1,7 @@
 import type { VocabList, VocabListStore } from "@betterbeaver/engine";
 import { readJson } from "./local-storage";
 
-const LISTS_PREFIX = "bb.vocablists.";
+export const VOCAB_LISTS_PREFIX = "bb.vocablists.";
 
 /** Reserved id of the built-in "Saved words" list (plan 0006): auto-created,
  * undeletable, one-tap save appends to it idempotently. */
@@ -44,7 +44,7 @@ export async function saveWordToSavedList(
  * `bb.vocablists.<domainId>` as a JSON array.
  */
 export function createLocalStorageVocabListStore(): VocabListStore {
-  const keyOf = (domainId: string) => `${LISTS_PREFIX}${domainId}`;
+  const keyOf = (domainId: string) => `${VOCAB_LISTS_PREFIX}${domainId}`;
   const read = (domainId: string): VocabList[] =>
     readJson<VocabList[]>(keyOf(domainId)) ?? [];
   const write = (domainId: string, lists: VocabList[]) =>

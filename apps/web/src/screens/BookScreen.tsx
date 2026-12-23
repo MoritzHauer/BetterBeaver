@@ -1,3 +1,4 @@
+import { Icon } from "../components/icons";
 import { Fragment, useEffect, useState } from "react";
 import type { Content, Lesson } from "@betterbeaver/schema";
 import type {
@@ -221,21 +222,11 @@ export function BookScreen({
       <BookWatermark bookId={content.topic.id} />
       <header className="screen-header">
         <button className="plain" onClick={onBack}>
-          <img
-            className="icon-glyph"
-            src={`${import.meta.env.BASE_URL}art/icons/arrow_W.png`}
-            alt=""
-          />{" "}
-          {t("Books")}
+          <Icon name="back" /> {t("Today")}
         </button>
         {onEdit !== undefined && (
           <button className="plain header-action" onClick={onEdit}>
-            <img
-              className="icon-glyph"
-              src={`${import.meta.env.BASE_URL}art/icons/edit.png`}
-              alt=""
-            />{" "}
-            {t("Edit")}
+            <Icon name="edit" /> {t("Edit")}
           </button>
         )}
         {streak !== null && streak.length > 0 ? (
@@ -350,20 +341,20 @@ export function BookScreen({
             <li className={"card" + (playDisabled ? "" : " primary")}>
               <button onClick={onPlay} disabled={playDisabled}>
                 <strong>
-                  <img
-                    className="icon-glyph"
-                    src={`${import.meta.env.BASE_URL}art/icons/${bookComplete ? "trophy" : "play"}.png`}
-                    alt=""
-                  />{" "}
+                  {bookComplete ? (
+                    <img
+                      className="icon-glyph"
+                      src={`${import.meta.env.BASE_URL}art/icons/trophy.png`}
+                      alt=""
+                    />
+                  ) : (
+                    <Icon name="play" />
+                  )}{" "}
                   {bookComplete ? t("Book complete") : t("Continue learning")}
                 </strong>
                 {dueCount !== null && dueCount > 0 ? (
                   <span className="due-chip">
-                    <img
-                      className="icon-glyph"
-                      src={`${import.meta.env.BASE_URL}art/icons/repeat.png`}
-                      alt=""
-                    />
+                    <Icon name="repeat" />
                     <span className="due-chip-count">{dueCount}</span>
                   </span>
                 ) : null}

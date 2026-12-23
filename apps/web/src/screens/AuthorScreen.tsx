@@ -1,3 +1,4 @@
+import { Icon } from "../components/icons";
 import { useEffect, useState } from "react";
 import type { User } from "@supabase/supabase-js";
 import {
@@ -112,12 +113,7 @@ export function AuthorScreen({
     <main>
       <header className="screen-header">
         <button className="plain" onClick={onBack}>
-          <img
-            className="icon-glyph"
-            src={`${import.meta.env.BASE_URL}art/icons/arrow_W.png`}
-            alt=""
-          />{" "}
-          {t("Home")}
+          <Icon name="back" /> {t("Home")}
         </button>
         <h1>{t("Authoring")}</h1>
       </header>

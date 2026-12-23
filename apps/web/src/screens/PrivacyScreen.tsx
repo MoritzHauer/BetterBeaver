@@ -1,3 +1,4 @@
+import { Icon } from "../components/icons";
 import { t, tx } from "../i18n";
 const MAIL = <a href="mailto:info@betterbeaver.de">info@betterbeaver.de</a>;
 
@@ -16,11 +17,7 @@ export function PrivacyScreen({ onBack }: { onBack: () => void }) {
     <main>
       <header className="screen-header">
         <button className="plain" onClick={onBack}>
-          <img
-            className="icon-glyph"
-            src={`${import.meta.env.BASE_URL}art/icons/arrow_W.png`}
-            alt={t("Back")}
-          />
+          <Icon name="back" label={t("Back")} />
         </button>
         <h1>Datenschutz</h1>
       </header>

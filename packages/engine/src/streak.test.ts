@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { advanceStreak, combinedStreak, localDay } from "./streak.js";
+import { advanceStreak, combinedStreak, localDay, weekOf } from "./streak.js";
 import type { Streak } from "./streak.js";
 
 // All dates are constructed in local time (no Z suffix) — the streak rule is
@@ -125,5 +125,21 @@ describe("combinedStreak", () => {
         "2026-07-20",
       ),
     ).toBe(0);
+  });
+});
+
+describe("weekOf", () => {
+  it("runs Monday to Sunday, across a year's end", () => {
+    const week = [
+      "2026-12-28",
+      "2026-12-29",
+      "2026-12-30",
+      "2026-12-31",
+      "2027-01-01",
+      "2027-01-02",
+      "2027-01-03",
+    ];
+    expect(weekOf(new Date(2026, 11, 28, 0, 5))).toEqual(week);
+    expect(weekOf(new Date(2027, 0, 3, 23, 55))).toEqual(week);
   });
 });

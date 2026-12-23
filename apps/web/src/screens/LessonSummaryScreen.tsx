@@ -1,3 +1,4 @@
+import { Icon } from "../components/icons";
 import { useEffect, useState } from "react";
 import type { Content, Lesson, Unit } from "@betterbeaver/schema";
 import type { SrsState } from "@betterbeaver/srs";
@@ -198,12 +199,7 @@ export function LessonSummaryScreen({
 
       {next !== null ? (
         <button className="primary" onClick={() => onNext(next)}>
-          <img
-            className="icon-glyph"
-            src={`${import.meta.env.BASE_URL}art/icons/play.png`}
-            alt=""
-          />{" "}
-          {t("Next lesson")}
+          <Icon name="play" /> {t("Next lesson")}
         </button>
       ) : null}
       <button className={next !== null ? "plain" : "primary"} onClick={onBack}>

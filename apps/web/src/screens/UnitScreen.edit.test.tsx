@@ -112,7 +112,7 @@ function renderUnit(
       lookup={lookup}
       onPractice={() => {}}
       onCheck={() => {}}
-      checkLevels={null}
+      itemLevels={null}
       onRecall={() => {}}
       onPinNote={() => {}}
       isNotePinned={async () => false}
@@ -354,7 +354,7 @@ describe("UnitScreen in edit mode", () => {
           lookup={lookup}
           onPractice={() => {}}
           onCheck={() => {}}
-          checkLevels={null}
+          itemLevels={null}
           onRecall={() => {}}
           onPinNote={() => {}}
           isNotePinned={async () => false}
@@ -577,7 +577,7 @@ function renderWithFeedback(domain: DomainDocument): DomainDocument[] {
           lookup={lookup}
           onPractice={() => {}}
           onCheck={() => {}}
-          checkLevels={null}
+          itemLevels={null}
           onRecall={() => {}}
           onPinNote={() => {}}
           isNotePinned={async () => false}

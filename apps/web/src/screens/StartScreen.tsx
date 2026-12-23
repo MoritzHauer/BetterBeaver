@@ -2,8 +2,9 @@ import { FooterLinks } from "../components/FooterLinks";
 import { t } from "../i18n";
 
 /** Welcome cover (plan 0009): mascot, title, tagline, one button. Carries the
- * footer links too — it is the first screen of every session, so it is where
- * "ständig verfügbar" starts. */
+ * footer links too — it is the first screen a device ever shows, so it is
+ * where "ständig verfügbar" starts; every later launch opens on Today, which
+ * carries the same links. */
 export function StartScreen({
   onStart,
   onAbout,

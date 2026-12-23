@@ -1,3 +1,4 @@
+import { Icon } from "../components/icons";
 import { useEffect, useRef, useState } from "react";
 import {
   currentUser,
@@ -338,11 +339,7 @@ export function SettingsScreen({
     <main>
       <header className="screen-header">
         <button className="plain" onClick={onBack}>
-          <img
-            className="icon-glyph"
-            src={`${import.meta.env.BASE_URL}art/icons/arrow_W.png`}
-            alt={t("Back")}
-          />
+          <Icon name="back" label={t("Back")} />
         </button>
         <h1>{t("Settings")}</h1>
       </header>
@@ -634,7 +631,7 @@ export function SettingsScreen({
         </label>
         <p className="status">
           {t(
-            "Apply a found content update right away instead of showing the update banner. Applies when the app starts and when you come back to My Books.",
+            "Apply a found content update right away instead of showing the update banner. Applies when the app starts and when you come back to Today.",
           )}
         </p>
         {offlineOn ? (

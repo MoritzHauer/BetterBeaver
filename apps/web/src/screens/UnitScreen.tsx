@@ -20,7 +20,9 @@ import { TappableText } from "../components/TappableText";
 import { NoteView } from "../components/NoteView";
 import { NoteEditor } from "../components/NoteEditor";
 import { EntryPopup } from "../components/EntryPopup";
-import { ArrowDownIcon, ArrowUpIcon } from "../components/icons";
+import { ArrowDownIcon, ArrowUpIcon, Icon } from "../components/icons";
+import { type UnitContentsRow, UnitContents } from "./UnitContents";
+import { noteTitle } from "../content/noteTitle";
 import { useEditSession } from "./edit/EditSessionContext";
 import {
   ProblemMarker,
@@ -758,11 +760,7 @@ function NoteCard({
           {/* ponytail: pin is one-way — unpinning means removing SRS state,
           add when someone actually asks for it */}
           <button className="plain" disabled={pinned} onClick={onPin}>
-            <img
-              className="icon-glyph"
-              src={`${import.meta.env.BASE_URL}art/icons/pin.png`}
-              alt=""
-            />{" "}
+            <Icon name="pin" />{" "}
             {pinned ? t("Pinned for review") : t("Pin for review")}
           </button>
           <FeedbackWidget
@@ -925,7 +923,7 @@ export function UnitScreen({
   lookup,
   onPractice,
   onCheck,
-  checkLevels,
+  itemLevels,
   onRecall,
   onPinNote,
   isNotePinned,
@@ -946,9 +944,9 @@ export function UnitScreen({
   /** Launches the unit Check session (plan 0027 §12) — always every question
    * of the unit, on a first visit and a return alike. */
   onCheck: () => void;
-  /** Each check item's level, keyed by item id, for "answered correctly:
-   * n / m" (plan 0027 §12) — `null` while it is still loading. */
-  checkLevels: ReadonlyMap<string, number> | null;
+  /** Each item's level, keyed by item id, for "answered correctly: n / m"
+   * (plan 0027 §12) — `null` while they are still loading. */
+  itemLevels: ReadonlyMap<string, number> | null;
   /** Launches a practice-only recall session over the linked unit's tasks (plan 0016). */
   onRecall: (linkedUnitId: string) => void;
   /** Pins a note for review — schedules it, entering it into the domain's
@@ -986,6 +984,7 @@ export function UnitScreen({
   // Diff renders the union read-only with per-element tints (spec 0021-9
   // §3); Preview plays the draft for real, so it keeps the Practice bar.
   const diff = diffView(session);
+  const playing = session === null || session.view === "preview";
   // Which row's `⚙` sheet is open (spec 0021-13 §2 — transliteration and
   // `RowExtras` both live there now, not in an inline expansion), across
   // Vocabulary, Concepts and Examples alike. One id serves every page: only
@@ -1131,7 +1130,7 @@ export function UnitScreen({
   const checkIds = unit === undefined ? [] : checkTaskIds(unit, content);
   const hasCheck = checkIds.length > 0;
   // The unit's question items, for the Check page's "answered correctly:
-  // n / m" — `n` counts these at level ≥ 1 in `checkLevels`.
+  // n / m" — `n` counts these at level ≥ 1 in `itemLevels`.
   const checkItemIds =
     unit === undefined
       ? []
@@ -1177,6 +1176,85 @@ export function UnitScreen({
   const pageIndex = Math.min(page, pages.length - 1);
   const currentPage = pages[pageIndex];
   const atLastPage = pageIndex === pages.length - 1;
+
+  const practiceCount =
+    unit === undefined
+      ? 0
+      : countUnitQuestions(
+          {
+            ...unit,
+            taskIds: unit.taskIds.filter((id) => !checkIds.includes(id)),
+          },
+          content,
+        );
+
+  /** The first page's list (`UnitContents`): one row per page after it. */
+  function contentsRow(kind: PageKind, index: number): UnitContentsRow[] {
+    const counted = (ids: string[], count: string) => {
+      const known = ids.filter((id) => (itemLevels?.get(id) ?? 0) >= 1).length;
+      return known === 0
+        ? count
+        : `${count} · ${t("{n} answered correctly", { n: known })}`;
+    };
+    const ids = (of: { id: string }[]) => of.map(({ id }) => id);
+    const row = (icon: string, title: string, detail: string) => [
+      { key: kind, icon, title, detail, onOpen: () => turnTo(index) },
+    ];
+    switch (kind) {
+      case "theory":
+        return row(
+          "book_front",
+          t("Theory"),
+          notes
+            .map(({ markdown }) => noteTitle(markdown, ""))
+            .filter((title) => title !== "")
+            .join(" · "),
+        );
+      case "vocabulary":
+        return row(
+          "letters",
+          t("Vocabulary"),
+          counted(
+            ids(lexemes),
+            lexemes.length === 1
+              ? t("1 word")
+              : t("{n} words", { n: lexemes.length }),
+          ),
+        );
+      case "concepts":
+        return row(
+          "lightbulb",
+          t("Concepts"),
+          counted(
+            ids(concepts),
+            concepts.length === 1
+              ? t("1 concept")
+              : t("{n} concepts", { n: concepts.length }),
+          ),
+        );
+      case "examples":
+        return row(
+          "beaver_pencil",
+          t("Examples"),
+          examples.length === 1
+            ? t("1 example")
+            : t("{n} examples", { n: examples.length }),
+        );
+      case "check":
+        return row(
+          "checkmark",
+          t("Check"),
+          counted(
+            checkItemIds,
+            checkItemIds.length === 1
+              ? t("1 question")
+              : t("{n} questions", { n: checkItemIds.length }),
+          ),
+        );
+      default:
+        return [];
+    }
+  }
 
   const slide = usePageSlide(pageIndex);
 
@@ -1251,12 +1329,7 @@ export function UnitScreen({
     return (
       <main>
         <button onClick={onBack}>
-          <img
-            className="icon-glyph"
-            src={`${import.meta.env.BASE_URL}art/icons/arrow_W.png`}
-            alt=""
-          />{" "}
-          {t("Back")}
+          <Icon name="back" /> {t("Back")}
         </button>
         <p>{t("Unknown unit: {unitId}", { unitId })}</p>
       </main>
@@ -1289,11 +1362,7 @@ export function UnitScreen({
       <BookWatermark bookId={content.topic.id} />
       <header className="screen-header">
         <button className="plain exit" aria-label={t("Back")} onClick={onBack}>
-          <img
-            className="icon-glyph"
-            src={`${import.meta.env.BASE_URL}art/icons/arrow_W.png`}
-            alt=""
-          />
+          <Icon name="back" />
         </button>
         <div className="trail">
           {pages.map((pageKind, index) => (
@@ -1334,11 +1403,7 @@ export function UnitScreen({
               )
             }
           >
-            <img
-              className="icon-glyph"
-              src={`${import.meta.env.BASE_URL}art/icons/edit.png`}
-              alt=""
-            />
+            <Icon name="edit" />
           </button>
         )}
       </header>
@@ -1398,6 +1463,27 @@ export function UnitScreen({
                   </button>,
                 ];
               })}
+              {playing && (
+                <UnitContents
+                  rows={[
+                    ...pages.flatMap(contentsRow),
+                    ...(drillable.length > 0
+                      ? [
+                          {
+                            key: "practice",
+                            icon: "target",
+                            title: t("Practice"),
+                            detail:
+                              practiceCount === 1
+                                ? t("1 question")
+                                : t("{n} questions", { n: practiceCount }),
+                            onOpen: onPractice,
+                          },
+                        ]
+                      : []),
+                  ]}
+                />
+              )}
             </>
           ) : (
             <>
@@ -1913,10 +1999,10 @@ export function UnitScreen({
             <p className="status">
               {t("answered correctly: {n} / {total}", {
                 n:
-                  checkLevels === null
+                  itemLevels === null
                     ? "…"
                     : checkItemIds.filter(
-                        (id) => (checkLevels.get(id) ?? 0) >= 1,
+                        (id) => (itemLevels.get(id) ?? 0) >= 1,
                       ).length,
                 total: checkItemIds.length,
               })}
@@ -2046,35 +2132,26 @@ export function UnitScreen({
           checkOnly unit's last page (the Check): the page's own Start check
           button is the only action there (plan 0027 §12); every earlier
           page still gets this bar as "Next". */}
-      {(session === null || session.view === "preview") &&
-        !(checkOnly && atLastPage) && (
-          <div className="action-bar unit-practice-bar">
-            <div className="action-bar-inner unit-practice-bar-inner">
-              <button className="unit-practice-button" onClick={goNext}>
-                <span>
-                  {atLastPage
-                    ? infoOnly
-                      ? t("Done")
-                      : t("Practice")
+      {playing && !(checkOnly && atLastPage) && (
+        <div className="action-bar unit-practice-bar">
+          <div className="action-bar-inner unit-practice-bar-inner">
+            <button className="unit-practice-button" onClick={goNext}>
+              <span>
+                {atLastPage
+                  ? infoOnly
+                    ? t("Done")
+                    : t("Practice")
+                  : pageIndex === 0
+                    ? t("Start")
                     : t("Next")}
-                </span>
-                {atLastPage && !infoOnly && (
-                  <span className="unit-practice-count">
-                    {countUnitQuestions(
-                      {
-                        ...unit,
-                        taskIds: unit.taskIds.filter(
-                          (id) => !checkIds.includes(id),
-                        ),
-                      },
-                      content,
-                    )}
-                  </span>
-                )}
-              </button>
-            </div>
+              </span>
+              {atLastPage && !infoOnly && (
+                <span className="unit-practice-count">{practiceCount}</span>
+              )}
+            </button>
           </div>
-        )}
+        </div>
+      )}
 
       {openEntryId !== null ? (
         <EntryPopup

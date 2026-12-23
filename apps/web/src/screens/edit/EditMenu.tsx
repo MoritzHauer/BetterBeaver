@@ -1,3 +1,4 @@
+import { Icon } from "../../components/icons";
 import { useState } from "react";
 import { Sheet } from "../../components/Sheet";
 import type {
@@ -130,11 +131,7 @@ export function EditMenu({
             onClick={() => onPanel(null)}
             title={t("Back")}
           >
-            <img
-              className="icon-glyph"
-              src={`${import.meta.env.BASE_URL}art/icons/arrow_W.png`}
-              alt={t("Back")}
-            />
+            <Icon name="back" label={t("Back")} />
           </button>
         )}
         {panel === null && (

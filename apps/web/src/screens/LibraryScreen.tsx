@@ -1,3 +1,4 @@
+import { Icon } from "../components/icons";
 import { useEffect, useState } from "react";
 import { fetchLibrary, type LibraryBook } from "../content/library";
 import { showsCoverArt } from "../components/BookWatermark";
@@ -56,12 +57,7 @@ export function LibraryScreen({
     <main>
       <header className="screen-header">
         <button className="plain" onClick={onBack}>
-          <img
-            className="icon-glyph"
-            src={`${import.meta.env.BASE_URL}art/icons/arrow_W.png`}
-            alt=""
-          />{" "}
-          {t("My Books")}
+          <Icon name="back" /> {t("Today")}
         </button>
         <h1>{t("Library")}</h1>
       </header>
@@ -111,18 +107,8 @@ export function LibraryScreen({
                   <p className="card-description">{book.description}</p>
                   {showRating && (
                     <p className="status">
-                      <img
-                        className="icon-glyph"
-                        src={`${import.meta.env.BASE_URL}art/icons/thumbs_up.png`}
-                        alt=""
-                      />{" "}
-                      {book.upvotes} ·{" "}
-                      <img
-                        className="icon-glyph"
-                        src={`${import.meta.env.BASE_URL}art/icons/thumbs_down.png`}
-                        alt=""
-                      />{" "}
-                      {book.downvotes}
+                      <Icon name="thumbs-up" /> {book.upvotes} ·{" "}
+                      <Icon name="thumbs-down" /> {book.downvotes}
                     </p>
                   )}
                   {addError !== undefined && (

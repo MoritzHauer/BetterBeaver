@@ -63,26 +63,6 @@ import { t } from "../i18n";
 export type { ContentUpdate } from "@betterbeaver/engine";
 
 /**
- * Set just before a My Books membership/content reload so `App` skips the
- * welcome cover on the way back up: adding, removing or archiving a Book is
- * a My Books action, and landing on the start screen afterwards reads as
- * having lost the tap. Session-scoped, so a genuinely fresh launch (or
- * "erase all my data") still shows the cover.
- */
-export const SKIP_COVER_KEY = "bb.skipCover";
-
-/** Reload, keeping the user on My Books rather than the welcome cover. */
-function reloadToMyBooks(): void {
-  try {
-    sessionStorage.setItem(SKIP_COVER_KEY, "1");
-  } catch {
-    // Storage denied (private-mode webviews throw rather than no-op) — the
-    // reload still has to happen; the user just sees the cover on the way back.
-  }
-  window.location.reload();
-}
-
-/**
  * Reload after a **membership** change — skipped when storage is unwritable,
  * because `writeIds` then swallowed the change: there is nothing to reload
  * for, and the reload would throw away the storage notice, which lives in a
@@ -90,14 +70,14 @@ function reloadToMyBooks(): void {
  * across a navigation. Staying put leaves the library as it truly is, with
  * the banner saying why.
  *
- * `acceptUpdate` deliberately calls `reloadToMyBooks` directly instead: its
+ * `acceptUpdate` deliberately reloads directly instead: its
  * documents *did* land in IndexedDB, and only a reload starts serving them.
  */
 function reloadAfterMembershipChange(): void {
   if (isStorageUnwritable()) {
     return;
   }
-  reloadToMyBooks();
+  window.location.reload();
 }
 
 export interface ContentInit {
@@ -971,7 +951,7 @@ export async function initContentSource(): Promise<ContentInit> {
         // IndexedDB, and the running app keeps serving the old in-memory
         // source until a reload — so this one happens even when a write
         // elsewhere has already failed.
-        reloadToMyBooks();
+        window.location.reload();
       }
 
       if (failedAffected.length > 0) {

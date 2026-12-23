@@ -14,6 +14,7 @@
  * The boards themselves are the practice session's boards (`questionInputs`),
  * so a question reads identically wherever it is asked.
  */
+import { Icon } from "../components/icons";
 import { useEffect, useRef, useState } from "react";
 import { ConfirmSheet } from "../components/Sheet";
 import type { Content, Exam } from "@betterbeaver/schema";
@@ -237,11 +238,7 @@ export function ExamScreen({
             onClick={onOpenIntro}
             aria-label={t("Back to the exam overview")}
           >
-            <img
-              className="icon-glyph"
-              src={`${import.meta.env.BASE_URL}art/icons/arrow_W.png`}
-              alt=""
-            />
+            <Icon name="back" />
           </button>
           <ExamNavigator
             exam={exam}
@@ -336,12 +333,7 @@ export function ExamScreen({
     <main className="exam">
       <header className="screen-header">
         <button className="plain" onClick={onBack}>
-          <img
-            className="icon-glyph"
-            src={`${import.meta.env.BASE_URL}art/icons/arrow_W.png`}
-            alt=""
-          />{" "}
-          {content.topic.title}
+          <Icon name="back" /> {content.topic.title}
         </button>
       </header>
       <h1>{exam.title}</h1>

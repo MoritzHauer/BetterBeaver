@@ -89,12 +89,8 @@ async function enterEditMode(): Promise<void> {
   const contentInit = await initContentSource();
   render(<App contentInit={contentInit} />);
   (await screen.findByText("Get Started")).click();
-  // A real book card, not the always-shown "Create a Book" one (which
-  // renders with the `primary` class) — same selector the nav-perf suite uses.
   const bookCard = await waitFor(() => {
-    const button = document.querySelector<HTMLButtonElement>(
-      ".card-list .card:not(.primary) button",
-    );
+    const button = document.querySelector<HTMLButtonElement>(".row .row-main");
     expect(button).not.toBeNull();
     return button!;
   });

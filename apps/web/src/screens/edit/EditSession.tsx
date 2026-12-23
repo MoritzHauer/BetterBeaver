@@ -1,3 +1,4 @@
+import { Icon } from "../../components/icons";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import {
@@ -1265,11 +1266,7 @@ export function EditSession({
             onClick={onExit}
             title={t("Back to learning")}
           >
-            <img
-              className="icon-glyph"
-              src={`${import.meta.env.BASE_URL}art/icons/arrow_W.png`}
-              alt={t("Back to learning")}
-            />
+            <Icon name="back" label={t("Back to learning")} />
           </button>
           <h1>{t("Your saved suggestion")}</h1>
         </header>

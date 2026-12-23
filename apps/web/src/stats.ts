@@ -3,19 +3,24 @@
  * synced — the Stats page is a private local view). The creator card is the
  * one exception and is fetched separately, live, by the Stats screen.
  */
-import { combinedStreak, localDay, type Streak } from "@betterbeaver/engine";
-import { bundledDomainIds } from "./content/bundled";
+import {
+  activeDays,
+  combinedStreak,
+  localDay,
+  type Streak,
+} from "@betterbeaver/engine";
 import {
   createLocalStorageVocabListStore,
   SAVED_LIST_ID,
+  VOCAB_LISTS_PREFIX,
 } from "./progress/vocab-lists";
 import {
+  DAYS_KEY,
   ITEM_STATE_PREFIX,
   REPS_KEY,
+  STREAK_PREFIX,
   readJson,
 } from "./progress/local-storage";
-
-const STREAK_PREFIX = "bb.streak.";
 
 export interface DomainStreak {
   domainId: string;
@@ -48,10 +53,18 @@ function storageKeys(): string[] {
   }
 }
 
-async function gatherWordsSaved(domainIds: string[]): Promise<number> {
+/** Read from the keys, not from the bundled domains: those are the demo's
+ * alone, and a Library or private Book's streak lives under its own domain. */
+function domainIdsUnder(prefix: string): string[] {
+  return storageKeys()
+    .filter((key) => key.startsWith(prefix))
+    .map((key) => key.slice(prefix.length));
+}
+
+async function gatherWordsSaved(): Promise<number> {
   const store = createLocalStorageVocabListStore();
   let total = 0;
-  for (const domainId of domainIds) {
+  for (const domainId of domainIdsUnder(VOCAB_LISTS_PREFIX)) {
     const lists = await store.getLists(domainId);
     const saved = lists.find((l) => l.id === SAVED_LIST_ID);
     total += saved?.itemIds.length ?? 0;
@@ -59,12 +72,21 @@ async function gatherWordsSaved(domainIds: string[]): Promise<number> {
   return total;
 }
 
-export async function gatherStats(now: Date): Promise<LearnerStats> {
-  const domainIds = bundledDomainIds();
+/** Every recent day with a graded answer, in any domain. */
+export function practicedDays(): ReadonlySet<string> {
+  const streaks = domainIdsUnder(STREAK_PREFIX).flatMap(
+    (id) => readJson<Streak>(`${STREAK_PREFIX}${id}`) ?? [],
+  );
+  return new Set([
+    ...activeDays(streaks),
+    ...(readJson<string[]>(DAYS_KEY) ?? []),
+  ]);
+}
 
+export async function gatherStats(now: Date): Promise<LearnerStats> {
   const domainStreaks: DomainStreak[] = [];
   const streaks: Streak[] = [];
-  for (const domainId of domainIds) {
+  for (const domainId of domainIdsUnder(STREAK_PREFIX)) {
     const streak = readJson<Streak>(`${STREAK_PREFIX}${domainId}`);
     if (streak !== null) {
       streaks.push(streak);
@@ -82,6 +104,6 @@ export async function gatherStats(now: Date): Promise<LearnerStats> {
     reps: readJson<number>(REPS_KEY) ?? 0,
     tasks: (readJson<string[]>("bb.attempted") ?? []).length,
     itemsInReview,
-    wordsSaved: await gatherWordsSaved(domainIds),
+    wordsSaved: await gatherWordsSaved(),
   };
 }

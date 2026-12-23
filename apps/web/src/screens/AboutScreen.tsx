@@ -1,3 +1,4 @@
+import { Icon } from "../components/icons";
 import { useState } from "react";
 import { REPO_URL, versionLine } from "../version";
 import {
@@ -25,11 +26,7 @@ export function AboutScreen({ onBack }: { onBack: () => void }) {
     <main>
       <header className="screen-header">
         <button className="plain" onClick={onBack}>
-          <img
-            className="icon-glyph"
-            src={`${import.meta.env.BASE_URL}art/icons/arrow_W.png`}
-            alt={t("Back")}
-          />
+          <Icon name="back" label={t("Back")} />
         </button>
         <h1>{t("About")}</h1>
       </header>

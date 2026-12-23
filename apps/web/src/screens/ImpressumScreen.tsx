@@ -1,3 +1,4 @@
+import { Icon } from "../components/icons";
 import { t } from "../i18n";
 /** Impressum (§ 5 DDG). */
 export function ImpressumScreen({ onBack }: { onBack: () => void }) {
@@ -5,11 +6,7 @@ export function ImpressumScreen({ onBack }: { onBack: () => void }) {
     <main>
       <header className="screen-header">
         <button className="plain" onClick={onBack}>
-          <img
-            className="icon-glyph"
-            src={`${import.meta.env.BASE_URL}art/icons/arrow_W.png`}
-            alt={t("Back")}
-          />
+          <Icon name="back" label={t("Back")} />
         </button>
         <h1>Impressum</h1>
       </header>
