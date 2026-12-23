@@ -233,6 +233,8 @@ export const de = {
   Scramble: "Wörter ordnen",
   Build: "Satz bauen",
   "Missing word": "Fehlendes Wort",
+  "No {keys} on your keyboard?": "Kein {keys} auf deiner Tastatur?",
+  "Set it up": "Einrichten",
   Earned: "Geschafft",
   "{have} of {need} {unit}": "{have} von {need} {unit}",
   "days in a row": "Tagen am Stück",

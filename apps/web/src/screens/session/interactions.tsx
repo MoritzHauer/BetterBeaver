@@ -41,7 +41,7 @@ import { SpeakerButton } from "../../tts";
 import { playCorrect, playWrong } from "../../sounds";
 import { getLearning, setLearning as setLearningSetting } from "../../learning";
 import {
-  KeyboardSetupCard,
+  KeyboardSetupHint,
   keyboardPlatform,
 } from "../../components/KeyboardSetupCard";
 import { ActionBar, VerdictBar, type Verdict } from "./ActionBar";
@@ -343,18 +343,17 @@ function TypedInput({
 }) {
   const formId = useId();
   const inputRef = useRef<HTMLInputElement>(null);
-  // State, not a bare read: the setup card below can turn the row on, and
-  // dismissing the card has to take it off screen without a navigation.
+  // State, not a bare read: the setup sheet below can turn the row on, and
+  // dismissing it has to take the line off screen without a navigation.
   const [learning, setLearning] = useState(() => getLearning());
   const showExtraKeys = learning.extraKeys;
   const [value, setValue] = useState("");
   const [result, setResult] = useState<Verdict | null>(null);
   const declared = extraChars ?? [];
-  // The card is the first thing a learner sees on a typed answer whose
-  // script needs characters their keyboard may not have (plan 0025 §10) —
-  // once, until they dismiss it. Not shown after answering: by then the
-  // question is moot for this card.
-  const showSetupCard =
+  // One line under the field on a typed answer whose script needs characters
+  // the learner's keyboard may not have (plan 0025 §10), until they dismiss
+  // it. Not after answering: by then it is moot for this question.
+  const showSetupHint =
     result === null && declared.length > 0 && !learning.keyboardHelpDismissed;
 
   /** Inserts `char` at the caret and puts the caret after it, keeping focus
@@ -387,21 +386,6 @@ function TypedInput({
 
   return (
     <div>
-      {showSetupCard && (
-        <KeyboardSetupCard
-          chars={declared}
-          platform={keyboardPlatform(navigator.userAgent)}
-          extraKeys={showExtraKeys}
-          onToggleExtraKeys={(next) => {
-            setLearningSetting({ extraKeys: next });
-            setLearning(getLearning());
-          }}
-          onDismiss={() => {
-            setLearningSetting({ keyboardHelpDismissed: true });
-            setLearning(getLearning());
-          }}
-        />
-      )}
       <form id={formId} onSubmit={handleSubmit}>
         <input
           ref={inputRef}
@@ -428,6 +412,21 @@ function TypedInput({
           ))}
         </div>
       ) : null}
+      {showSetupHint && (
+        <KeyboardSetupHint
+          chars={declared}
+          platform={keyboardPlatform(navigator.userAgent)}
+          extraKeys={showExtraKeys}
+          onToggleExtraKeys={(next) => {
+            setLearningSetting({ extraKeys: next });
+            setLearning(getLearning());
+          }}
+          onDismiss={() => {
+            setLearningSetting({ keyboardHelpDismissed: true });
+            setLearning(getLearning());
+          }}
+        />
+      )}
       {result === null && hint !== undefined ? (
         <HintReveal text={hint} />
       ) : null}

@@ -1,4 +1,7 @@
+import { useState } from "react";
 import { t } from "../i18n";
+import { Sheet } from "./Sheet";
+
 /**
  * The keyboard setup card (plan 0025 §10).
  *
@@ -9,7 +12,7 @@ import { t } from "../i18n";
  * normalization deliberately never folds ң onto н, so without one of the two
  * fixes below those answers are unanswerable rather than merely awkward.
  *
- * **The platform keyboard is the real fix**, which is why this card leads
+ * **The platform keyboard is the real fix**, which is why the walkthrough leads
  * with it and the in-app key row is offered underneath as the fallback. A
  * learner who adds the layout needs no row at all, and three extra keys
  * under every typed answer are clutter for them.
@@ -72,25 +75,24 @@ const STEPS: Record<KeyboardPlatform, string[]> = {
   ],
 };
 
-export function KeyboardSetupCard({
-  chars,
-  platform,
-  extraKeys,
-  onToggleExtraKeys,
-  onDismiss,
-}: {
+/** What the walkthrough needs to know and can change, wherever it is shown. */
+interface KeyboardSetup {
   /** The domain's `extraChars` — non-empty, or the caller should not render this. */
   chars: readonly string[];
   platform: KeyboardPlatform;
   /** Whether the in-app key row is currently on. */
   extraKeys: boolean;
   onToggleExtraKeys: (next: boolean) => void;
-  /** Omitted where the card is opened deliberately (Settings), where there
-   * is nothing to dismiss — Back is the way out. */
-  onDismiss?: () => void;
-}) {
+}
+
+function Walkthrough({
+  chars,
+  platform,
+  extraKeys,
+  onToggleExtraKeys,
+}: KeyboardSetup) {
   return (
-    <section className="card keyboard-setup">
+    <>
       <h2>{t("Typing {keys}", { keys: chars.join(" ") })}</h2>
       <p className="status">
         {chars.length === 1
@@ -119,11 +121,59 @@ export function KeyboardSetupCard({
           keys: chars.join(" "),
         })}
       </label>
-      {onDismiss !== undefined && (
-        <button className="primary" onClick={onDismiss}>
-          {t("Got it")}
+    </>
+  );
+}
+
+/** The walkthrough as a card: Settings, where it is opened deliberately. */
+export function KeyboardSetupCard(setup: KeyboardSetup) {
+  return (
+    <section className="card keyboard-setup">
+      <Walkthrough {...setup} />
+    </section>
+  );
+}
+
+/**
+ * The walkthrough under a typed answer: one line, and the steps in a sheet
+ * when it is tapped (owner decision 2026-12-23, option C). As a card above
+ * the field it pushed the field itself off a phone's screen.
+ *
+ * Only "Got it" retires the line. Closing the sheet any other way leaves it,
+ * since the steps mean leaving the app and coming back. The line also goes
+ * once the key row is on: the letters are right there.
+ */
+export function KeyboardSetupHint({
+  onDismiss,
+  ...setup
+}: KeyboardSetup & { onDismiss: () => void }) {
+  const [open, setOpen] = useState(false);
+  const keys = setup.chars.join(" ");
+  return (
+    <>
+      {!setup.extraKeys && (
+        <button
+          type="button"
+          className="plain keyboard-hint"
+          onClick={() => setOpen(true)}
+        >
+          {t("No {keys} on your keyboard?", { keys })}{" "}
+          <span className="link">{t("Set it up")}</span>
         </button>
       )}
-    </section>
+      {open && (
+        <Sheet
+          label={t("Typing {keys}", { keys })}
+          onDismiss={() => setOpen(false)}
+        >
+          <div className="keyboard-setup">
+            <Walkthrough {...setup} />
+          </div>
+          <button className="primary" onClick={onDismiss}>
+            {t("Got it")}
+          </button>
+        </Sheet>
+      )}
+    </>
   );
 }
