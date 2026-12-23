@@ -27,7 +27,7 @@ function statusText(status: ModelStatus): string {
 const checkText = (result: CheckResult): string =>
   `${result.passed ? "Passed" : "Not passed"}: ${result.right} of ${CHECK_QUESTION_COUNT} right, ${Math.round(result.wordsPerSecond)} words a second, ${result.cleanStarts} of ${CHECK_PASS.cleanStarts} clean starts.`;
 
-/** Settings' "AI model" card (specs 0029-1 §5 and 0029-2). */
+/** Settings' "AI model" card (specs 0030-1 §5 and 0030-2). */
 export function AiSettingsCard({ onOnlineAi }: { onOnlineAi: () => void }) {
   const { entries, current, choose } = useModels();
   const [deleted, setDeleted] = useState<string | null>(null);

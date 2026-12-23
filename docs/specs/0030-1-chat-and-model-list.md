@@ -1,6 +1,6 @@
-# Spec 0029-1: Chat with a swappable model
+# Spec 0030-1: Chat with a swappable model
 
-Design record: [plan 0029](../plans/0029-ai-chat-and-suggested-changes.md). Do not reopen its decisions.
+Design record: [plan 0030](../plans/0030-ai-chat-and-suggested-changes.md). Do not reopen its decisions.
 
 ## Goal
 

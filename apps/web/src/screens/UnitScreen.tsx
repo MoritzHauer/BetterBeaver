@@ -933,7 +933,7 @@ export function UnitScreen({
   /** Authors only (plan 0012): opens this unit in the editor — or the
    * currently shown theory note, when the Theory page is open. */
   onEdit?: (target?: { noteStem?: string }) => void;
-  /** Opens the AI chat (plan 0029), with the page to come back to; absent
+  /** Opens the AI chat (plan 0030), with the page to come back to; absent
    * while editing. */
   onAsk?: (page: string | undefined) => void;
   onBack: () => void;

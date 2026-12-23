@@ -1,5 +1,5 @@
 /**
- * The online AI services the app can talk to (plan 0029 decision 8). **This
+ * The online AI services the app can talk to (plan 0030 decision 8). **This
  * list is the only place that knows them.** A service in the OpenAI format is
  * one more entry here; another format is one more file like `anthropic.ts`.
  */

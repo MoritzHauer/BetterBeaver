@@ -5,7 +5,7 @@ import type { Passage } from "./tutorContext.js";
 import { NOT_COVERED, buildAnswerRequest, readAnswer } from "./tutorContext.js";
 
 /**
- * The same small exam for every model (plan 0029 decision 12), so that two of
+ * The same small exam for every model (plan 0030 decision 12), so that two of
  * them can be compared on the device that has to run them. The text is our
  * own, and so are the questions.
  */

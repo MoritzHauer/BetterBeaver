@@ -5,7 +5,7 @@ import { chromium, type Browser, type Page } from "playwright";
 import { createServer, type ViteDevServer } from "vite";
 
 /**
- * Online AI in a real browser, from Settings to an answer (spec 0029-2): the
+ * Online AI in a real browser, from Settings to an answer (spec 0030-2): the
  * parts that need a real database, a real `fetch` and a real download. The
  * service is a stand-in on its real address, so nothing leaves the machine.
  */

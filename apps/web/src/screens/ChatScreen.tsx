@@ -57,7 +57,7 @@ function knows(passages: readonly Passage[], language: boolean): string {
 }
 
 /**
- * The AI chat about a unit, a lesson or a Book (plan 0029, spec 0029-1). It
+ * The AI chat about a unit, a lesson or a Book (plan 0030, spec 0030-1). It
  * never names a model: which one answers is `ai/choice.ts`' business.
  */
 export function ChatScreen({
@@ -359,7 +359,7 @@ function OnlineCard({
   );
 }
 
-/** Nothing from a private Book leaves the device before this is on (plan 0029
+/** Nothing from a private Book leaves the device before this is on (plan 0030
  * decision 10): it may hold material that was never meant to be passed on. */
 function PrivateBookSwitch({
   to,

@@ -7,7 +7,7 @@ import {
 } from "../content/idb";
 
 /**
- * Saved chats, one per unit, lesson or Book (plan 0029 decision 7). They hold
+ * Saved chats, one per unit, lesson or Book (plan 0030 decision 7). They hold
  * whatever the user typed, so they stay out of the progress export and never
  * leave this database.
  */

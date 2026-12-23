@@ -1,6 +1,6 @@
-# Spec 0029-4: Local source files with a licence choice
+# Spec 0030-4: Local source files with a licence choice
 
-Design record: [plan 0029](../plans/0029-ai-chat-and-suggested-changes.md), decisions 1 and 9. Needs steps 1 and 2; uses step 3 if it is there. Boards 14–17.
+Design record: [plan 0030](../plans/0030-ai-chat-and-suggested-changes.md), decisions 1 and 9. Needs steps 1 and 2; uses step 3 if it is there. Boards 14–17.
 
 ## Goal
 

@@ -1,4 +1,4 @@
-# Plan 0029: AI chat and suggested changes, with a swappable model
+# Plan 0030: AI chat and suggested changes, with a swappable model
 
 Status: **designed, steps 1 and 2 implemented 2026-12-23**, steps 3–5 not started · Owner: Moe · Date: 2026-12-23 · Direction approved by the owner over a plan page and 17 screen boards (2026-12-23)
 
@@ -87,11 +87,11 @@ Each step ships on its own. Steps 2 and 3 don't depend on each other; step 4 nee
 <!-- prettier-ignore -->
 | Step | What | Spec | Status |
 | --- | --- | --- | --- |
-| 1 | Chat with a swappable model; Chrome's built-in model is the first entry | [0029-1](../specs/0029-1-chat-and-model-list.md) | done 2026-12-23 |
-| 2 | Online AI with consent and the user's own key; brings chat to phones | [0029-2](../specs/0029-2-online-ai.md) | done 2026-12-23, no answer with a real key seen yet |
-| 3 | Suggested changes with review and undo | [0029-3](../specs/0029-3-suggested-changes.md) | open |
-| 4 | Local source files with a licence choice | [0029-4](../specs/0029-4-source-files.md) | open |
-| 5 | Gemma as a download on phones, experimental | [0029-5](../specs/0029-5-gemma-on-device.md) | open |
+| 1 | Chat with a swappable model; Chrome's built-in model is the first entry | [0030-1](../specs/0030-1-chat-and-model-list.md) | done 2026-12-23 |
+| 2 | Online AI with consent and the user's own key; brings chat to phones | [0030-2](../specs/0030-2-online-ai.md) | done 2026-12-23, no answer with a real key seen yet |
+| 3 | Suggested changes with review and undo | [0030-3](../specs/0030-3-suggested-changes.md) | open |
+| 4 | Local source files with a licence choice | [0030-4](../specs/0030-4-source-files.md) | open |
+| 5 | Gemma as a download on phones, experimental | [0030-5](../specs/0030-5-gemma-on-device.md) | open |
 
 ## Risks
 

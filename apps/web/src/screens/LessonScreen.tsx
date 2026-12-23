@@ -51,7 +51,7 @@ export function LessonScreen({
   onPracticeTask: (target: PracticeTarget) => void;
   /** Authors only (plan 0012): opens this lesson in the editor. */
   onEdit?: () => void;
-  /** Opens the AI chat (plan 0029); absent while editing. */
+  /** Opens the AI chat (plan 0030); absent while editing. */
   onAsk?: () => void;
   onBack: () => void;
 }) {

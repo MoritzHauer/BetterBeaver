@@ -4,7 +4,7 @@ import { chromium, type Browser, type Page } from "playwright";
 import { createServer, type ViteDevServer } from "vite";
 
 /**
- * The AI chat in a real browser (plan 0029): what jsdom has no version of, a
+ * The AI chat in a real browser (plan 0030): what jsdom has no version of, a
  * chat that survives a reload in IndexedDB and a Back that lands on the page
  * of the unit it was opened from. The model is a stand-in for the browser's
  * `LanguageModel`, so that the answer is the same on every machine.

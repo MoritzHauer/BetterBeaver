@@ -12,7 +12,7 @@ import type { OnlineModel, Target } from "./online";
 
 /**
  * The OpenAI format, which most services and the programs for one's own
- * computer speak (spec 0029-2 §1). Written by hand: it is one request and one
+ * computer speak (spec 0030-2 §1). Written by hand: it is one request and one
  * stream.
  */
 

@@ -2650,7 +2650,7 @@ main.exam {
   color: var(--correct-border);
 }
 
-/* AI chat (plan 0029). The input sits in the shared `.action-bar`, so the
+/* AI chat (plan 0030). The input sits in the shared `.action-bar`, so the
  * screen reserves the same room under its content as a unit does. */
 main.chat-screen {
   padding-bottom: 9rem;
@@ -2820,7 +2820,7 @@ main.chat-screen {
   display: block;
 }
 
-/* Online AI (plan 0029 step 2). */
+/* Online AI (plan 0030 step 2). */
 .chat-strip {
   margin: 0.75rem 0;
   padding: 0.6rem 0.75rem;

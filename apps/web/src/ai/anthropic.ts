@@ -4,7 +4,7 @@ import type { Connection } from "./connection";
 import { brokeOff, cut, failure, refused, unreachable } from "./failure";
 import type { OnlineModel, Target } from "./online";
 
-/** Claude, through Anthropic's own package (spec 0029-2 §1). Loaded with a
+/** Claude, through Anthropic's own package (spec 0030-2 §1). Loaded with a
  * dynamic import, so only those who connect it download it. */
 
 /** Room for the answer and for what the model thinks before it. */

@@ -14,7 +14,7 @@ import { listOnlineModels, online, sendOnline } from "./online";
 import { readAddress } from "./services";
 
 /**
- * What may leave the device and how it leaves (spec 0029-2 §1 and §3), against
+ * What may leave the device and how it leaves (spec 0030-2 §1 and §3), against
  * a stand-in for `fetch`. The key's storage and the screens are covered in
  * `OnlineAi.e2e.test.ts`, where there is a real database.
  */

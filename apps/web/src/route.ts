@@ -135,7 +135,7 @@ export type Screen =
   // Lesson summary (plan 0020 §5): shown after the unit session that
   // completed the lesson. Derived tiles only — nothing is persisted for it.
   | { screen: "lesson-summary"; bookId: string; lessonId: string }
-  // The AI chat (plan 0029) about a unit, a lesson or, with neither id, the
+  // The AI chat (plan 0030) about a unit, a lesson or, with neither id, the
   // whole Book.
   | {
       screen: "chat";
@@ -159,7 +159,7 @@ export type Screen =
   | { screen: "impressum" }
   // About / app info (version, source, contact).
   | { screen: "about"; back?: Screen }
-  // Turning on online AI and connecting a service (plan 0029), reached from
+  // Turning on online AI and connecting a service (plan 0030), reached from
   // Settings and from a chat; `back` is a hint like on the pages above.
   | { screen: "online-ai"; back?: Screen }
   // Learner settings and stats (reached from the home top bar); both are

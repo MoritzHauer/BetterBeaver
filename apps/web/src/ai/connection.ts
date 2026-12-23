@@ -18,7 +18,7 @@ import {
 } from "./services";
 
 /**
- * What the user agreed to and connected for online AI (plan 0029 decisions
+ * What the user agreed to and connected for online AI (plan 0030 decisions
  * 8–10), and the one check every request has to pass.
  *
  * Nothing under `ONLINE_KEYS` is exported or restored with the progress:

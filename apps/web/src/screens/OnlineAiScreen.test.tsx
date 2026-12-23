@@ -10,7 +10,7 @@ import {
 import type { OnlineModel } from "../ai/online";
 import { OnlineAiScreen } from "./OnlineAiScreen";
 
-/** Consent and connecting (spec 0029-2 §2). What a request does is tested in
+/** Consent and connecting (spec 0030-2 §2). What a request does is tested in
  * `ai/online.test.ts`, and the whole way in `OnlineAi.e2e.test.ts`. */
 
 const { creator, list, send, saveKey, readKey } = vi.hoisted(() => ({

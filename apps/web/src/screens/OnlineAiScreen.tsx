@@ -18,7 +18,7 @@ import { SERVICES, isLocal, readAddress } from "../ai/services";
 const MOST_SHOWN = 40;
 
 /**
- * Turning on online AI and connecting a service (plan 0029 decisions 8–10).
+ * Turning on online AI and connecting a service (plan 0030 decisions 8–10).
  * Nothing is sent from here before the first step is agreed to.
  */
 export function OnlineAiScreen({

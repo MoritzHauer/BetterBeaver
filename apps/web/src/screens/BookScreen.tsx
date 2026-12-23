@@ -103,7 +103,7 @@ export function BookScreen({
   onSelectExam: (examId: string) => void;
   /** Authors only (plan 0012): opens this book's document in the editor. */
   onEdit?: () => void;
-  /** Opens the AI chat (plan 0029); absent while editing. */
+  /** Opens the AI chat (plan 0030); absent while editing. */
   onAsk?: () => void;
   onBack: () => void;
   /** Arrive with the settings sheet already up, for a publish-error link to

@@ -1,6 +1,6 @@
-# Spec 0029-2: Online AI with the user's own key
+# Spec 0030-2: Online AI with the user's own key
 
-Design record: [plan 0029](../plans/0029-ai-chat-and-suggested-changes.md), decisions 8–10 and 13. Needs step 1. Boards 6–10.
+Design record: [plan 0030](../plans/0030-ai-chat-and-suggested-changes.md), decisions 8–10 and 13. Needs step 1. Boards 6–10.
 
 **Implemented 2026-12-23**, against a stand-in service. Still open under "Done when": a chat with a real key. Where the code went another way than this spec, the text below says what was built.
 
@@ -20,7 +20,7 @@ A user turns on online AI in Settings after reading what leaves the device, conn
 | `ai/anthropic.ts` | Anthropic | Official SDK `@anthropic-ai/sdk` with `dangerouslyAllowBrowser: true`, loaded by dynamic import so it stays out of the start-up bundle, and left out of the offline cache |
 | `ai/openaiFormat.ts` | Google, OpenRouter, any other address | `fetch` to `<base>/chat/completions` with `stream: true` |
 
-The services are listed in `ai/services.ts`, with who may use them (plan 0029 decision 14). Google, OpenRouter and Anthropic answered the finished app's call with "wrong key" on 2026-12-23. **A real answer with a key is untested; test OpenRouter first**, since it is free and covers the shared connection type.
+The services are listed in `ai/services.ts`, with who may use them (plan 0030 decision 14). Google, OpenRouter and Anthropic answered the finished app's call with "wrong key" on 2026-12-23. **A real answer with a key is untested; test OpenRouter first**, since it is free and covers the shared connection type.
 
 Rules for Anthropic: list models with `client.models.list()` and never hard-code one. Send no `temperature`, `top_p` or `top_k`: they return a 400. Set `output_config.effort` to `low`. Check `stop_reason` before reading the text; `refusal` and `max_tokens` need their own message.
 

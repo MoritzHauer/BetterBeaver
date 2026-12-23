@@ -115,7 +115,7 @@ drafted 2026-08-17 (owner proposal: "remove all standard exercise questions and 
 
 **follow-ups 2026-09-10 (owner calls).** The authored-cloze credit mismatch found while building slice 2 is **fixed**: `App.tsx` maps each outcome through `itemIdFromUnitId` before handing it to the drill, so `onGrade` still schedules the blank while the drill credits the word it planned, and `itemLevels` folds a word's scheduling units back onto the word at the level of its weakest one — which also fixes the quieter half, a cloze sentence pinned at level 0 for ever because nothing writes state under its own id. **Slice 6 (phase 2) stays deferred and will ride plan 0027's schema bump** rather than paying for one of its own. **Opting the onboarding Book in is backlog 13**, not a branch change: `content/` is a frozen mirror of the backend catalog, so the flag has to be published on the live document and the seed re-exported — this branch instead proves it safe, loading the shipped seed from disk, ticking the flag and playing all three units to completion, and pinning what the Book gains (`dx-con-scent-mound` gets `picture`; the two sentences gain the presentations the other one's task happened to author; `make-your-own` gains nothing, being one concept short of the MCQ floor). Browser verification is left to the owner's `apps/web:verify` pass.
 
-## 0029 AI chat & suggested changes
+## 0030 AI chat & suggested changes
 
 designed 2026-12-23 over a plan page and 17 screen boards, both approved by the owner. Five steps, one spec each.
 

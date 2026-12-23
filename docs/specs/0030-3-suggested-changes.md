@@ -1,6 +1,6 @@
-# Spec 0029-3: Suggested changes
+# Spec 0030-3: Suggested changes
 
-Design record: [plan 0029](../plans/0029-ai-chat-and-suggested-changes.md), decision 11. Needs step 1. Boards 11–13.
+Design record: [plan 0030](../plans/0030-ai-chat-and-suggested-changes.md), decision 11. Needs step 1. Boards 11–13.
 
 ## Goal
 

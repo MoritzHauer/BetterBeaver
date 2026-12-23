@@ -21,7 +21,7 @@ import type { TapLookup } from "../components/TappableText";
 import { ChatScreen } from "./ChatScreen";
 
 /**
- * The chat against two fake models (spec 0029-1 §6). That the second one works
+ * The chat against two fake models (spec 0030-1 §6). That the second one works
  * with no change to a screen is the point of the model list, so it is what
  * most of this file is run through.
  */

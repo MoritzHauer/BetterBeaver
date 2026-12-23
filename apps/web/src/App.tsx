@@ -1406,7 +1406,7 @@ export function App({ contentInit }: { contentInit: ContentInit }) {
     target: EditTarget;
     mode?: "maintain" | "propose" | "private";
   } | null>(null);
-  // The unit page the AI chat was opened from (plan 0029). Kept here instead
+  // The unit page the AI chat was opened from (plan 0030). Kept here instead
   // of in the URL: with it in there, coming back would be a new address, and
   // hardware back would then walk into the chat again.
   const [askedFrom, setAskedFrom] = useState<{

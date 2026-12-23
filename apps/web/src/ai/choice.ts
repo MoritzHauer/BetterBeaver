@@ -86,7 +86,7 @@ export function connect(connection: Connection): void {
 }
 
 /**
- * The only way to start a model download (plan 0029 decision 8). Offline mode
+ * The only way to start a model download (plan 0030 decision 8). Offline mode
  * promises that the app makes no network request at all, and a download that
  * a browser runs on the app's behalf is one.
  */

@@ -2,7 +2,7 @@
  * Shared IndexedDB opener for the content database (plan 0017 §2). Four
  * object stores live here: `documents` (backend + bundled content, evictable
  * and re-downloadable), `private` (user-authored Books that exist nowhere
- * else), `chats` (AI chats, plan 0029) and `secrets` (the user's key for an
+ * else), `chats` (AI chats, plan 0030) and `secrets` (the user's key for an
  * AI service, here because the progress export copies all of localStorage).
  * They are deliberately separate stores rather than one store with a provenance flag, so that the cache sweeps — `clearCachedDocuments` behind
  * "erase all my data", and `purgeUnmembered` on Remove — cannot reach

@@ -1,6 +1,6 @@
-# Spec 0029-5: Gemma as a download, experimental
+# Spec 0030-5: Gemma as a download, experimental
 
-Design record: [plan 0029](../plans/0029-ai-chat-and-suggested-changes.md), decisions 2, 8 and 12. Needs step 1. **Nothing waits for this step.**
+Design record: [plan 0030](../plans/0030-ai-chat-and-suggested-changes.md), decisions 2, 8 and 12. Needs step 1. **Nothing waits for this step.**
 
 ## Goal
 

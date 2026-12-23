@@ -7,7 +7,7 @@ import type { NoteBlock } from "./noteBlocks.js";
 import { parseNoteBlocks } from "./noteBlocks.js";
 
 /**
- * Everything about a chat that doesn't depend on the model (plan 0029): which
+ * Everything about a chat that doesn't depend on the model (plan 0030): which
  * parts of the Book a question may use, what is sent, and what is shown of
  * the answer. The app picks and numbers the passages, the model can only cite
  * a number, and a number that matches nothing is dropped, so the app never
@@ -155,7 +155,7 @@ function noteSections(markdown: string): { title: string; text: string }[] {
     .filter(({ text }) => text !== "");
 }
 
-/** The ids of every item an exam asks about (plan 0029 decision 6). */
+/** The ids of every item an exam asks about (plan 0030 decision 6). */
 function examItemIds(content: Content): Set<string> {
   const examTasks = new Set(
     content.exams.flatMap((exam) =>
@@ -430,7 +430,7 @@ export const isForeignWord = (word: string): boolean => NON_LATIN.test(word);
 
 /**
  * The words a language Book contains, or `null` when the app can't check an
- * answer's foreign words (plan 0029 decision 5). It can only do so when the
+ * answer's foreign words (plan 0030 decision 5). It can only do so when the
  * taught language and the explanations use different scripts: in a Spanish
  * Book with English glosses, nothing marks a word as Spanish.
  */

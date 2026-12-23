@@ -51,7 +51,7 @@ describe("importBackup", () => {
   });
 
   it("leaves online AI as it is on this device", async () => {
-    // Agreeing to it on another device is not a yes on this one (plan 0029).
+    // Agreeing to it on another device is not a yes on this one (plan 0030).
     localStorage.setItem("bb.ai.online.books", '["mine"]');
     const file = new File(
       [JSON.stringify({ "bb.ai.online.consent": "1", "bb.kept": "1" })],

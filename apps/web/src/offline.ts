@@ -10,7 +10,7 @@
  * case, so the Library card, the authoring entry, and the feedback widgets
  * all hide themselves for free.
  *
- * AI has two gates of its own (plan 0029), because neither chokepoint sees it:
+ * AI has two gates of its own (plan 0030), because neither chokepoint sees it:
  * `prepareModel` in `ai/choice.ts` for model downloads, which a browser runs,
  * and `authorise` in `ai/connection.ts` for everything sent to online AI.
  *
