@@ -1,4 +1,5 @@
 import type { AiModel } from "./aiModel.js";
+import { AiError } from "./aiModel.js";
 import type { DomainContent } from "./domain.js";
 import type { Passage } from "./tutorContext.js";
 import { NOT_COVERED, buildAnswerRequest, readAnswer } from "./tutorContext.js";
@@ -182,7 +183,7 @@ function isRight(
 
 /**
  * Runs the check. A question that fails with an error counts as wrong and the
- * check goes on; stopping it (`signal`) rejects.
+ * check goes on; stopping it (`signal`) or an `AiError` rejects.
  */
 export async function runModelCheck(
   model: AiModel,
@@ -203,6 +204,7 @@ export async function runModelCheck(
     signal.throwIfAborted();
     try {
       const { request, passages } = buildAnswerRequest({
+        bookId: null,
         title: "Beavers",
         passages: PASSAGES,
         history: [],
@@ -217,8 +219,13 @@ export async function runModelCheck(
       return raw.trim() === ""
         ? "failed"
         : isRight(question, readAnswer(raw, passages, null));
-    } catch {
+    } catch (reason) {
       signal.throwIfAborted();
+      if (reason instanceof AiError) {
+        // A wrong key or a used-up limit says nothing about the model, and
+        // the next question would only run into it again.
+        throw reason;
+      }
       return "failed";
     }
   }

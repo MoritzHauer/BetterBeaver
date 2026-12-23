@@ -13,6 +13,7 @@ import type {
   DomainContent,
   ModelStatus,
 } from "@betterbeaver/engine";
+import { AiError } from "@betterbeaver/engine";
 import type { ChatMessage } from "../ai/chat-store";
 import { prepareModel } from "../ai/choice";
 import { AiSettingsCard } from "../components/AiSettingsCard";
@@ -44,12 +45,15 @@ function fakeModel(
   id: string,
   answer: AiModel["answer"],
   status: ModelStatus = { state: "ready" },
+  /** The service that gets the questions, for an online one. */
+  to?: string,
 ) {
   const model = {
     id,
     name: `Model ${id}`,
     about: "A fake.",
-    place: "device" as const,
+    place: to === undefined ? ("device" as const) : ("online" as const),
+    to,
     contextTokens: () => Promise.resolve(6000),
     status: vi.fn(() => Promise.resolve(status)),
     prepare: vi.fn<AiModel["prepare"]>(() => Promise.resolve()),
@@ -146,6 +150,7 @@ const noNotes = () => undefined;
 
 function open(domain = general, isPrivate = false) {
   const onOpen = vi.fn();
+  const onOnlineAi = vi.fn();
   render(
     <ChatScreen
       content={content}
@@ -155,11 +160,12 @@ function open(domain = general, isPrivate = false) {
       isPrivate={isPrivate}
       onOpen={onOpen}
       onSettings={() => {}}
+      onOnlineAi={onOnlineAi}
       onPrivacy={() => {}}
       onBack={() => {}}
     />,
   );
-  return { onOpen };
+  return { onOpen, onOnlineAi };
 }
 
 async function ask(text: string) {
@@ -293,11 +299,159 @@ describe("a language Book", () => {
   });
 });
 
+describe("an online model", () => {
+  const ready: ModelStatus = { state: "ready" };
+
+  it("names the service and shows the whole text it got", async () => {
+    const model = fakeModel("a", says("A wall [2]."), ready, "OpenRouter");
+    open();
+    expect(await screen.findByText("Online: OpenRouter")).toBeTruthy();
+    expect(screen.getByText(/Each question is sent to/)).toBeTruthy();
+    await ask("What is a dam?");
+    await screen.findByText("What was sent to OpenRouter");
+    const request = model.answer.mock.calls[0]?.[0] as AiRequest;
+    expect(request.bookId).toBe("b");
+    const sent = saved.get("b/l/u")?.[0]?.sent;
+    expect(sent?.text).toContain(request.system);
+    expect(sent?.text).toContain("What is a dam?");
+    expect(sent?.what[0]).toBe("Your question");
+    expect(sent?.what[1]).toContain("2 cards");
+    expect(sent?.what[1]).toContain("Dam");
+  });
+
+  it("shows no such thing for a model of the device", async () => {
+    fakeModel("a", says("A wall [2]."));
+    open();
+    await ask("What is a dam?");
+    await screen.findByRole("button", { name: "1 Dam" });
+    expect(screen.queryByText(/What was sent|Online:/)).toBeNull();
+    expect(saved.get("b/l/u")?.[0]?.sent).toBeUndefined();
+  });
+
+  it("keeps the question without internet and lets the device answer", async () => {
+    const service = fakeModel(
+      "a",
+      () => Promise.reject(new AiError("no-connection", "It needs internet.")),
+      ready,
+      "OpenRouter",
+    );
+    const own = fakeModel("b", says("A wall [2]."));
+    open();
+    await ask("What is a dam?");
+    expect(await screen.findByText("Not sent: no connection")).toBeTruthy();
+    expect(saved.size).toBe(0);
+    fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+    await waitFor(() => expect(service.answer).toHaveBeenCalledTimes(2));
+
+    fireEvent.click(
+      await screen.findByRole("button", {
+        name: "Ask the model on this device",
+      }),
+    );
+    await waitFor(() => expect(screen.queryByText(/^Online:/)).toBeNull());
+    // Switching alone sends nothing.
+    expect(own.answer).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "Send" }));
+    await screen.findByRole("button", { name: "1 Dam" });
+    expect(own.answer).toHaveBeenCalledOnce();
+  });
+
+  it("shows the service's failure as one sentence", async () => {
+    fakeModel(
+      "a",
+      () => Promise.reject(new AiError("failed", "The limit is reached.")),
+      ready,
+      "OpenRouter",
+    );
+    open();
+    await ask("Hi");
+    expect((await screen.findByRole("alert")).textContent).toBe(
+      "The limit is reached.",
+    );
+  });
+
+  it("keeps an answer that hit its length limit, and says so", async () => {
+    fakeModel(
+      "a",
+      (_request, onText) => {
+        onText("A wall [2]. And");
+        return Promise.reject(new AiError("cut", "Stopped."));
+      },
+      ready,
+      "OpenRouter",
+    );
+    open();
+    await ask("Hi");
+    expect(await screen.findByText(/was cut off here/)).toBeTruthy();
+    expect(saved.get("b/l/u")?.[1]).toMatchObject({ cut: true });
+  });
+
+  it("asks nothing about a private Book before its switch is on", async () => {
+    const model = fakeModel("a", says("A wall [2]."), ready, "OpenRouter");
+    open(general, true);
+    const input = await screen.findByLabelText("Ask about this unit");
+    fireEvent.change(input, { target: { value: "Hi" } });
+    const send = screen.getByRole<HTMLButtonElement>("button", {
+      name: "Send",
+    });
+    expect(send.disabled).toBe(true);
+    expect(
+      screen.queryByRole("button", { name: "Quiz me on this" }),
+    ).toBeNull();
+
+    fireEvent.click(screen.getByRole("checkbox", { name: /private Book/ }));
+    await ask("Hi");
+    await screen.findByRole("button", { name: "1 Dam" });
+    expect(model.answer).toHaveBeenCalledOnce();
+    cleanup();
+
+    // Remembered for this Book, and it can be taken back.
+    open(general, true);
+    const again = await screen.findByRole<HTMLInputElement>("checkbox", {
+      name: /private Book/,
+    });
+    expect(again.checked).toBe(true);
+    fireEvent.click(again);
+    expect(localStorage.getItem("bb.ai.online.books")).toBe("[]");
+  });
+
+  it("leaves a private Book alone when the device answers", async () => {
+    fakeModel("a", says("A wall [2]."));
+    open(general, true);
+    await ask("Hi");
+    await screen.findByRole("button", { name: "1 Dam" });
+    expect(screen.queryByRole("checkbox")).toBeNull();
+  });
+
+  it("is offered where no model runs", async () => {
+    fakeModel("a", says(""), { state: "unavailable", reason: "No." });
+    const { onOnlineAi } = open();
+    fireEvent.click(
+      await screen.findByRole("button", { name: "Use online AI" }),
+    );
+    expect(onOnlineAi).toHaveBeenCalledOnce();
+  });
+
+  it("says why it can't answer, instead of quietly using another one", async () => {
+    localStorage.setItem("bb.ai.model", "a");
+    fakeModel(
+      "a",
+      says(""),
+      { state: "unavailable", reason: "Your key is gone." },
+      "OpenRouter",
+    );
+    const other = fakeModel("b", says("A wall [2]."));
+    open();
+    expect(await screen.findByText("Your key is gone.")).toBeTruthy();
+    expect(other.answer).not.toHaveBeenCalled();
+  });
+});
+
 describe("choosing the model", () => {
   it("answers with the one picked in Settings", async () => {
     const first = fakeModel("a", says("first [2]"));
     const second = fakeModel("b", says("second [2]"));
-    render(<AiSettingsCard />);
+    render(<AiSettingsCard onOnlineAi={() => {}} />);
     fireEvent.click(await screen.findByRole("radio", { name: /Model b/ }));
     await waitFor(() =>
       expect(
@@ -324,7 +478,7 @@ describe("choosing the model", () => {
 
   it("drops the Experimental badge only after a passed check", async () => {
     fakeModel("a", says("The Book doesn't say."));
-    render(<AiSettingsCard />);
+    render(<AiSettingsCard onOnlineAi={() => {}} />);
     fireEvent.click(await screen.findByRole("button", { name: "Check model" }));
     expect(await screen.findByText(/Not passed: 6 of 20 right/)).toBeTruthy();
     expect(screen.getByText("Experimental")).toBeTruthy();
@@ -339,7 +493,7 @@ describe("choosing the model", () => {
         passed: true,
       }),
     );
-    render(<AiSettingsCard />);
+    render(<AiSettingsCard onOnlineAi={() => {}} />);
     expect(await screen.findByText(/Passed: 18 of 20 right/)).toBeTruthy();
     expect(screen.queryByText("Experimental")).toBeNull();
   });

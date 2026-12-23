@@ -354,6 +354,7 @@ const PASSAGE_SHARE = 0.55;
 const HISTORY_SHARE = 0.2;
 
 export interface AnswerInput {
+  bookId: string | null;
   /** Title of the unit, lesson or Book the chat covers. */
   title: string;
   passages: readonly Passage[];
@@ -413,7 +414,11 @@ export function buildAnswerRequest(input: AnswerInput): {
     kept.shift();
   }
   return {
-    request: { system, messages: [...kept, { role: "user", text: question }] },
+    request: {
+      system,
+      messages: [...kept, { role: "user", text: question }],
+      bookId: input.bookId,
+    },
     passages,
   };
 }

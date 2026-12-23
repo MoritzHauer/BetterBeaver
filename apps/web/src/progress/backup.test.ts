@@ -50,6 +50,19 @@ describe("importBackup", () => {
     });
   });
 
+  it("leaves online AI as it is on this device", async () => {
+    // Agreeing to it on another device is not a yes on this one (plan 0029).
+    localStorage.setItem("bb.ai.online.books", '["mine"]');
+    const file = new File(
+      [JSON.stringify({ "bb.ai.online.consent": "1", "bb.kept": "1" })],
+      "backup.json",
+    );
+    await importBackup(file);
+    expect(localStorage.getItem("bb.ai.online.consent")).toBeNull();
+    expect(localStorage.getItem("bb.ai.online.books")).toBe('["mine"]');
+    expect(localStorage.getItem("bb.kept")).toBe("1");
+  });
+
   it("restores a backup file written before privateBooks existed", async () => {
     const file = new File([JSON.stringify({ "bb.old": "x" })], "backup.json");
     await importBackup(file);

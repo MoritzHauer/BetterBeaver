@@ -1,9 +1,10 @@
 /**
- * Shared IndexedDB opener for the content database (plan 0017 §2). Three
+ * Shared IndexedDB opener for the content database (plan 0017 §2). Four
  * object stores live here: `documents` (backend + bundled content, evictable
  * and re-downloadable), `private` (user-authored Books that exist nowhere
- * else) and `chats` (AI chats, plan 0029). They are deliberately separate
- * stores rather than one store with a provenance flag, so that the cache sweeps — `clearCachedDocuments` behind
+ * else), `chats` (AI chats, plan 0029) and `secrets` (the user's key for an
+ * AI service, here because the progress export copies all of localStorage).
+ * They are deliberately separate stores rather than one store with a provenance flag, so that the cache sweeps — `clearCachedDocuments` behind
  * "erase all my data", and `purgeUnmembered` on Remove — cannot reach
  * private content by construction rather than by remembering a boolean.
  * (Settings' "Refresh content" was a third sweep until it stopped emptying
@@ -15,11 +16,12 @@
 import { recordNav } from "../nav-diary";
 
 const DB_NAME = "bb-content";
-const DB_VERSION = 3;
+const DB_VERSION = 4;
 
 export const DOCUMENTS_STORE = "documents";
 export const PRIVATE_STORE = "private";
 export const CHATS_STORE = "chats";
+export const SECRETS_STORE = "secrets";
 
 /** How long an open may take before it is called a failure. Generous by an
  * order of magnitude — a real open is milliseconds, cold cache included —
@@ -73,6 +75,9 @@ export function openContentDb(): Promise<IDBDatabase> {
       if (!db.objectStoreNames.contains(CHATS_STORE)) {
         db.createObjectStore(CHATS_STORE, { keyPath: "id" });
       }
+      if (!db.objectStoreNames.contains(SECRETS_STORE)) {
+        db.createObjectStore(SECRETS_STORE, { keyPath: "id" });
+      }
     };
     request.onsuccess = () => finish(() => resolve(request.result));
     request.onerror = () =>
@@ -84,6 +89,25 @@ export function openContentDb(): Promise<IDBDatabase> {
       );
     };
   });
+}
+
+/** Runs one write and waits until it is really stored. */
+export async function writeStore(
+  name: string,
+  change: (store: IDBObjectStore) => void,
+): Promise<void> {
+  const db = await openContentDb();
+  try {
+    await new Promise<void>((resolve, reject) => {
+      const tx = db.transaction(name, "readwrite");
+      change(tx.objectStore(name));
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => reject(tx.error ?? new Error("indexedDB"));
+      tx.onabort = () => reject(tx.error ?? new Error("indexedDB"));
+    });
+  } finally {
+    db.close();
+  }
 }
 
 export function requestToPromise<T>(request: IDBRequest<T>): Promise<T> {

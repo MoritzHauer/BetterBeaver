@@ -1,6 +1,6 @@
 # Plan 0029: AI chat and suggested changes, with a swappable model
 
-Status: **designed, step 1 implemented 2026-12-23**, steps 2–5 not started · Owner: Moe · Date: 2026-12-23 · Direction approved by the owner over a plan page and 17 screen boards (2026-12-23)
+Status: **designed, steps 1 and 2 implemented 2026-12-23**, steps 3–5 not started · Owner: Moe · Date: 2026-12-23 · Direction approved by the owner over a plan page and 17 screen boards (2026-12-23)
 
 ## Purpose
 
@@ -35,10 +35,11 @@ The model is a replaceable part. On-device models are a proof of concept today a
 | 7 | **Chats live in IndexedDB, one per unit, lesson or Book**, outside the progress export and inside "Erase all my data" | They can hold anything the user typed. `localStorage` is exported whole and has a small quota |
 | 8 | **Offline mode also blocks model downloads and online AI.** A model already on the device keeps working | Offline mode promises no network at all |
 | 9 | **Protected source files are blocked from online AI**, with no "send anyway" | Whether such an upload is allowed is disputed in Germany; blocking is the safe side of rule 1 |
-| 10 | **Every user brings their own key, stored outside the `bb.` prefix**, and only for the session unless they tick "Remember" | The export copies every `bb.*` key. A shared key could be read from the page |
+| 10 | **Every user brings their own key, stored outside `localStorage`**, and only for the session unless they tick "Remember" | The export copies every `bb.*` key. A shared key could be read from the page |
 | 11 | **AI changes come as a filled-in form that existing edit functions apply** | Small models are unreliable at running tools, and `documentEdit.ts` already strips references correctly |
 | 12 | **A model is "Experimental" until it passes the built-in check** of 20 questions: 16 right, 5 words a second, three clean starts in a row | The same yardstick for every model, run on the user's own device |
 | 13 | **Free models are offered through OpenRouter only**, always with `data_collection: "deny"` | See "Free models" below |
+| 14 | **Learners and creators get different services**: Google and Claude only for creators | Their terms rule out private use. See "Who may use which service" |
 
 ## Free models
 
@@ -47,11 +48,25 @@ Researched 2026-12-23, after the owner asked whether free tiers are an option.
 <!-- prettier-ignore -->
 | Service | Free use | Can the app offer it? |
 | --- | --- | --- |
-| OpenRouter | Models marked `:free` and the router `openrouter/free`. 50 requests a day, or 1,000 after buying at least 10 credits ([FAQ](https://openrouter.ai/docs/faq)) | **Yes.** By default OpenRouter may route to providers that store and train on the text. `provider.data_collection: "deny"` limits it to providers that don't ([routing docs](https://openrouter.ai/docs/guides/routing/provider-selection)). The app always sends it, so some free models will answer "no provider" |
-| Google Gemini | Unpaid quota with a key from AI Studio | **Not advertised.** The [terms](https://ai.google.dev/gemini-api/terms) allow only Paid Services in apps made available to users in the EEA, Switzerland or the UK. Google also calls for no personal data in unpaid use. The Google entry therefore asks for a key from a project with billing |
-| Anthropic Claude | None. The API has no free tier, and a Claude subscription is a separate product | With a key. The cheapest current model costs $0.10 per million input tokens, so a question about one unit costs well below a cent |
+| OpenRouter | Models marked `:free` and the router `openrouter/free`. 50 requests a day, or 1,000 after buying at least 10 credits ([FAQ](https://openrouter.ai/docs/faq)) | **Yes, from 18 on.** By default OpenRouter may route to providers that store and train on the text. `provider.data_collection: "deny"` limits it to providers that don't ([routing docs](https://openrouter.ai/docs/guides/routing/provider-selection)). The app always sends it, so some free models will answer "no provider" |
+| Google Gemini | Unpaid quota with a key from AI Studio | **No.** See below. Creators are asked for a key from a project with billing |
+| Anthropic Claude | [None](https://platform.claude.com/docs/en/about-claude/pricing). The plans Max, Ultra and Team include [monthly API credits](https://platform.claude.com/docs/en/about-claude/api-credits-for-subscribers) | Creators only, see below |
 
-Read directly: both OpenRouter pages. Read only as search summaries, because the hosts are blocked in the build environment: Google's terms and Anthropic's free-tier status. **Check both against the live pages before step 2 ships.** Google's terms may also set a minimum age, which could not be read.
+## Who may use which service
+
+Read directly on 2026-12-23. This is our reading, not legal advice.
+
+- **[Google](https://aistudio.google.com/docs/terms)** (effective 2026-03-23): users must be 18; the API is for "professional or business purposes, not for consumer use"; apps "likely to be accessed by individuals under the age of 18" may not use it; apps offered in the EEA, Switzerland or the UK may use only Paid Services.
+- **[Anthropic](https://www.anthropic.com/legal/commercial-terms)**: "not for consumer use". An app [may not offer the Claude login](https://code.claude.com/docs/en/legal-and-compliance) or send requests through a plan; an API key is the way, and a plan's API credits pay for it.
+- **[OpenRouter](https://openrouter.ai/terms)**: users must be 18, and the terms of each model's maker still apply.
+- **OpenAI, Mistral**: their terms couldn't be read from the build environment, so they are not offered by name.
+
+**Owner's decision, 2026-12-23: content creators count as developers and may use Google and Claude with their own budget.** So decision 14:
+
+- **Learners** get OpenRouter, without Google's and Anthropic's models, and "Another address".
+- **Creators** (signed in, as for every ✎ on a public Book) also get Google and Claude directly and all of OpenRouter's models. They confirm that they use the key to make content.
+- Anybody can sign in, so "creator" is what a person says about themselves. The app can't check it.
+- **Left open with the owner:** Google's sentence about apps that under-18s are likely to use is about the app, not about the person with the key. A creator's yes doesn't settle it.
 
 ## How it works
 
@@ -73,7 +88,7 @@ Each step ships on its own. Steps 2 and 3 don't depend on each other; step 4 nee
 | Step | What | Spec | Status |
 | --- | --- | --- | --- |
 | 1 | Chat with a swappable model; Chrome's built-in model is the first entry | [0029-1](../specs/0029-1-chat-and-model-list.md) | done 2026-12-23 |
-| 2 | Online AI with consent and the user's own key; brings chat to phones | [0029-2](../specs/0029-2-online-ai.md) | open |
+| 2 | Online AI with consent and the user's own key; brings chat to phones | [0029-2](../specs/0029-2-online-ai.md) | done 2026-12-23, no answer with a real key seen yet |
 | 3 | Suggested changes with review and undo | [0029-3](../specs/0029-3-suggested-changes.md) | open |
 | 4 | Local source files with a licence choice | [0029-4](../specs/0029-4-source-files.md) | open |
 | 5 | Gemma as a download on phones, experimental | [0029-5](../specs/0029-5-gemma-on-device.md) | open |
@@ -89,5 +104,5 @@ Each step ships on its own. Steps 2 and 3 don't depend on each other; step 4 nee
 ## Open questions
 
 1. Who checks the licence wording before step 4 ships? § 53 and § 95a UrhG were only readable as search summaries.
-2. Does Google's paid-only clause also apply when every user brings their own key? The plan assumes yes.
+2. May Google be offered to creators in an app that under-18s are likely to use? Ask Google, or leave it out of the public app.
 3. Does Gemma 4 download without an account (step 5)?

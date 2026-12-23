@@ -205,6 +205,7 @@ describe("selectPassages", () => {
 describe("buildAnswerRequest", () => {
   const passages = buildPassages(content, { unitId: "u1" }, markdown);
   const input = {
+    bookId: "b",
     title: "Title u1",
     passages,
     history: [],

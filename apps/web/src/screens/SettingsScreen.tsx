@@ -67,6 +67,7 @@ export function SettingsScreen({
   onBack,
   onAbout,
   onSignIn,
+  onOnlineAi,
   onImportBook,
   importPrivateBook,
   refreshContent,
@@ -79,6 +80,7 @@ export function SettingsScreen({
   extraChars?: readonly string[] | undefined;
   onAbout: () => void;
   onSignIn: () => void;
+  onOnlineAi: () => void;
   /** Re-downloads every member Book's documents and assets, then reloads
    * (`content/source.ts`). Rejects with a human-readable message; the cached
    * documents are untouched unless a validated download replaces them. */
@@ -304,7 +306,7 @@ export function SettingsScreen({
   async function handleErase(): Promise<void> {
     if (
       !window.confirm(
-        "This erases all your progress, settings, drafts and AI chats on this device, including any Books you created here — those can't be downloaded again. Export first if you want a backup. Continue?",
+        "This erases all your progress, settings, drafts, AI chats and your AI key on this device, including any Books you created here — those can't be downloaded again. Export first if you want a backup. Continue?",
       )
     ) {
       return;
@@ -462,7 +464,7 @@ export function SettingsScreen({
         </p>
       </section>
 
-      <AiSettingsCard />
+      <AiSettingsCard onOnlineAi={onOnlineAi} />
 
       <section className="card">
         <h2>Offline mode</h2>
@@ -475,10 +477,10 @@ export function SettingsScreen({
           Never go online
         </label>
         <p className="status">
-          No content updates, no connection to the database and no AI model
-          downloads. Your downloaded Books, vocabulary and progress all keep
-          working, and so does an AI model that is already on this device; the
-          Library, content editing and feedback are hidden while this is on.
+          No content updates, no connection to the database, no online AI and no
+          AI model downloads. Your downloaded Books, vocabulary and progress all
+          keep working, and so does an AI model that is already on this device;
+          the Library, content editing and feedback are hidden while this is on.
         </p>
       </section>
 
@@ -623,7 +625,7 @@ export function SettingsScreen({
         <p className="status">
           The export includes any Books you created on this device. Importing
           restores your progress and adds those Books back; it never deletes a
-          Book you created since. AI chats aren&rsquo;t part of the export.
+          Book you created since. AI chats and your AI key are never part of it.
         </p>
         {exportError !== null ? (
           <p className="error-text">{exportError}</p>

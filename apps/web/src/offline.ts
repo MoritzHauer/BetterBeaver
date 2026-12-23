@@ -10,8 +10,9 @@
  * case, so the Library card, the authoring entry, and the feedback widgets
  * all hide themselves for free.
  *
- * AI model downloads have their own gate, `prepareModel` in `ai/choice.ts`: a
- * browser runs them, so neither chokepoint sees them (plan 0029).
+ * AI has two gates of its own (plan 0029), because neither chokepoint sees it:
+ * `prepareModel` in `ai/choice.ts` for model downloads, which a browser runs,
+ * and `authorise` in `ai/connection.ts` for everything sent to online AI.
  *
  * Not covered: the service worker's own app-shell refresh
  * (`registerType: "autoUpdate"` in vite.config.ts), which is outside the

@@ -24,6 +24,9 @@ beforeAll(async () => {
     root,
     // Vitest sets NODE_ENV=test, which would otherwise pick the test config.
     mode: "development",
+    // Its own: a dev server that runs meanwhile rewrites the shared one, and
+    // the page under test then can't load its packages.
+    cacheDir: "node_modules/.vite-e2e",
     logLevel: "warn",
     server: { host: "127.0.0.1", port: 5201, strictPort: false },
   });

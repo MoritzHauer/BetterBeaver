@@ -22,12 +22,19 @@ import {
 } from "../content/private-transfer";
 import { clearCachedDocuments } from "../content/cache";
 import { clearChats } from "../ai/chat-store";
+import { ONLINE_KEYS, turnOff } from "../ai/connection";
 
-/** Every `bb.*` localStorage key and its raw (already-JSON-stringified) value. */
+/** What travels with a backup. Not what was agreed to for online AI: that
+ * holds for the device it was agreed to on. The key for it isn't in
+ * localStorage at all. */
+const inBackup = (key: string): boolean =>
+  key.startsWith("bb.") && !key.startsWith(ONLINE_KEYS);
+
+/** Every `bb.*` localStorage key that travels and its raw (already-JSON-stringified) value. */
 function readAllBbKeys(): Record<string, string> {
   const data: Record<string, string> = {};
   for (const key of Object.keys(localStorage)) {
-    if (key.startsWith("bb.")) {
+    if (inBackup(key)) {
       data[key] = localStorage.getItem(key) ?? "";
     }
   }
@@ -73,12 +80,12 @@ export async function exportBackup(): Promise<void> {
 export async function importBackup(file: File): Promise<number> {
   const data = JSON.parse(await file.text()) as Record<string, unknown>;
   for (const key of Object.keys(localStorage)) {
-    if (key.startsWith("bb.")) {
+    if (inBackup(key)) {
       localStorage.removeItem(key);
     }
   }
   for (const [key, value] of Object.entries(data)) {
-    if (key.startsWith("bb.") && typeof value === "string") {
+    if (inBackup(key) && typeof value === "string") {
       localStorage.setItem(key, value);
     }
   }
@@ -120,4 +127,5 @@ export async function eraseAllData(): Promise<void> {
   await clearCachedDocuments();
   await clearPrivateBooks();
   await clearChats();
+  await turnOff();
 }

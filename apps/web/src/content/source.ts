@@ -1,4 +1,5 @@
 import { deleteBookChats } from "../ai/chat-store";
+import { allowBook } from "../ai/connection";
 import {
   contentIdOf,
   documentId,
@@ -1319,6 +1320,7 @@ export async function initContentSource(): Promise<ContentInit> {
         // Its chats quote it. A public Book's stay, like its progress does:
         // it can be added again. Failing here must not keep the Book.
         await deleteBookChats(bookId).catch(() => {});
+        allowBook(bookId, false);
       } else {
         const toDelete = [documentId("topic", bookId)];
         if (domainId !== "" && !domainStillReferenced) {

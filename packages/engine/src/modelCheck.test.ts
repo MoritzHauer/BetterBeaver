@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { AiModel, AiRequest } from "./aiModel.js";
-import { estimateTokens } from "./aiModel.js";
+import { AiError, estimateTokens } from "./aiModel.js";
 import { CHECK_QUESTION_COUNT, runModelCheck } from "./modelCheck.js";
 
 const model = (answer: (request: AiRequest) => string): AiModel => ({
@@ -89,6 +89,20 @@ describe("runModelCheck", () => {
     expect(calls).toBe(CHECK_QUESTION_COUNT);
     expect(result.cleanStarts).toBe(2);
     expect(result.passed).toBe(false);
+  });
+
+  it("ends at once when a service says no", async () => {
+    let asked = 0;
+    await expect(
+      runModelCheck(
+        model(() => {
+          asked += 1;
+          throw new AiError("failed", "The limit is reached.");
+        }),
+        { signal, now: clock() },
+      ),
+    ).rejects.toThrow("The limit is reached.");
+    expect(asked).toBe(1);
   });
 
   it("stops when asked to", async () => {

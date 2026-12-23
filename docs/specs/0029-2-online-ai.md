@@ -2,6 +2,8 @@
 
 Design record: [plan 0029](../plans/0029-ai-chat-and-suggested-changes.md), decisions 8–10 and 13. Needs step 1. Boards 6–10.
 
+**Implemented 2026-12-23**, against a stand-in service. Still open under "Done when": a chat with a real key. Where the code went another way than this spec, the text below says what was built.
+
 ## Goal
 
 A user turns on online AI in Settings after reading what leaves the device, connects their own account, and chats on any device with internet, phones included.
@@ -15,10 +17,10 @@ A user turns on online AI in Settings after reading what leaves the device, conn
 <!-- prettier-ignore -->
 | File | Services | How |
 | --- | --- | --- |
-| `ai/anthropic.ts` | Anthropic | Official SDK `@anthropic-ai/sdk` with `dangerouslyAllowBrowser: true`, loaded by dynamic import so it stays out of the start-up bundle |
-| `ai/openaiFormat.ts` | Google, OpenAI, Mistral, OpenRouter, any other address | `fetch` to `<base>/chat/completions` with `stream: true` |
+| `ai/anthropic.ts` | Anthropic | Official SDK `@anthropic-ai/sdk` with `dangerouslyAllowBrowser: true`, loaded by dynamic import so it stays out of the start-up bundle, and left out of the offline cache |
+| `ai/openaiFormat.ts` | Google, OpenRouter, any other address | `fetch` to `<base>/chat/completions` with `stream: true` |
 
-All five accepted a call from a web page on 2026-12-23, tested without a key. **A real answer with a key is untested; test OpenRouter first**, since it is free and covers the shared connection type.
+The services are listed in `ai/services.ts`, with who may use them (plan 0029 decision 14). Google, OpenRouter and Anthropic answered the finished app's call with "wrong key" on 2026-12-23. **A real answer with a key is untested; test OpenRouter first**, since it is free and covers the shared connection type.
 
 Rules for Anthropic: list models with `client.models.list()` and never hard-code one. Send no `temperature`, `top_p` or `top_k`: they return a 400. Set `output_config.effort` to `low`. Check `stop_reason` before reading the text; `refusal` and `max_tokens` need their own message.
 
@@ -34,13 +36,13 @@ Nothing is sent before the user has ticked "I understand that my questions leave
 - **Never sent by the app:** name, email, learning progress, exams, other Books, protected source files.
 - It needs internet, and the service's own terms and prices apply.
 
-Store the consent with a version number (`bb.ai.consent`). Ask again when the lists change.
+Store the consent with a version number (`bb.ai.online.consent`). Ask again when the lists change. Nothing under `bb.ai.online.` is exported or restored: a yes on one device is not a yes on another.
 
 **Private Books are off by default**, one switch per Book, because content-practices §0 keeps unlicensed material on the device. The switch says that.
 
 ## 3. The gate
 
-Every request goes through one function, `sendOnline`, which throws a typed error unless all hold: Offline mode is off, consent is current, a key exists where the service needs one, and the Book is public or allowed. Screens show the reason; they don't repeat the checks.
+Every request goes through one function, `sendOnline`, which throws a typed error unless all hold: Offline mode is off, consent is current, a key exists where the service needs one, and the Book is public or allowed. Screens show the reason; they don't repeat the checks. The checks themselves are `authorise` in `ai/connection.ts`. The request carries its Book's id (`AiRequest.bookId`), so the gate looks up itself whether the Book is private, and it stops when it can't tell.
 
 A failed request is never retried later by itself. The question stays in the box.
 

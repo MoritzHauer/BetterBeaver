@@ -16,6 +16,7 @@ function renderSettings(extraChars?: string[]) {
       onBack={() => {}}
       onAbout={() => {}}
       onSignIn={() => {}}
+      onOnlineAi={() => {}}
       onImportBook={() => Promise.resolve()}
       importPrivateBook={() => Promise.resolve()}
       refreshContent={() => Promise.resolve()}

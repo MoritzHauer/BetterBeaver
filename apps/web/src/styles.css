@@ -964,7 +964,8 @@ main.session {
   color: var(--incorrect-fill);
 }
 
-input[type="text"] {
+input[type="text"],
+.online-field input {
   font: inherit;
   color: inherit;
   width: 100%;
@@ -2741,6 +2742,10 @@ main.chat-screen {
 .chat-question {
   align-self: flex-end;
   max-width: 85%;
+}
+.chat-question > div {
+  width: fit-content;
+  margin-left: auto;
   padding: 0.6rem 0.9rem;
   border-radius: 1rem 1rem 0.25rem 1rem;
   background: var(--callout-tip-bg);
@@ -2807,9 +2812,77 @@ main.chat-screen {
 }
 .ai-model {
   display: flex;
+  align-items: baseline;
   gap: 0.6rem;
   margin: 0.75rem 0;
 }
 .ai-model .status {
   display: block;
+}
+
+/* Online AI (plan 0029 step 2). */
+.chat-strip {
+  margin: 0.75rem 0;
+  padding: 0.6rem 0.75rem;
+  border-radius: 0.75rem;
+  background: var(--callout-tip-bg);
+  font-size: 0.9rem;
+  overflow-wrap: anywhere;
+}
+.chat-sent {
+  margin-top: 0.4rem;
+  font-size: 0.85rem;
+}
+.chat-sent > summary {
+  color: var(--accent);
+  font-weight: 700;
+}
+.chat-sent ul {
+  margin: 0.4rem 0;
+  padding-left: 1.2rem;
+}
+.chat-sent pre {
+  max-height: 20rem;
+  overflow: auto;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.consent-list {
+  margin: 0.25rem 0 1rem;
+  padding: 0;
+  list-style: none;
+}
+.consent-list li {
+  display: flex;
+  gap: 0.7rem;
+  margin: 0.4rem 0;
+}
+.consent-list li::before {
+  flex: none;
+  font-weight: 700;
+}
+.leaves li::before {
+  content: "→";
+  color: var(--accent);
+}
+.stays li::before {
+  content: "✕";
+  color: var(--done-text);
+}
+.online-ai h2 {
+  margin: 1rem 0 0;
+  font-size: 1.1rem;
+}
+.online-ai a,
+.online-ai .link-button {
+  color: var(--accent);
+}
+.online-field {
+  margin: 1rem 0;
+}
+.online-field label {
+  display: block;
+}
+.online-field input {
+  margin-top: 0.4rem;
 }

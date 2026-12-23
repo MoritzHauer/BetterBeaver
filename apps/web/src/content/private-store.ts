@@ -125,3 +125,18 @@ export async function clearPrivateBooks(): Promise<void> {
     db.close();
   }
 }
+
+/** Whether this Book is one of the user's own. Rejects when that can't be
+ * read, unlike `readPrivateBook`: whoever asks this must not take "I don't
+ * know" for a no. */
+export async function isPrivateBookId(id: string): Promise<boolean> {
+  const db = await openContentDb();
+  try {
+    const store = db
+      .transaction(PRIVATE_STORE, "readonly")
+      .objectStore(PRIVATE_STORE);
+    return (await requestToPromise(store.getKey(id))) !== undefined;
+  } finally {
+    db.close();
+  }
+}

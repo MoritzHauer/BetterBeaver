@@ -1,7 +1,10 @@
 import { useCallback, useEffect, useState } from "react";
 import type { AiModel, CheckResult, ModelStatus } from "@betterbeaver/engine";
 import { isOffline } from "../offline";
+import type { Connection } from "./connection";
+import { saveConnection } from "./connection";
 import { MODELS } from "./models";
+import { online } from "./online";
 
 /** Which model the user picked, and how each did in the model check. */
 const CHOICE_KEY = "bb.ai.model";
@@ -42,7 +45,8 @@ export function useModels(): {
   entries: ModelEntry[] | null;
   current: ModelEntry | undefined;
   refresh: () => void;
-  choose: (id: string) => void;
+  /** `null` goes back to the app's own pick. */
+  choose: (id: string | null) => void;
 } {
   const [entries, setEntries] = useState<ModelEntry[] | null>(null);
   const [epoch, setEpoch] = useState(0);
@@ -63,10 +67,22 @@ export function useModels(): {
     current: entries === null ? undefined : currentModel(entries),
     refresh,
     choose: (id) => {
-      localStorage.setItem(CHOICE_KEY, id);
+      if (id === null) {
+        localStorage.removeItem(CHOICE_KEY);
+      } else {
+        localStorage.setItem(CHOICE_KEY, id);
+      }
       refresh();
     },
   };
+}
+
+/** Makes this online model the one that answers. The check's result was for
+ * whatever was connected before. */
+export function connect(connection: Connection): void {
+  saveConnection(connection);
+  localStorage.removeItem(checkKey(online.id));
+  localStorage.setItem(CHOICE_KEY, online.id);
 }
 
 /**

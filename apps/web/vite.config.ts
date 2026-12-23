@@ -73,6 +73,9 @@ export default defineConfig({
         // maximumFileSizeToCacheInBytes when content audio grows past that.
         globPatterns: ["**/*.{js,css,html,png,svg,wav,woff2,webmanifest}"],
         maximumFileSizeToCacheInBytes: 3 * 1024 * 1024,
+        // Only content creators who connect Claude need Anthropic's package
+        // (plan 0029), and it is useless without internet.
+        globIgnores: ["**/node_modules/**/*", "**/anthropic-*.js"],
       },
     }),
   ],

@@ -32,6 +32,7 @@
  *                                          and …/units/u1/ask
  *   #/domains/demo/review
  *   #/library #/author #/settings #/stats #/about #/impressum #/privacy
+ *   #/online-ai
  *
  * `?edit=1` rides on the three learner routes (edit mode is a flag on the
  * route, not a screen — plan 0021 §8). `?sheet=1` marks the session's edit
@@ -158,6 +159,9 @@ export type Screen =
   | { screen: "impressum" }
   // About / app info (version, source, contact).
   | { screen: "about"; back?: Screen }
+  // Turning on online AI and connecting a service (plan 0029), reached from
+  // Settings and from a chat; `back` is a hint like on the pages above.
+  | { screen: "online-ai"; back?: Screen }
   // Learner settings and stats (reached from the home top bar); both are
   // back-button screens over on-device state.
   | { screen: "settings" }
@@ -250,6 +254,7 @@ const SIMPLE = new Set([
   "privacy",
   "impressum",
   "about",
+  "online-ai",
   "settings",
   "stats",
 ]);

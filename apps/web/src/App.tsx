@@ -79,6 +79,7 @@ import { UnitScreen } from "./screens/UnitScreen";
 import { SessionScreen } from "./screens/SessionScreen";
 import { ExamScreen } from "./screens/ExamScreen";
 import { ChatScreen } from "./screens/ChatScreen";
+import { OnlineAiScreen } from "./screens/OnlineAiScreen";
 import type { SessionOutcome } from "./screens/session/useSessionQueue";
 import { ErrorScreen } from "./screens/ErrorScreen";
 import { StartScreen } from "./screens/StartScreen";
@@ -1413,7 +1414,7 @@ export function App({ contentInit }: { contentInit: ContentInit }) {
     page: string | undefined;
   } | null>(null);
   useEffect(() => {
-    if (screen.screen !== "chat" && screen.screen !== "unit") {
+    if (!["chat", "unit", "online-ai"].includes(screen.screen)) {
       setAskedFrom(null);
     }
   }, [screen]);
@@ -2449,6 +2450,18 @@ export function App({ contentInit }: { contentInit: ContentInit }) {
       />
     );
   }
+  if (screen.screen === "online-ai") {
+    const back = screen.back ?? { screen: "settings" as const };
+    const onBack = () => setScreen(back);
+    return (
+      <OnlineAiScreen
+        onDone={onBack}
+        onSignIn={() => setScreen({ screen: "author" })}
+        onPrivacy={() => setScreen({ screen: "privacy", back: screen })}
+        onBack={onBack}
+      />
+    );
+  }
   if (screen.screen === "settings") {
     const onBack = () => setScreen({ screen: "books" });
     return (
@@ -2461,6 +2474,7 @@ export function App({ contentInit }: { contentInit: ContentInit }) {
           setScreen({ screen: "about", back: { screen: "settings" } })
         }
         onSignIn={() => setScreen({ screen: "author" })}
+        onOnlineAi={() => setScreen({ screen: "online-ai" })}
         onImportBook={importDocuments}
         importPrivateBook={contentInit.importPrivateBook}
         refreshContent={contentInit.refreshContent}
@@ -3003,6 +3017,7 @@ export function App({ contentInit }: { contentInit: ContentInit }) {
             })
           }
           onSettings={() => setScreen({ screen: "settings" })}
+          onOnlineAi={() => setScreen({ screen: "online-ai", back: screen })}
           onPrivacy={() => setScreen({ screen: "privacy", back: screen })}
           onBack={() =>
             setScreen(

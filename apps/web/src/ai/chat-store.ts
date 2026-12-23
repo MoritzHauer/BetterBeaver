@@ -1,5 +1,10 @@
 import type { ChatScope } from "@betterbeaver/engine";
-import { CHATS_STORE, openContentDb, requestToPromise } from "../content/idb";
+import {
+  CHATS_STORE,
+  openContentDb,
+  requestToPromise,
+  writeStore,
+} from "../content/idb";
 
 /**
  * Saved chats, one per unit, lesson or Book (plan 0029 decision 7). They hold
@@ -16,6 +21,11 @@ export interface ChatMessage {
   replaced?: number;
   /** The user stopped the answer. */
   stopped?: boolean;
+  /** The answer hit its length limit. */
+  cut?: boolean;
+  /** On a question that left the device: to whom, what in short, and the
+   * whole text. */
+  sent?: { to: string; what: string[]; text: string };
 }
 
 interface ChatRecord {
@@ -28,21 +38,8 @@ export function chatId(bookId: string, scope: ChatScope): string {
   return [bookId, scope.lessonId ?? "", scope.unitId ?? ""].join("/");
 }
 
-/** Runs one write and waits until it is really stored. */
-async function write(change: (store: IDBObjectStore) => void): Promise<void> {
-  const db = await openContentDb();
-  try {
-    await new Promise<void>((resolve, reject) => {
-      const tx = db.transaction(CHATS_STORE, "readwrite");
-      change(tx.objectStore(CHATS_STORE));
-      tx.oncomplete = () => resolve();
-      tx.onerror = () => reject(tx.error ?? new Error("indexedDB"));
-      tx.onabort = () => reject(tx.error ?? new Error("indexedDB"));
-    });
-  } finally {
-    db.close();
-  }
-}
+const write = (change: (store: IDBObjectStore) => void): Promise<void> =>
+  writeStore(CHATS_STORE, change);
 
 /** An empty chat when there is none, and also when it can't be read: a chat
  * that opens empty is better than a screen that doesn't open. */

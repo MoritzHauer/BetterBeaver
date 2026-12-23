@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import type { Content } from "@betterbeaver/schema";
 import type { AiModel, ChatScope, Passage } from "@betterbeaver/engine";
 import {
+  AiError,
   NOT_COVERED,
   addWords,
   bookLanguage,
@@ -18,6 +19,7 @@ import {
 import type { ChatMessage } from "../ai/chat-store";
 import { chatId, deleteChat, readChat, saveChat } from "../ai/chat-store";
 import { prepareModel, readCheck, useModels } from "../ai/choice";
+import { allowBook, isBookAllowed } from "../ai/connection";
 import { ProgressBar } from "../components/ProgressBar";
 import { ConfirmSheet, Sheet } from "../components/Sheet";
 import type { TapLookup } from "../components/TappableText";
@@ -66,6 +68,7 @@ export function ChatScreen({
   isPrivate,
   onOpen,
   onSettings,
+  onOnlineAi,
   onPrivacy,
   onBack,
 }: {
@@ -78,10 +81,13 @@ export function ChatScreen({
   /** Shows a source where it belongs, in its unit. */
   onOpen: (passage: Passage) => void;
   onSettings: () => void;
+  onOnlineAi: () => void;
   onPrivacy: () => void;
   onBack: () => void;
 }) {
-  const { entries, current, refresh } = useModels();
+  const { entries, current, refresh, choose } = useModels();
+  const bookId = content.topic.id;
+  const [allowed, setAllowed] = useState(() => isBookAllowed(bookId));
   const { lessonId, unitId } = scope;
   const passages = useMemo(
     () => buildPassages(content, { lessonId, unitId }, noteMarkdown),
@@ -91,17 +97,38 @@ export function ChatScreen({
   const covers =
     unitId !== undefined ? "unit" : lessonId !== undefined ? "lesson" : "Book";
 
+  const onDevice = entries?.find(
+    ({ model, status }) => model.to === undefined && status.state === "ready",
+  );
+
   let body: ReactNode;
   if (title === undefined) {
     body = <p>This part of the Book isn&rsquo;t there any more.</p>;
   } else if (entries === null) {
     body = <p>Loading&hellip;</p>;
   } else if (current?.status.state === "ready") {
+    const { model } = current;
+    const permission = isPrivate && model.to !== undefined && (
+      <PrivateBookSwitch
+        to={model.to}
+        allowed={allowed}
+        onChange={(next) => {
+          allowBook(bookId, next);
+          setAllowed(next);
+        }}
+      />
+    );
     body = (
       <Chat
-        key={chatId(content.topic.id, scope)}
-        id={chatId(content.topic.id, scope)}
-        model={current.model}
+        key={chatId(bookId, scope)}
+        id={chatId(bookId, scope)}
+        bookId={bookId}
+        model={model}
+        permission={permission}
+        locked={permission !== false && !allowed}
+        {...(onDevice === undefined
+          ? {}
+          : { onUseDevice: () => choose(onDevice.model.id) })}
         content={content}
         lookup={lookup}
         title={title}
@@ -120,6 +147,7 @@ export function ChatScreen({
         textFor={(question) =>
           copyText(
             buildAnswerRequest({
+              bookId,
               title,
               passages,
               history: [],
@@ -131,8 +159,39 @@ export function ChatScreen({
         }
       />
     );
+    const connected = entries.find(
+      ({ model, status }) => model.to !== undefined && status.state === "ready",
+    );
+    const onlineCard = (
+      <OnlineCard
+        to={connected?.model.to}
+        onUse={
+          connected === undefined
+            ? onOnlineAi
+            : () => choose(connected.model.id)
+        }
+      />
+    );
     body =
-      current === undefined || current.status.state === "unavailable" ? (
+      current?.model.to !== undefined &&
+      current.status.state === "unavailable" ? (
+        <>
+          <img
+            className="chat-art"
+            src={icon("beaver_sleeping_floating")}
+            alt=""
+          />
+          <h1>{current.model.to} can&rsquo;t answer now</h1>
+          <p>{current.status.reason}</p>
+          <div className="grade-buttons">
+            <button className="primary" onClick={onOnlineAi}>
+              Connect again
+            </button>
+            <button onClick={onSettings}>AI settings</button>
+          </div>
+          {copy}
+        </>
+      ) : current === undefined || current.status.state === "unavailable" ? (
         <>
           <img
             className="chat-art"
@@ -146,6 +205,7 @@ export function ChatScreen({
               : null}{" "}
             The rest of the Book works as before.
           </p>
+          {onlineCard}
           {copy}
         </>
       ) : (
@@ -158,6 +218,7 @@ export function ChatScreen({
             started={current.status.state === "downloading"}
             onReady={refresh}
           />
+          {onlineCard}
           {copy}
           <button className="plain chat-not-now" onClick={onBack}>
             Not now
@@ -267,6 +328,84 @@ function DownloadCard({
   );
 }
 
+/** The way to an answer that works everywhere, phones included. */
+function OnlineCard({
+  to,
+  onUse,
+}: {
+  /** Who is connected already, if anybody. */
+  to: string | undefined;
+  onUse: () => void;
+}) {
+  const offline = isOffline();
+  return (
+    <section className="card chat-card">
+      <h2>Online</h2>
+      <p>
+        Questions leave this device and go to {to ?? "a company you choose"}.
+        You need internet and an account there.
+      </p>
+      <div className="grade-buttons">
+        <button disabled={offline} onClick={onUse}>
+          {to === undefined ? "Use online AI" : `Ask ${to}`}
+        </button>
+      </div>
+      {offline && (
+        <p className="setting-hint">
+          Offline mode is on. Turn it off in Settings to use online AI.
+        </p>
+      )}
+    </section>
+  );
+}
+
+/** Nothing from a private Book leaves the device before this is on (plan 0029
+ * decision 10): it may hold material that was never meant to be passed on. */
+function PrivateBookSwitch({
+  to,
+  allowed,
+  onChange,
+}: {
+  to: string;
+  allowed: boolean;
+  onChange: (allowed: boolean) => void;
+}) {
+  return (
+    <section className="card chat-card">
+      <label className="ai-model">
+        <input
+          type="checkbox"
+          checked={allowed}
+          onChange={(event) => onChange(event.target.checked)}
+        />
+        <span>
+          <strong>Send parts of this private Book to {to}</strong>
+          <span className="status">
+            Turn this on only if you&rsquo;re allowed to pass its content on. A
+            copy you may use yourself, like a scanned textbook, usually
+            isn&rsquo;t yours to pass on.
+          </span>
+        </span>
+      </label>
+    </section>
+  );
+}
+
+/** Whether the browser says it has a connection. */
+function useConnected(): boolean {
+  const [connected, setConnected] = useState(navigator.onLine);
+  useEffect(() => {
+    const update = (): void => setConnected(navigator.onLine);
+    window.addEventListener("online", update);
+    window.addEventListener("offline", update);
+    return () => {
+      window.removeEventListener("online", update);
+      window.removeEventListener("offline", update);
+    };
+  }, []);
+  return connected;
+}
+
 /** The way to ask on a device that has no model: the user takes the question
  * and the material to an app of their own. */
 function CopyCard({
@@ -332,7 +471,11 @@ export function ExperimentalBadge({ id }: { id: string }) {
 
 function Chat({
   id,
+  bookId,
   model,
+  permission,
+  locked,
+  onUseDevice,
   content,
   lookup,
   title,
@@ -343,7 +486,14 @@ function Chat({
   onSettings,
 }: {
   id: string;
+  bookId: string;
   model: AiModel;
+  /** The private Book's switch, where there is one. */
+  permission: ReactNode;
+  /** That switch is off, so nothing can be asked. */
+  locked: boolean;
+  /** Lets the model on this device answer instead, if there is one. */
+  onUseDevice?: () => void;
   content: Content;
   lookup: TapLookup;
   title: string;
@@ -359,6 +509,9 @@ function Chat({
   // The answer while it is being written; `null` when none is.
   const [arriving, setArriving] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  // The question never got out, so it can simply be sent again.
+  const [unreached, setUnreached] = useState(false);
+  const connected = useConnected();
   const [unsaved, setUnsaved] = useState(false);
   const [source, setSource] = useState<Passage | null>(null);
   const [startingOver, setStartingOver] = useState(false);
@@ -406,13 +559,12 @@ function Chat({
     }
     const mine = new AbortController();
     controller.current = mine;
-    const asked: ChatMessage[] = [
-      ...messages,
-      { role: "user", text: question },
-    ];
+    const userMessage: ChatMessage = { role: "user", text: question };
+    const asked: ChatMessage[] = [...messages, userMessage];
     setMessages(asked);
     setDraft("");
     setError(null);
+    setUnreached(false);
     setArriving("");
 
     let sent: Passage[] = [];
@@ -423,9 +575,12 @@ function Chat({
         .map((message) => message.text),
     );
     let raw = "";
-    let failure: string | null = null;
+    let left: ChatMessage["sent"];
+    let failure: Error | null = null;
+    let cut = false;
     try {
       const built = buildAnswerRequest({
+        bookId,
         title,
         passages,
         history: messages,
@@ -434,6 +589,30 @@ function Chat({
         contextTokens: await model.contextTokens(),
       });
       sent = built.passages;
+      if (model.to !== undefined) {
+        const before = built.request.messages.length - 1;
+        left = {
+          to: model.to,
+          what: [
+            "Your question",
+            ...(before > 0
+              ? [`${plural(before, "earlier message")} from this chat`]
+              : []),
+            ...(sent.length > 0
+              ? [
+                  `${knows(sent, language !== undefined)}: ${[...new Set(sent.map((passage) => passage.title))].join(", ")}`,
+                ]
+              : []),
+          ],
+          text: [
+            built.request.system,
+            ...built.request.messages.map(
+              ({ role, text: said }) =>
+                `${role === "user" ? "You" : "Answer"}: ${said}`,
+            ),
+          ].join("\n\n"),
+        };
+      }
       raw = await model.answer(
         built.request,
         (soFar) => {
@@ -445,8 +624,9 @@ function Chat({
         mine.signal,
       );
     } catch (reason) {
-      if (!mine.signal.aborted) {
-        failure = reason instanceof Error ? reason.message : String(reason);
+      cut = raw !== "" && reason instanceof AiError && reason.kind === "cut";
+      if (!mine.signal.aborted && !cut) {
+        failure = reason instanceof Error ? reason : new Error(String(reason));
       }
     }
     if (mine !== controller.current) {
@@ -456,29 +636,36 @@ function Chat({
     controller.current = null;
     setArriving(null);
     // Stopping cuts a word or a citation in half like a pause does.
-    const answer = readAnswer(raw, sent, known, mine.signal.aborted);
+    const answer = readAnswer(raw, sent, known, mine.signal.aborted || cut);
     if (failure !== null || answer.text === "") {
       // Nothing came of it, so the question goes back to where it can be
       // sent again instead of standing there unanswered.
       setMessages(messages);
       setDraft(question);
+      setUnreached(
+        failure instanceof AiError && failure.kind === "no-connection",
+      );
       setError(
         failure === null
           ? mine.signal.aborted
             ? null
             : "The model gave no answer. Try asking it another way."
-          : `The model couldn’t answer: ${failure}`,
+          : failure instanceof AiError
+            ? failure.message
+            : `The model couldn’t answer: ${failure.message}`,
       );
       return;
     }
     keep([
-      ...asked,
+      ...messages,
+      { ...userMessage, ...(left === undefined ? {} : { sent: left }) },
       {
         role: "assistant",
         text: answer.text,
         sourceIds: answer.sources.map((passage) => passage.id),
         ...(answer.replaced > 0 ? { replaced: answer.replaced } : {}),
         ...(mine.signal.aborted ? { stopped: true } : {}),
+        ...(cut ? { cut: true } : {}),
       },
     ]);
   }
@@ -519,6 +706,23 @@ function Chat({
           </div>
         </details>
       )}
+      {model.to !== undefined && (
+        <p className="chat-strip">
+          <strong>
+            {model.place === "online" ? "Online: " : ""}
+            {model.to}
+          </strong>{" "}
+          {model.place === "device"
+            ? "A program on this device answers"
+            : connected
+              ? "Questions leave this device"
+              : "No internet connection"}{" "}
+          <button className="plain link-button" onClick={onSettings}>
+            Switch
+          </button>
+        </p>
+      )}
+      {permission}
       {language !== undefined && (
         <p className="chat-notice">
           <img className="icon-glyph" src={icon("lock_key")} alt="" />
@@ -560,13 +764,38 @@ function Chat({
             ? messages.at(-1)?.text
             : ""}
       </p>
-      {error !== null && <p className="error-text">{error}</p>}
+      {error !== null &&
+        (unreached ? (
+          <section className="card chat-card" role="alert">
+            <h2>Not sent: no connection</h2>
+            <p>{error} Your question stays here until you send it.</p>
+            <div className="grade-buttons">
+              <button className="primary" onClick={() => void ask(draft)}>
+                Try again
+              </button>
+              {onUseDevice !== undefined && (
+                <button
+                  onClick={() => {
+                    setError(null);
+                    onUseDevice();
+                  }}
+                >
+                  Ask the model on this device
+                </button>
+              )}
+            </div>
+          </section>
+        ) : (
+          <p className="error-text" role="alert">
+            {error}
+          </p>
+        ))}
       {unsaved && (
         <p className="error-text">
           This chat couldn&rsquo;t be saved. It&rsquo;s gone when you leave.
         </p>
       )}
-      {arriving === null && messages !== null && (
+      {arriving === null && messages !== null && !locked && !unreached && (
         <div className="chips chat-suggestions">
           {suggestions.map((text) => (
             <button key={text} onClick={() => void ask(text)}>
@@ -598,7 +827,7 @@ function Chat({
               <button
                 className="primary"
                 aria-label="Send"
-                disabled={draft.trim() === "" || messages === null}
+                disabled={draft.trim() === "" || messages === null || locked}
               >
                 ↑
               </button>
@@ -613,9 +842,11 @@ function Chat({
             )}
           </div>
           <p className="setting-hint">
-            Answers are written by AI
-            {model.place === "device" ? " on this device" : ""} and can be
-            wrong.
+            {locked
+              ? "Turn on the switch above to ask about this private Book."
+              : model.place === "device"
+                ? "Answers are written by AI on this device and can be wrong."
+                : `Answers are written by AI and can be wrong. Each question is sent to ${model.to ?? "the service"}.`}
           </p>
         </form>
       </div>
@@ -683,7 +914,23 @@ function Message({
   if (message.role === "user") {
     return (
       <li className="chat-question">
-        <Paragraphs text={message.text} />
+        <div>
+          <Paragraphs text={message.text} />
+        </div>
+        {message.sent !== undefined && (
+          <details className="chat-sent">
+            <summary>What was sent to {message.sent.to}</summary>
+            <ul>
+              {message.sent.what.map((part) => (
+                <li key={part}>{part}</li>
+              ))}
+            </ul>
+            <details>
+              <summary>The exact text</summary>
+              <pre>{message.sent.text}</pre>
+            </details>
+          </details>
+        )}
       </li>
     );
   }
@@ -699,6 +946,7 @@ function Message({
     message.replaced !== undefined &&
       `${plural(message.replaced, "word")} left out because this Book doesn’t have ${message.replaced === 1 ? "it" : "them"}.`,
     message.stopped === true && "You stopped this answer.",
+    message.cut === true && "The answer got too long and was cut off here.",
   ].filter((note) => note !== false);
   const isLanguage = bookLanguage(lookup.domainContent) !== undefined;
   return (

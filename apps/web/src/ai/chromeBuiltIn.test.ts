@@ -3,6 +3,7 @@ import { chromeBuiltIn } from "./chromeBuiltIn";
 
 const request = {
   system: "Passages",
+  bookId: null,
   messages: [
     { role: "user" as const, text: "Hi" },
     { role: "assistant" as const, text: "Hello." },

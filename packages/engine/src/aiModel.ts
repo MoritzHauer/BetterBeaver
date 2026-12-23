@@ -14,6 +14,26 @@ export interface AiRequest {
   system: string;
   /** Oldest first; the last one is always the user's. */
   messages: AiMessage[];
+  /** The Book the passages come from, or `null` when they come from none.
+   * Never sent anywhere: whoever would pass the text on checks with it
+   * whether this Book may leave the device. */
+  bookId: string | null;
+}
+
+/**
+ * A failure whose message is one finished sentence for the user, shown as it
+ * is. `blocked`: the app itself stopped it and nothing was sent.
+ * `no-connection`: nobody was reached. `cut`: the answer hit its length limit;
+ * what came before is still good.
+ */
+export class AiError extends Error {
+  constructor(
+    readonly kind: "blocked" | "no-connection" | "cut" | "failed",
+    message: string,
+  ) {
+    super(message);
+    this.name = "AiError";
+  }
 }
 
 export type ModelStatus =
@@ -31,6 +51,9 @@ export interface AiModel {
   /** One line for the model list: where it runs, what it needs. */
   about: string;
   place: "device" | "online";
+  /** Who gets every question, for a model that isn't part of this app or the
+   * browser: a company's name or an address. */
+  to?: string | undefined;
   /** What one request may use in total, the answer included. Asked instead of
    * written down, because a browser can swap its model without telling us. */
   contextTokens(): Promise<number>;
