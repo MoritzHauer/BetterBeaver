@@ -428,9 +428,7 @@ export function SettingsScreen({
             {PROGRESSION_OPTIONS.map(({ progression, label }) => (
               <option key={progression} value={progression}>
                 {progression === "book"
-                  ? t("{label} — Normal unless the Book sets its own", {
-                      label,
-                    })
+                  ? label
                   : t("{label} — {times}× per word", {
                       label,
                       times: REPETITIONS_PER_WORD[progression],

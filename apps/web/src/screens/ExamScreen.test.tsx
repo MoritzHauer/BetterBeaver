@@ -283,6 +283,16 @@ describe("the exam runner", () => {
     }
   });
 
+  it("opens the report at its top, where the verdict is", () => {
+    const scrollTo = vi.spyOn(window, "scrollTo").mockImplementation(() => {});
+    try {
+      renderExam({ atEnd: true });
+      expect(scrollTo).toHaveBeenLastCalledWith(0, 0);
+    } finally {
+      scrollTo.mockRestore();
+    }
+  });
+
   it("submits and moves the attempt to the last result", () => {
     startedRecord();
     const { onOpenReport } = renderExam({ questionIndex: 0 });

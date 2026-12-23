@@ -1158,6 +1158,10 @@ input[type="text"] {
   margin-left: auto;
 }
 
+.screen-header > .streak + .editor-row-actions {
+  margin-left: 0;
+}
+
 /* The hand-drawn arrow fills barely a third of its picture's height, so at
  * text size the way back was a 7px smudge. */
 .screen-header > button:first-child > .icon-glyph,

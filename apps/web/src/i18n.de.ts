@@ -551,8 +551,6 @@ export const de = {
   "Every word has a level, which decides how hard its next question is and when you see it again. A right answer moves it up one level, a wrong one moves it back two, never to the start. Once you have to produce the word yourself it climbs at most once a day, and by two levels if the practice depth is Fast. Cards you already have keep their due dates.":
     "Jedes Wort hat eine Stufe. Sie bestimmt, wie schwer die nächste Frage ist und wann du das Wort wiedersiehst. Eine richtige Antwort hebt es um eine Stufe, eine falsche senkt es um zwei, aber nie ganz an den Anfang. Sobald du das Wort selbst bilden musst, steigt es höchstens einmal am Tag, bei der Übungstiefe „Schnell“ um zwei Stufen. Karten, die du schon hast, behalten ihre Termine.",
   "Practice depth": "Übungstiefe",
-  "{label} — Normal unless the Book sets its own":
-    "{label} – Normal, wenn das Buch nichts vorgibt",
   "{label} — {times}× per word": "{label} – {times}× pro Wort",
   "How often you have to get a word right before a practice session lets it go. More takes longer but sticks better.":
     "Wie oft du ein Wort richtig haben musst, bevor eine Übungsrunde es loslässt. Mehr dauert länger, sitzt aber besser.",
@@ -618,10 +616,11 @@ export const de = {
   "No active streak": "Gerade keine Serie",
   "{streak}-day streak": "{streak} Tage in Folge",
   Activity: "Aktivität",
-  "{reps} answers given": "{reps} Antworten gegeben",
-  "{tasks} tasks completed": "{tasks} Aufgaben abgeschlossen",
-  "{itemsInReview} items in review": "{itemsInReview} Einträge in Wiederholung",
-  "{wordsSaved} words saved": "{wordsSaved} Wörter gespeichert",
+  "Answers given: {reps}": "Gegebene Antworten: {reps}",
+  "Tasks completed: {tasks}": "Abgeschlossene Aufgaben: {tasks}",
+  "Items in review: {itemsInReview}":
+    "Einträge in Wiederholung: {itemsInReview}",
+  "Words saved: {wordsSaved}": "Gespeicherte Wörter: {wordsSaved}",
   Creator: "Eigene Inhalte",
   "Live — signed-in authors only":
     "Live – nur für angemeldete Autorinnen und Autoren",

@@ -133,7 +133,7 @@ export function StatsScreen({
         <ul className="stat-list">
           <li>
             <span aria-hidden="true">🎯</span>{" "}
-            {t("{reps} answers given", { reps: stats.reps })}
+            {t("Answers given: {reps}", { reps: stats.reps })}
           </li>
           <li>
             <img
@@ -141,7 +141,7 @@ export function StatsScreen({
               src={`${import.meta.env.BASE_URL}art/icons/checkmark.png`}
               alt=""
             />{" "}
-            {t("{tasks} tasks completed", { tasks: stats.tasks })}
+            {t("Tasks completed: {tasks}", { tasks: stats.tasks })}
           </li>
           <li>
             <img
@@ -149,7 +149,7 @@ export function StatsScreen({
               src={`${import.meta.env.BASE_URL}art/icons/repeat.png`}
               alt=""
             />{" "}
-            {t("{itemsInReview} items in review", {
+            {t("Items in review: {itemsInReview}", {
               itemsInReview: stats.itemsInReview,
             })}
           </li>
@@ -159,7 +159,7 @@ export function StatsScreen({
               src={`${import.meta.env.BASE_URL}art/icons/book_front.png`}
               alt=""
             />{" "}
-            {t("{wordsSaved} words saved", { wordsSaved: stats.wordsSaved })}
+            {t("Words saved: {wordsSaved}", { wordsSaved: stats.wordsSaved })}
           </li>
         </ul>
       </section>
