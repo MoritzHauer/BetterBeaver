@@ -137,7 +137,7 @@ export function ChoiceBoard({
           ? "Choose one."
           : `Choose ${question.selectCount}. (${selected.length}/${question.selectCount})`}
       </p>
-      <ul className="card-list">
+      <ul className="card-list answers">
         {order.map((index) => {
           const choice = question.choices[index]!;
           const isSelected = selected.includes(index);
@@ -159,10 +159,12 @@ export function ChoiceBoard({
                 disabled={disabled}
                 onClick={() => toggle(index)}
               >
-                <span className="option-row">
-                  <span className="option-mark">{isSelected ? "✓" : ""}</span>
-                  <span>{choice}</span>
-                </span>
+                {isSelected && (
+                  <span className="option-mark">
+                    {reveal && !correct.has(index) ? "✕" : "✓"}
+                  </span>
+                )}
+                {choice}
               </button>
               {reveal && why !== undefined ? (
                 <p className="option-why">{why}</p>
@@ -221,7 +223,7 @@ export function AssignBoard({
   return (
     <>
       <QuestionStem stem={question.stem} />
-      <ul className="card-list assign-rows">
+      <ul className="card-list answers assign-rows">
         {order.map((rowIndex) => {
           const row = question.rows[rowIndex]!;
           const answer = chosen[rowIndex] ?? null;

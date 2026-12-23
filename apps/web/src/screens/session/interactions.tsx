@@ -117,7 +117,7 @@ function ChoiceList({
           )}
         </p>
       ) : null}
-      <ul className="card-list">
+      <ul className="card-list answers">
         {choices.map((choice, choiceIndex) => {
           const state =
             picked === null
@@ -666,7 +666,9 @@ function MatchingBoard({
   return (
     <div>
       <div className={`matching-board${stacked ? " stacked" : ""}`}>
-        <ul className={stacked ? "matching-terms" : "card-list"}>
+        <ul
+          className={stacked ? "matching-terms answers" : "card-list answers"}
+        >
           {question.prompts.map((prompt, index) => {
             const cleared = clearedPrompts.has(index);
             return (
@@ -693,7 +695,9 @@ function MatchingBoard({
             );
           })}
         </ul>
-        <ul className={`card-list${stacked ? " matching-definitions" : ""}`}>
+        <ul
+          className={`card-list answers${stacked ? " matching-definitions" : ""}`}
+        >
           {question.answers.map((answer, index) => (
             <li
               key={index}

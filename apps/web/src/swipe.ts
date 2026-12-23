@@ -48,17 +48,25 @@ function ownsSidewaysDrag(target: EventTarget | null, root: Element): boolean {
 export function useSwipe({
   onSwipeLeft,
   onSwipeRight,
+  onDrag,
 }: {
   onSwipeLeft?: () => void;
   onSwipeRight?: () => void;
+  /** The finger's sideways travel while a gesture is under way, so a screen
+   * can follow it; `null` once it ends without becoming a swipe. */
+  onDrag?: (dx: number | null) => void;
 }) {
   const start = useRef<{ x: number; y: number; decided: boolean } | null>(null);
   const cancel = () => {
+    if (start.current?.decided === true) {
+      onDrag?.(null);
+    }
     start.current = null;
   };
 
   return {
     onTouchStart(event: React.TouchEvent) {
+      cancel();
       const touch = event.touches[0];
       start.current =
         touch === undefined ||
@@ -70,7 +78,11 @@ export function useSwipe({
     onTouchMove(event: React.TouchEvent) {
       const from = start.current;
       const touch = event.touches[0];
-      if (from === null || touch === undefined || from.decided) {
+      if (from === null || touch === undefined) {
+        return;
+      }
+      if (from.decided) {
+        onDrag?.(touch.clientX - from.x);
         return;
       }
       const dx = Math.abs(touch.clientX - from.x);
@@ -87,15 +99,16 @@ export function useSwipe({
     onTouchEnd(event: React.TouchEvent) {
       const from = start.current;
       const touch = event.changedTouches[0];
-      cancel();
       if (from === null || touch === undefined) {
         return;
       }
       const dx = touch.clientX - from.x;
       const dy = touch.clientY - from.y;
       if (Math.abs(dx) < SWIPE_DISTANCE || Math.abs(dx) < 2 * Math.abs(dy)) {
+        cancel();
         return;
       }
+      start.current = null;
       if (dx < 0) {
         onSwipeLeft?.();
       } else {
