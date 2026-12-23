@@ -26,7 +26,10 @@ describe("the exercise level table (plan 0025 §2)", () => {
       "recognize-produce": 4,
       picture: 4,
       scramble: 5,
+      // Plan 0029 §3: `scramble`'s and `build`'s acts on a diagram.
+      order: 5,
       build: 6,
+      connect: 6,
       cloze: 7,
       recall: 8,
       write: 9,

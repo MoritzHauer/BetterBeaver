@@ -23,6 +23,8 @@
  * case a block would make `NoteView` render an empty paragraph where it
  * renders nothing today.
  */
+import { DIAGRAM_CLOSE, DIAGRAM_OPEN } from "@betterbeaver/schema";
+
 export type NoteBlock =
   | { kind: "title"; text: string; raw: string }
   | { kind: "heading"; text: string; raw: string }
@@ -36,7 +38,10 @@ export type NoteBlock =
       text: string;
       raw: string;
     }
-  | { kind: "figure"; stem: string; caption: string; raw: string };
+  | { kind: "figure"; stem: string; caption: string; raw: string }
+  /** A fenced diagram (plan 0029 §6); `source` is what `parseDiagram` reads,
+   * kept verbatim. */
+  | { kind: "diagram"; source: string; raw: string };
 
 /** A tinted, glyph-led aside (spec 0021-2 §1). `note` is also the fallback
  * for an unrecognised `[!variant]` tag (rule 4) and for a bare `> quoted
@@ -79,7 +84,7 @@ function splitLines(markdown: string): string[] {
 
 /**
  * Parses a note's raw markdown into blocks: one pass over every line
- * (blank lines included), classifying on the trimmed line while keeping the
+ * (blank lines included; only a diagram's fence reads ahead), classifying on the trimmed line while keeping the
  * untrimmed line for `raw`. Reproduces today's `NoteView` classification
  * exactly (see spec 0021-1 §1c) plus one change: content before the first
  * `# ` line becomes ordinary blocks instead of being discarded —
@@ -98,7 +103,9 @@ export function parseNoteBlocks(markdown: string): NoteBlock[] {
    * first. */
   let pendingPrefix = "";
 
-  for (const raw of splitLines(markdown)) {
+  const lines = splitLines(markdown);
+  for (let i = 0; i < lines.length; i++) {
+    const raw = lines[i] ?? "";
     const trimmed = raw.trim();
 
     if (trimmed === "") {
@@ -110,6 +117,29 @@ export function parseNoteBlocks(markdown: string): NoteBlock[] {
       }
       last = null;
       continue;
+    }
+
+    // The one block that reads ahead: nothing inside a fence is markdown, and
+    // a fence nobody closed is ordinary text (`noteDiagramSources` is the
+    // validator's copy of this rule; a test holds the two together).
+    if (trimmed === DIAGRAM_OPEN) {
+      const close = lines.findIndex(
+        (line, index) => index > i && line.trim() === DIAGRAM_CLOSE,
+      );
+      if (close !== -1) {
+        last = {
+          kind: "diagram",
+          source: lines
+            .slice(i + 1, close)
+            .join("")
+            .replace(/\n$/, ""),
+          raw: pendingPrefix + lines.slice(i, close + 1).join(""),
+        };
+        pendingPrefix = "";
+        blocks.push(last);
+        i = close;
+        continue;
+      }
     }
 
     if (!titleSeen && trimmed.startsWith("# ")) {
@@ -271,6 +301,8 @@ export function renderNoteBlock(block: NoteBlock): string {
     }
     case "figure":
       return `[img:${block.stem}]${block.caption === "" ? "" : ` ${block.caption}`}\n\n`;
+    case "diagram":
+      return `${DIAGRAM_OPEN}\n${block.source}\n${DIAGRAM_CLOSE}\n\n`;
   }
 }
 

@@ -34,6 +34,12 @@ import {
   type Domain,
   type Family,
 } from "./entities.js";
+import { parseDiagram } from "./diagram.js";
+import {
+  isQuestionTaskType,
+  questionProblems,
+  questionTaskType,
+} from "./question.js";
 
 export interface Content {
   topic: Book;
@@ -68,6 +74,8 @@ export interface ValidateContentInput {
   imageStems: string[];
   /** Figure refs found in note markdown, per note, so a dangling one can name its note. */
   noteImageRefs: { noteStem: string; stem: string }[];
+  /** The source of every diagram found in note markdown, per note. */
+  noteDiagrams: { noteStem: string; source: string }[];
   /** The book's domain (plan 0006): domain.json, its entries and families, and its asset stems. */
   domain: unknown;
   entries: unknown[];
@@ -202,6 +210,7 @@ export interface ParsedSet {
   lexiconAudioStems: string[];
   lexiconImageStems: string[];
   noteImageRefs: { noteStem: string; stem: string }[];
+  noteDiagrams: { noteStem: string; source: string }[];
 }
 
 /**
@@ -238,6 +247,7 @@ export function checkReferences(parsed: ParsedSet): string[] {
     lexiconAudioStems,
     lexiconImageStems,
     noteImageRefs,
+    noteDiagrams,
   } = parsed;
 
   // --- uniqueness phase: class (j) duplicate entity ids, class (k) duplicate list entries ---
@@ -540,31 +550,24 @@ export function checkReferences(parsed: ParsedSet): string[] {
       continue;
     }
 
-    // class (af): task/payload pairing (plan 0027 §7). `labels` present
-    // means the question is a row assignment, absent means it is a
-    // select-n; the two task types are mutually exclusive over the one
-    // payload shape, and this is what enforces it. Without the check an
-    // `assign` task over a label-less question would render two blank
-    // category buttons.
+    // class (af): task/payload pairing (plan 0027 §7, plan 0029 §5). The
+    // payload decides which task type plays a question, and this is what
+    // holds an authored task to it. Without the check an `assign` task over
+    // a label-less question would render rows with nothing to assign to.
     //
     // Moved above the owning-unit guard below (was after class (q)): an
     // exam-only task (class (ah)) has no owning unit and would never reach
     // a check placed after that guard, which would silently exempt exactly
     // the tasks an exam depends on.
-    if (task.type === "choice" || task.type === "assign") {
+    if (isQuestionTaskType(task.type)) {
       for (const item of taskItems) {
         if (item.kind !== "question") {
           continue; // kind mismatch already reported under class (o).
         }
-        const hasLabels = item.payload.labels !== undefined;
-        if (task.type === "choice" && hasLabels) {
+        const type = questionTaskType(item.payload);
+        if (type !== task.type) {
           errors.push(
-            `${task.id}: choice task item "${item.id}" has "labels" (a question with labels is an assign question)`,
-          );
-        }
-        if (task.type === "assign" && !hasLabels) {
-          errors.push(
-            `${task.id}: assign task item "${item.id}" has no "labels" (an assign question needs exactly two)`,
+            `${task.id}: ${task.type} task item "${item.id}" is a question of type "${type}" ("labels" and "ask" decide)`,
           );
         }
       }
@@ -742,6 +745,16 @@ export function checkReferences(parsed: ParsedSet): string[] {
     }
   }
 
+  // --- class (ai), notes: a diagram that does not parse (plan 0029 §5) ---
+  for (const { noteStem, source } of noteDiagrams) {
+    const parsedDiagram = parseDiagram(source);
+    if ("error" in parsedDiagram) {
+      errors.push(
+        `${book.code}-note-${noteStem}: diagram: ${parsedDiagram.error}`,
+      );
+    }
+  }
+
   // --- class (n), per task: task items missing the ref their type needs ---
   for (const task of tasks) {
     const requiredAsset = TASK_REQUIRED_ASSET[task.type];
@@ -863,58 +876,15 @@ export function checkReferences(parsed: ParsedSet): string[] {
     }
   }
 
-  // --- class (ae): a `question` payload (plan 0027 §7, numbered after
-  // 0026's (ac)/(ad) rather than the plan's provisional letters).
-  //
-  // Zod already pins the shapes; what it cannot express is the two rules
-  // that make a question answerable. A `choice` question with every option
-  // correct (or none) is degenerate — there is nothing to discriminate, and
-  // the pick count, which is derived from the correct options rather than
-  // authored, would be the whole list or zero. Blank labels would render an
-  // `assign` question as two unlabelled buttons. ---
+  // --- classes (ae), (ai), (aj): a `question` payload that cannot be
+  // answered (plan 0027 §7, plan 0029 §5). ---
   for (const item of items) {
-    if (item.kind !== "question") {
-      continue;
-    }
-    const { options, labels, stem, explanation } = item.payload;
-    if (stem.trim() === "") {
-      errors.push(`${item.id}: question stem is blank`);
-    }
-    if (options.length < 2) {
+    if (item.kind === "question") {
       errors.push(
-        `${item.id}: question has ${options.length} option(s) (needs >= 2)`,
+        ...questionProblems(item.payload).map(
+          (problem) => `${item.id}: ${problem}`,
+        ),
       );
-    }
-    for (const [index, option] of options.entries()) {
-      if (option.text.trim() === "") {
-        errors.push(`${item.id}: question option ${index + 1} is blank`);
-      }
-      if (option.why !== undefined && option.why.trim() === "") {
-        errors.push(`${item.id}: question option ${index + 1} "why" is blank`);
-      }
-    }
-    if (explanation !== undefined && explanation.trim() === "") {
-      errors.push(`${item.id}: question explanation is blank`);
-    }
-    if (labels === undefined) {
-      if (!options.some((option) => option.correct)) {
-        errors.push(
-          `${item.id}: choice question has no correct option (nothing to pick)`,
-        );
-      }
-      if (options.every((option) => option.correct)) {
-        errors.push(
-          `${item.id}: choice question has no incorrect option (every option is correct)`,
-        );
-      }
-    } else {
-      for (const [index, label] of labels.entries()) {
-        if (label.trim() === "") {
-          errors.push(
-            `${item.id}: assign question label ${index + 1} is blank`,
-          );
-        }
-      }
     }
   }
 
@@ -954,9 +924,9 @@ export function checkReferences(parsed: ParsedSet): string[] {
         );
         continue;
       }
-      if (task.type !== "choice" && task.type !== "assign") {
+      if (!isQuestionTaskType(task.type)) {
         errors.push(
-          `${exam.id}: task "${task.id}" is of type "${task.type}" (an exam holds only choice/assign tasks)`,
+          `${exam.id}: task "${task.id}" is of type "${task.type}" (an exam holds only questions)`,
         );
         continue;
       }
@@ -1321,6 +1291,7 @@ export function validateContent(
     lexiconAudioStems: input.lexiconAudioStems,
     lexiconImageStems: input.lexiconImageStems,
     noteImageRefs: input.noteImageRefs,
+    noteDiagrams: input.noteDiagrams,
   };
   const errors = checkReferences(parsed);
   if (errors.length > 0) {

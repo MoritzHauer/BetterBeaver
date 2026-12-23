@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import type { Item } from "@betterbeaver/schema";
 import { NoteView } from "./NoteView";
 import type { TapLookup } from "./TappableText";
@@ -147,5 +147,35 @@ describe("NoteView", () => {
     const figure = container.querySelector("figure.note-figure");
     expect(figure?.querySelector("img")).toBeNull();
     expect(figure?.querySelector("figcaption")?.textContent).toBe("Gone.");
+  });
+
+  it("draws a diagram, and says what a tapped box is (plan 0029 §6)", () => {
+    render(
+      <NoteView
+        markdown={
+          "# T\n\n```mermaid\nflowchart TD\n  a[Page] --> b[Store]\n  %% b: Keeps things.\n```\n"
+        }
+        lookup={lookup}
+        bookId="t"
+      />,
+    );
+    // Only a box with something to say is a button.
+    expect(screen.queryByRole("button", { name: "Page" })).toBeNull();
+    expect(screen.queryByText("Keeps things.")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Store" }));
+    expect(document.querySelector(".diagram-about")?.textContent).toBe(
+      "Store: Keeps things.",
+    );
+  });
+
+  it("shows the source of a diagram it cannot read", () => {
+    const { container } = render(
+      <NoteView
+        markdown={"# T\n\n```mermaid\npie title Pets\n```\n"}
+        lookup={lookup}
+        bookId="t"
+      />,
+    );
+    expect(container.querySelector("pre")?.textContent).toBe("pie title Pets");
   });
 });

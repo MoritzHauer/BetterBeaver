@@ -27,6 +27,7 @@ import { NOTE_ICONS } from "../content/noteIcons";
 import { RowActions } from "../screens/edit/fields";
 import { AddWordForm } from "./AddWordForm";
 import { PlusIcon } from "./icons";
+import { NoteDiagram } from "./NoteDiagram";
 import { CALLOUT_ICON, ProseBlock } from "./NoteView";
 import { Sheet } from "./Sheet";
 import { SettingsSheet } from "./SettingsSheet";
@@ -111,6 +112,11 @@ type FocusTarget =
       row: number;
       col: number;
     };
+
+/** What "+ Diagram" starts from: one of everything a first diagram needs. */
+const NEW_DIAGRAM = `flowchart TD
+  a[First box] --> b[Second box]
+  %% a: What to know about the first box.`;
 
 function updateAt<T>(arr: T[], index: number, fn: (item: T) => T): T[] {
   return arr.map((item, i) => (i === index ? fn(item) : item));
@@ -364,7 +370,7 @@ export function NoteEditor({
   };
 
   const addBlock = (
-    kind: "paragraph" | "heading" | "list" | "table" | "callout",
+    kind: "paragraph" | "heading" | "list" | "table" | "callout" | "diagram",
   ) => {
     // Seeds must be non-empty: `renderNoteBlock` on an empty paragraph is
     // just "\n\n" (no block for the next parse to find — it gets absorbed
@@ -387,13 +393,15 @@ export function NoteEditor({
             ? { kind: "list", items: ["New item"], raw: "" }
             : kind === "table"
               ? { kind: "table", rows: [[""]], raw: "" }
-              : {
-                  kind: "callout",
-                  variant: "note",
-                  title: "",
-                  text: "New callout",
-                  raw: "",
-                };
+              : kind === "diagram"
+                ? { kind: "diagram", source: NEW_DIAGRAM, raw: "" }
+                : {
+                    kind: "callout",
+                    variant: "note",
+                    title: "",
+                    text: "New callout",
+                    raw: "",
+                  };
     commitEdit([...blocks, fresh], blocks.length);
   };
 
@@ -419,6 +427,19 @@ export function NoteEditor({
     commitEdit(
       updateAt(blocks, index, (b) =>
         b.kind === "figure" ? { ...b, caption } : b,
+      ),
+      index,
+    );
+  };
+
+  /** Typed as text, drawn underneath (plan 0029 §6). A closing fence inside
+   * the source would end the block early, so its characters cannot be typed. */
+  const editDiagram = (index: number, source: string) => {
+    commitEdit(
+      updateAt(blocks, index, (b) =>
+        b.kind === "diagram"
+          ? { ...b, source: source.replace(/`{3,}/g, "") }
+          : b,
       ),
       index,
     );
@@ -958,6 +979,19 @@ export function NoteEditor({
                     onChange={(e) => editFigureCaption(index, e.target.value)}
                   />
                 </div>
+              ) : block.kind === "diagram" ? (
+                <div className="note-editor-diagram-block">
+                  <textarea
+                    aria-label="Diagram as text"
+                    rows={Math.max(4, block.source.split("\n").length + 1)}
+                    spellCheck={false}
+                    autoCapitalize="off"
+                    value={block.source}
+                    onFocus={blurToolbar}
+                    onChange={(e) => editDiagram(index, e.target.value)}
+                  />
+                  <NoteDiagram source={block.source} editing />
+                </div>
               ) : (
                 <div className="note-editor-table-block">
                   <table className="vocab-table">
@@ -1107,6 +1141,9 @@ export function NoteEditor({
         </button>
         <button type="button" onClick={() => addBlock("callout")}>
           <PlusIcon /> Box
+        </button>
+        <button type="button" onClick={() => addBlock("diagram")}>
+          <PlusIcon /> Diagram
         </button>
         <button
           type="button"

@@ -63,8 +63,11 @@ type QuestionItemLike = {
   kind: "question";
   payload: {
     stem: string;
-    options: { text: string; correct: boolean; why?: string }[];
+    options?: { text: string; correct: boolean; why?: string }[];
     labels?: [string, string];
+    diagram?: string;
+    marks?: string[];
+    ask?: "sort" | "connect" | "order";
     explanation?: string;
     generated?: boolean;
     explanationGenerated?: boolean;
@@ -246,6 +249,7 @@ function makeFixture() {
     audioStems: string[];
     imageStems: string[];
     noteImageRefs: { noteStem: string; stem: string }[];
+    noteDiagrams: { noteStem: string; source: string }[];
     domain: DomainLike;
     entries: ItemLike[];
     families: FamilyLike[];
@@ -262,6 +266,7 @@ function makeFixture() {
     audioStems: [] as string[],
     imageStems: [] as string[],
     noteImageRefs: [] as { noteStem: string; stem: string }[],
+    noteDiagrams: [] as { noteStem: string; source: string }[],
     domain,
     entries,
     families,
@@ -1558,7 +1563,7 @@ describe("authored questions and exams (plan 0027)", () => {
     const { input, question } = withExam();
     question.payload.labels = ["Richtig", "Falsch"];
     expect(expectErrors(validateContent(input)).join("\n")).toContain(
-      'choice task item "ky-item-q1" has "labels"',
+      'choice task item "ky-item-q1" is a question of type "assign"',
     );
   });
 
@@ -1566,7 +1571,7 @@ describe("authored questions and exams (plan 0027)", () => {
     const { input, rowQuestion } = withExam();
     delete rowQuestion.payload.labels;
     expect(expectErrors(validateContent(input)).join("\n")).toContain(
-      'assign task item "ky-item-q2" has no "labels"',
+      'assign task item "ky-item-q2" is a question of type "choice"',
     );
   });
 
@@ -1574,7 +1579,7 @@ describe("authored questions and exams (plan 0027)", () => {
 
   it("rejects a choice question with every option correct", () => {
     const { input, question } = withExam();
-    for (const option of question.payload.options) {
+    for (const option of question.payload.options!) {
       option.correct = true;
     }
     expect(expectErrors(validateContent(input)).join("\n")).toContain(
@@ -1584,7 +1589,7 @@ describe("authored questions and exams (plan 0027)", () => {
 
   it("rejects a choice question with no correct option", () => {
     const { input, question } = withExam();
-    for (const option of question.payload.options) {
+    for (const option of question.payload.options!) {
       option.correct = false;
     }
     expect(expectErrors(validateContent(input)).join("\n")).toContain(
@@ -1603,10 +1608,8 @@ describe("authored questions and exams (plan 0027)", () => {
   it("rejects a question with one option", () => {
     const { input, question } = withExam();
     question.payload.options = [{ text: "Only", correct: true }];
-    // Caught by the zod shape first (`.min(2)`), which is phase 1 — the
-    // point is that it never reaches content, not which phase says so.
     expect(expectErrors(validateContent(input)).join("\n")).toContain(
-      "ky-item-q1",
+      "ky-item-q1: question has 1 option(s) (needs >= 2)",
     );
   });
 
@@ -1694,7 +1697,7 @@ describe("authored questions and exams (plan 0027)", () => {
   it("accepts a question with why and explanation", () => {
     const { input, question } = withExam();
     question.payload.explanation = "Presentation and Domain are layers.";
-    question.payload.options[0]!.why = "It is a layer.";
+    question.payload.options![0]!.why = "It is a layer.";
     expect("content" in validateContent(input)).toBe(true);
   });
 
@@ -1708,9 +1711,38 @@ describe("authored questions and exams (plan 0027)", () => {
 
   it("rejects a blank option why", () => {
     const { input, question } = withExam();
-    question.payload.options[0]!.why = "   ";
+    question.payload.options![0]!.why = "   ";
     expect(expectErrors(validateContent(input)).join("\n")).toContain(
       'question option 1 "why" is blank',
+    );
+  });
+
+  // --- plan 0029: diagrams (the payload rules are in question.test.ts) ---
+
+  it("accepts a diagram question in a unit and in an exam", () => {
+    const { input, rowQuestion, assignTask } = withExam();
+    rowQuestion.payload = {
+      stem: "Connect the boxes",
+      diagram: "flowchart TD\n a[A] --> b[B]",
+      ask: "connect",
+    };
+    assignTask.type = "connect";
+    expect("content" in validateContent(input)).toBe(true);
+  });
+
+  it("names the item, the option and the line of a broken diagram", () => {
+    const { input, question } = withExam();
+    question.payload.diagram = "flowchart TD\n a ==> b";
+    expect(expectErrors(validateContent(input)).join("\n")).toContain(
+      'ky-item-q1: diagram: line 2: cannot read "==> b"',
+    );
+  });
+
+  it("names the note of a broken diagram", () => {
+    const { input } = withExam();
+    input.noteDiagrams.push({ noteStem: "intro", source: "flowchart TD" });
+    expect(expectErrors(validateContent(input)).join("\n")).toContain(
+      "ky-note-intro: diagram: line 1: the diagram has no boxes",
     );
   });
 
@@ -1804,7 +1836,7 @@ describe("authored questions and exams (plan 0027)", () => {
     const { input, question } = withExamOnlyTask();
     question.payload.labels = ["Richtig", "Falsch"];
     expect(expectErrors(validateContent(input)).join("\n")).toContain(
-      'choice task item "ky-item-q1" has "labels"',
+      'choice task item "ky-item-q1" is a question of type "assign"',
     );
   });
 });

@@ -18,7 +18,11 @@ import type {
   Exercise,
   PracticeDepth,
 } from "@betterbeaver/schema";
-import { EXERCISES, PRACTICE_DEPTHS } from "@betterbeaver/schema";
+import {
+  EXERCISES,
+  noteDiagramSources,
+  PRACTICE_DEPTHS,
+} from "@betterbeaver/schema";
 import { noteImageStems } from "./noteBlocks.js";
 import type { AssetStems } from "./documentSource.js";
 
@@ -171,8 +175,18 @@ function draftQuestionPayload(p: Record<string, unknown>): QuestionPayload {
         ...(typeof option.why === "string" && option.why !== ""
           ? { why: option.why }
           : {}),
+        ...(typeof option.diagram === "string" && option.diagram !== ""
+          ? { diagram: option.diagram }
+          : {}),
       };
     }),
+    ...(typeof p.diagram === "string" && p.diagram !== ""
+      ? { diagram: p.diagram }
+      : {}),
+    ...(ids(p.marks).length > 0 ? { marks: ids(p.marks) } : {}),
+    ...(p.ask === "sort" || p.ask === "connect" || p.ask === "order"
+      ? { ask: p.ask }
+      : {}),
     // Exactly two, or none: a one-label or three-label draft is a `choice`
     // question mid-edit, not an `assign` question with a broken tuple.
     ...(labels.length === 2
@@ -458,6 +472,13 @@ export function draftContent(
     })),
   );
 
+  const noteDiagrams = arr(b.notes).flatMap((note) =>
+    noteDiagramSources(str(obj(note).markdown)).map((source) => ({
+      noteStem: str(obj(note).stem),
+      source,
+    })),
+  );
+
   const parsed: ParsedSet = {
     book: draftedBook,
     lessons,
@@ -475,6 +496,7 @@ export function draftContent(
     lexiconAudioStems: assets.audioByDomain.get(draftedDomain.id) ?? [],
     lexiconImageStems: assets.imageByDomain.get(draftedDomain.id) ?? [],
     noteImageRefs,
+    noteDiagrams,
   };
 
   // §2c: Content.items is book items plus the domain entries this book's

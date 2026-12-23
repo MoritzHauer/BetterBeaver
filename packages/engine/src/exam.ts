@@ -9,13 +9,18 @@
  * only through the ordinary practice session the report offers.
  */
 import type { Content, Exam, ExamRuleset, Item } from "@betterbeaver/schema";
-import type { AssignQuestion, ChoiceQuestion } from "./session.js";
+import {
+  type AuthoredQuestion,
+  countMarks,
+  isFullMarks,
+  type QuestionAnswer,
+} from "./question.js";
 
 /**
  * The `question` item one exam entry asks, resolved through its task.
  *
  * Validated content guarantees the chain — class (ag) proves every `taskId`
- * resolves to a one-item `choice`/`assign` task — so `undefined` means a
+ * resolves to a one-item question task — so `undefined` means a
  * draft or a half-broken document, and every caller degrades rather than
  * throwing.
  */
@@ -54,17 +59,6 @@ export function examIsGenerated(exam: Exam, content: Content): boolean {
   );
 }
 
-/**
- * One question's answer as the runner holds it.
- *
- * A `choice` answer is the selected option indices; an `assign` answer is one
- * label index per row, `null` for a row left blank. Both are exactly what the
- * shared boards produce, so the runner stores what it renders.
- */
-export type ExamAnswer =
-  | { kind: "choice"; selected: number[] }
-  | { kind: "assign"; chosen: (number | null)[] };
-
 /** What one question was worth and what it scored. */
 export interface ExamQuestionResult {
   taskId: string;
@@ -72,11 +66,11 @@ export interface ExamQuestionResult {
   scored: number;
   /** Full marks — the report's per-question tick, not a pass/fail of its own. */
   correct: boolean;
-  /** Marks required: the correct-option count for `choice`, the row count for
-   * `assign`. Derived from the question, never authored (§1). */
+  /** Marks required (`countMarks`): derived from the question, never authored
+   * (§1). */
   required: number;
-  /** Marks given that were right, and marks given that were wrong. An
-   * unanswered `assign` row is neither. */
+  /** Marks given that were right, and marks given that were wrong. A blank
+   * row or position is neither. */
   right: number;
   wrong: number;
 }
@@ -88,51 +82,6 @@ export interface ExamResult {
   /** `total / maxPoints` as a percentage, 0 when the exam is worth nothing. */
   percentage: number;
   passed: boolean;
-}
-
-/**
- * The marks one answer gets right and wrong, against the authored truth.
- *
- * For `choice` the marks are the selected options. For `assign` the marks are
- * the answered rows: a blank row is neither right nor wrong, so it contributes
- * nothing and costs nothing — which is the iSAQB rule for a blank row, falling
- * out of the counting rather than special-cased.
- */
-function countMarks(
-  question: ChoiceQuestion | AssignQuestion,
-  answer: ExamAnswer | undefined,
-): { right: number; wrong: number; required: number } {
-  if (question.kind === "choice") {
-    const required = question.correctIndices.length;
-    if (answer === undefined || answer.kind !== "choice") {
-      return { right: 0, wrong: 0, required };
-    }
-    const correct = new Set(question.correctIndices);
-    const selected = [...new Set(answer.selected)];
-    return {
-      required,
-      right: selected.filter((index) => correct.has(index)).length,
-      wrong: selected.filter((index) => !correct.has(index)).length,
-    };
-  }
-  const required = question.rows.length;
-  if (answer === undefined || answer.kind !== "assign") {
-    return { right: 0, wrong: 0, required };
-  }
-  let right = 0;
-  let wrong = 0;
-  for (const [row, correct] of question.correctLabelIndex.entries()) {
-    const chosen = answer.chosen[row] ?? null;
-    if (chosen === null) {
-      continue;
-    }
-    if (chosen === correct) {
-      right++;
-    } else {
-      wrong++;
-    }
-  }
-  return { right, wrong, required };
 }
 
 /**
@@ -173,13 +122,13 @@ function scoreQuestion(
  * `questionsByTaskId` is the built question per exam entry — the runner
  * already has them, and passing them in keeps this function free of content
  * lookup. An entry with no question (impossible in validated content, where
- * class (ag) proves every `taskId` resolves to a one-item `choice`/`assign`
+ * class (ag) proves every `taskId` resolves to a one-item question
  * task) scores 0 rather than throwing, so a half-broken draft still reports.
  */
 export function scoreExam(
   exam: Exam,
-  questionsByTaskId: ReadonlyMap<string, ChoiceQuestion | AssignQuestion>,
-  answersByTaskId: ReadonlyMap<string, ExamAnswer>,
+  questionsByTaskId: ReadonlyMap<string, AuthoredQuestion>,
+  answersByTaskId: ReadonlyMap<string, QuestionAnswer>,
 ): ExamResult {
   const questions = exam.questions.map((entry): ExamQuestionResult => {
     const question = questionsByTaskId.get(entry.taskId);
@@ -194,10 +143,8 @@ export function scoreExam(
         wrong: 0,
       };
     }
-    const { right, wrong, required } = countMarks(
-      question,
-      answersByTaskId.get(entry.taskId),
-    );
+    const marks = countMarks(question, answersByTaskId.get(entry.taskId));
+    const { right, wrong, required } = marks;
     const scored = scoreQuestion(
       entry.points,
       right,
@@ -209,7 +156,7 @@ export function scoreExam(
       taskId: entry.taskId,
       points: entry.points,
       scored,
-      correct: right === required && wrong === 0,
+      correct: isFullMarks(marks),
       required,
       right,
       wrong,

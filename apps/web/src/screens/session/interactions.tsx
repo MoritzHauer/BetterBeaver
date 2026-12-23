@@ -13,20 +13,21 @@
 import { useId, useRef, useState } from "react";
 import type { FormEvent } from "react";
 import type {
-  AssignQuestion,
+  AuthoredQuestion,
   BuildQuestion,
-  ChoiceQuestion,
   MatchingQuestion,
   Question,
   QuestionOutcome,
   ScrambleQuestion,
 } from "@betterbeaver/engine";
 import {
-  checkAssignAnswer,
-  checkChoiceAnswer,
+  blankAnswer,
   checkMatchingPair,
   checkScrambleAnswer,
   checkTypedAnswer,
+  countMarks,
+  isAnswered,
+  isFullMarks,
   matchingOutcomes,
   resolveToken,
 } from "@betterbeaver/engine";
@@ -45,7 +46,8 @@ import {
   keyboardPlatform,
 } from "../../components/KeyboardSetupCard";
 import { ActionBar, VerdictBar, type Verdict } from "./ActionBar";
-import { AssignBoard, ChoiceBoard, QuestionFeedback } from "./questionInputs";
+import { QuestionBoard } from "./QuestionBoard";
+import { QuestionFeedback } from "./questionInputs";
 
 function AudioPlayer({ bookId, stem }: { bookId: string; stem: string }) {
   const url = getAssetUrl(bookId, "audio", stem);
@@ -727,10 +729,10 @@ function MatchingBoard({
  * Check, see the truth, move on.
  *
  * Grading here is the ordinary auto path — wrong is quality 2, correct is 4
- * — and **partial correctness counts as wrong**, which is what
- * `checkChoiceAnswer`/`checkAssignAnswer` implement. The exam's partial
- * credit is a different calculation on a different surface (`scoreExam`),
- * and it writes no SRS state at all.
+ * — and **partial correctness counts as wrong** for the scheduler. The bar
+ * still says how much was right (plan 0029 §4): two of three arrows is not
+ * the same news as none. The exam's partial credit is a different calculation
+ * on a different surface (`scoreExam`), and it writes no SRS state at all.
  *
  * The board itself is shared with the exam runner; only this policy is not.
  */
@@ -739,15 +741,12 @@ function AuthoredQuestionView({
   applyAuto,
   advance,
 }: {
-  question: ChoiceQuestion | AssignQuestion;
+  question: AuthoredQuestion;
   applyAuto: (unitId: string, correct: boolean) => Promise<void>;
   advance: () => void;
 }) {
-  const [selected, setSelected] = useState<number[]>([]);
-  const [chosen, setChosen] = useState<(number | null)[]>(
-    question.kind === "assign" ? question.rows.map(() => null) : [],
-  );
-  const [checked, setChecked] = useState<boolean | null>(null);
+  const [answer, setAnswer] = useState(() => blankAnswer(question));
+  const [checked, setChecked] = useState(false);
   // Fresh per card, so a question met again lists its options in a new order.
   const [shuffleSalt] = useState(() => String(Math.random()));
 
@@ -755,53 +754,33 @@ function AuthoredQuestionView({
   // in practice an incomplete answer grades as wrong, and letting a stray
   // tap on Check spend the word's repetition on a half-filled board would
   // punish the interaction rather than the recall.
-  const complete =
-    question.kind === "choice"
-      ? selected.length === question.selectCount
-      : chosen.every((row) => row !== null);
+  const complete = isAnswered(question, answer);
+  const marks = countMarks(question, answer);
 
   async function check() {
-    if (checked !== null || !complete) {
+    if (checked || !complete) {
       return;
     }
-    const correct =
-      question.kind === "choice"
-        ? checkChoiceAnswer(question, selected)
-        : checkAssignAnswer(question, chosen);
-    setChecked(correct);
-    await applyAuto(question.unitId, correct);
+    setChecked(true);
+    await applyAuto(question.unitId, isFullMarks(marks));
   }
 
   return (
     <>
-      {question.kind === "choice" ? (
-        <ChoiceBoard
-          question={question}
-          selected={selected}
-          onChange={setSelected}
-          reveal={checked !== null}
-          disabled={checked !== null}
-          whys={checked !== null ? question.whys : undefined}
-          shuffleSalt={shuffleSalt}
-        />
-      ) : (
-        <AssignBoard
-          question={question}
-          chosen={chosen}
-          onChange={setChosen}
-          reveal={checked !== null}
-          disabled={checked !== null}
-          whys={checked !== null ? question.whys : undefined}
-          shuffleSalt={shuffleSalt}
-        />
-      )}
-      {checked !== null ? (
+      <QuestionBoard
+        question={question}
+        answer={answer}
+        onChange={setAnswer}
+        reveal={checked}
+        shuffleSalt={shuffleSalt}
+      />
+      {checked ? (
         <QuestionFeedback
           explanation={question.explanation}
           generated={question.explanationGenerated}
         />
       ) : null}
-      {checked === null ? (
+      {!checked ? (
         <ActionBar>
           <button className="primary" disabled={!complete} onClick={check}>
             Check
@@ -809,8 +788,18 @@ function AuthoredQuestionView({
         </ActionBar>
       ) : (
         <VerdictBar
-          verdict={checked ? "correct" : "incorrect"}
-          detail="Not quite — the correct answer is marked."
+          verdict={
+            isFullMarks(marks)
+              ? "correct"
+              : marks.right > 0
+                ? "partial"
+                : "incorrect"
+          }
+          detail={
+            marks.right > 0
+              ? `Partly right: ${marks.right} of ${marks.required}. The correct answer is marked.`
+              : "Not quite — the correct answer is marked."
+          }
           advance={advance}
         />
       )}
@@ -852,11 +841,20 @@ export function questionInstruction(question: Question): string {
     case "write":
       return "Type the matching term";
     case "choice":
+      if (question.parts !== undefined) {
+        return "Answer on the diagram";
+      }
       return question.selectCount === 1
         ? "Choose one answer"
         : `Choose ${question.selectCount} answers`;
     case "assign":
-      return "Sort each statement";
+      return question.sorts !== undefined
+        ? "Sort each part"
+        : "Sort each statement";
+    case "order":
+      return "Put the messages in order";
+    case "connect":
+      return "Draw the arrows";
     default:
       question satisfies never;
       throw new Error(`unknown question kind: ${(question as Question).kind}`);
@@ -1057,6 +1055,8 @@ export function renderInteraction(
       );
     case "choice":
     case "assign":
+    case "order":
+    case "connect":
       return (
         <AuthoredQuestionView
           key={question.unitId}
