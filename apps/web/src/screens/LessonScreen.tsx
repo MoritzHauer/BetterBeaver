@@ -37,6 +37,7 @@ export function LessonScreen({
   onSelectUnit,
   onPracticeTask,
   onEdit,
+  onAsk,
   onBack,
 }: {
   content: Content;
@@ -50,6 +51,8 @@ export function LessonScreen({
   onPracticeTask: (target: PracticeTarget) => void;
   /** Authors only (plan 0012): opens this lesson in the editor. */
   onEdit?: () => void;
+  /** Opens the AI chat (plan 0029); absent while editing. */
+  onAsk?: () => void;
   onBack: () => void;
 }) {
   // Ahead of the unknown-lesson early return below: hooks cannot be
@@ -137,6 +140,16 @@ export function LessonScreen({
           />{" "}
           {content.topic.title}
         </button>
+        {onAsk !== undefined && (
+          <button className="plain ask-button" onClick={onAsk}>
+            <img
+              className="icon-glyph"
+              src={`${import.meta.env.BASE_URL}art/icons/beaver_chatting.png`}
+              alt=""
+            />{" "}
+            Ask
+          </button>
+        )}
         {onEdit !== undefined && (
           <button className="plain" onClick={onEdit}>
             <img

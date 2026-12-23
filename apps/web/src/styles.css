@@ -2648,3 +2648,168 @@ main.exam {
 .exam-verdict.passed {
   color: var(--correct-border);
 }
+
+/* AI chat (plan 0029). The input sits in the shared `.action-bar`, so the
+ * screen reserves the same room under its content as a unit does. */
+main.chat-screen {
+  padding-bottom: 9rem;
+}
+.chat-screen .screen-header h1,
+.chat-screen .screen-header p {
+  margin: 0;
+}
+.chat-screen .screen-header h1 {
+  font-size: 1.15rem;
+}
+.ask-button {
+  margin-left: auto;
+  white-space: nowrap;
+}
+.chat-art {
+  display: block;
+  width: 10rem;
+  height: 7.5rem;
+  object-fit: contain;
+  margin: 0.5rem auto;
+}
+.chat-card {
+  margin: 1rem 0;
+  padding: 1rem;
+}
+.chat-card h2 {
+  margin: 0;
+  font-size: 1.15rem;
+}
+.chat-card > .primary,
+.chat-not-now {
+  width: 100%;
+}
+.chat-badge {
+  display: inline-block;
+  margin-left: 0.25rem;
+  padding: 0.05rem 0.5rem;
+  border: 1px solid var(--accent);
+  border-radius: 999px;
+  color: var(--accent);
+  font-size: 0.75rem;
+  font-weight: 700;
+  vertical-align: middle;
+}
+
+/* Hangs from the header's right edge without a header of its own to sit in:
+ * the menu belongs to the conversation, and the header is drawn before one
+ * exists. */
+.chat-menu {
+  position: absolute;
+  top: 0.75rem;
+  right: max(0.5rem, calc(50vw - 30ch + 0.5rem));
+  z-index: 2;
+  text-align: right;
+}
+.chat-menu > summary {
+  padding: 0.5rem;
+}
+.chat-menu .grade-buttons {
+  flex-direction: column;
+  gap: 0;
+  padding: 0.5rem;
+  background: var(--card-bg);
+  border: 1px solid var(--card-border);
+  border-radius: 0.5rem;
+}
+.chat-notice {
+  display: flex;
+  gap: 0.6rem;
+  padding: 0.75rem;
+  border: 1px solid var(--vocab);
+  border-radius: 0.75rem;
+  background: var(--callout-note-bg);
+  font-size: 0.9rem;
+}
+.chat-log {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+  margin: 1rem 0;
+  padding: 0;
+  list-style: none;
+}
+.chat-log p {
+  margin: 0 0 0.6rem;
+  overflow-wrap: anywhere;
+}
+.chat-question {
+  align-self: flex-end;
+  max-width: 85%;
+  padding: 0.6rem 0.9rem;
+  border-radius: 1rem 1rem 0.25rem 1rem;
+  background: var(--callout-tip-bg);
+}
+.chat-question p:last-child {
+  margin: 0;
+}
+.chat-answer {
+  display: flex;
+  gap: 0.6rem;
+}
+.chat-answer > img {
+  flex: none;
+  width: 2.25rem;
+  height: 1.75rem;
+  object-fit: contain;
+}
+.chat-answer > div {
+  min-width: 0;
+}
+.chat-source {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  padding: 0.25rem 0.8rem;
+  border-radius: 999px;
+  color: var(--accent);
+  font-size: 0.85rem;
+}
+.chat-answer .chips {
+  gap: 0.5rem;
+  margin-bottom: 0.5rem;
+}
+.chat-suggestions {
+  gap: 0.5rem;
+}
+.chat-suggestions button {
+  padding: 0.4rem 0.9rem;
+  border-radius: 999px;
+  background: var(--bg);
+  font-size: 0.9rem;
+}
+/* What `scrollIntoView` aims at: the bar covers the bottom of the page. */
+.chat-end {
+  scroll-margin-bottom: 9rem;
+}
+/* For screen readers only. */
+.chat-spoken {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+.chat-input {
+  display: flex;
+  gap: 0.5rem;
+}
+.action-bar .chat-input button {
+  flex: none;
+  width: 3rem;
+}
+.ai-model {
+  display: flex;
+  gap: 0.6rem;
+  margin: 0.75rem 0;
+}
+.ai-model .status {
+  display: block;
+}

@@ -1,9 +1,9 @@
 /**
- * Shared IndexedDB opener for the content database (plan 0017 §2). Two
+ * Shared IndexedDB opener for the content database (plan 0017 §2). Three
  * object stores live here: `documents` (backend + bundled content, evictable
- * and re-downloadable) and `private` (user-authored Books that exist nowhere
- * else). They are deliberately separate stores rather than one store with a
- * provenance flag, so that the cache sweeps — `clearCachedDocuments` behind
+ * and re-downloadable), `private` (user-authored Books that exist nowhere
+ * else) and `chats` (AI chats, plan 0029). They are deliberately separate
+ * stores rather than one store with a provenance flag, so that the cache sweeps — `clearCachedDocuments` behind
  * "erase all my data", and `purgeUnmembered` on Remove — cannot reach
  * private content by construction rather than by remembering a boolean.
  * (Settings' "Refresh content" was a third sweep until it stopped emptying
@@ -15,10 +15,11 @@
 import { recordNav } from "../nav-diary";
 
 const DB_NAME = "bb-content";
-const DB_VERSION = 2;
+const DB_VERSION = 3;
 
 export const DOCUMENTS_STORE = "documents";
 export const PRIVATE_STORE = "private";
+export const CHATS_STORE = "chats";
 
 /** How long an open may take before it is called a failure. Generous by an
  * order of magnitude — a real open is milliseconds, cold cache included —
@@ -61,13 +62,16 @@ export function openContentDb(): Promise<IDBDatabase> {
 
     request.onupgradeneeded = () => {
       const db = request.result;
-      // Idempotent: runs for a fresh install (no stores) and for a v1
-      // install (documents already present, private missing).
+      // Idempotent: runs for a fresh install (no stores) and for an older one
+      // that has some of them already.
       if (!db.objectStoreNames.contains(DOCUMENTS_STORE)) {
         db.createObjectStore(DOCUMENTS_STORE, { keyPath: "id" });
       }
       if (!db.objectStoreNames.contains(PRIVATE_STORE)) {
         db.createObjectStore(PRIVATE_STORE, { keyPath: "id" });
+      }
+      if (!db.objectStoreNames.contains(CHATS_STORE)) {
+        db.createObjectStore(CHATS_STORE, { keyPath: "id" });
       }
     };
     request.onsuccess = () => finish(() => resolve(request.result));

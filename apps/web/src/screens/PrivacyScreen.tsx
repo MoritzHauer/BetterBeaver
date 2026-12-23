@@ -3,8 +3,9 @@
  * Every claim here is checked against the code: `content/source.ts` (catalog
  * fetch on launch), `backend/storage.ts` (assets), `backend/feedback.ts` +
  * `identity.ts` (device id, display name), `backend/supabase.ts`
- * (magic-link author accounts), `offline.ts` (what offline mode does and does
- * not cover). Change any of those and this page has to change with them.
+ * (magic-link author accounts), `ai/` (the chat and its models), `offline.ts`
+ * (what offline mode does and does not cover). Change any of those and this
+ * page has to change with them.
  *
  * Controller identity lives in the Impressum and is not duplicated here.
  */
@@ -37,6 +38,21 @@ export function PrivacyScreen({ onBack }: { onBack: () => void }) {
           it if we wanted to. Use Export in Vocabulary for backups: clearing
           your browser's data for this site deletes it with no copy anywhere
           else.
+        </p>
+
+        <h2>AI on this device</h2>
+        <p>
+          Ask answers questions about a Book with an AI model that runs on your
+          device. Your questions, the answers and the Book&rsquo;s content are
+          not sent anywhere. Chats are saved in your browser until you delete
+          them in the chat or in Settings, and they are not part of an export.
+        </p>
+        <p>
+          The model comes from the maker of your browser: Chrome downloads it
+          from Google when you tap Download, and Google sees your IP address
+          while it does. We get no data from this. If you copy a question to
+          another AI app instead, what you paste there goes to that app&rsquo;s
+          provider under its own rules.
         </p>
 
         <h2>Hosting</h2>

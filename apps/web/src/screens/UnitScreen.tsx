@@ -903,6 +903,7 @@ export function UnitScreen({
   onPinNote,
   isNotePinned,
   onEdit,
+  onAsk,
   onBack,
   startAtEnd,
   startAtPage,
@@ -932,6 +933,9 @@ export function UnitScreen({
   /** Authors only (plan 0012): opens this unit in the editor — or the
    * currently shown theory note, when the Theory page is open. */
   onEdit?: (target?: { noteStem?: string }) => void;
+  /** Opens the AI chat (plan 0029), with the page to come back to; absent
+   * while editing. */
+  onAsk?: (page: string | undefined) => void;
   onBack: () => void;
   /** Opens on the last content page instead of the Overview — how the
    * practice session's back-swipe returns you to where you left the trail. */
@@ -1290,6 +1294,19 @@ export function UnitScreen({
             />
           )}
         </div>
+        {onAsk !== undefined && (
+          <button
+            className="plain ask-button"
+            onClick={() => onAsk(currentPage)}
+          >
+            <img
+              className="icon-glyph"
+              src={`${import.meta.env.BASE_URL}art/icons/beaver_chatting.png`}
+              alt=""
+            />{" "}
+            Ask
+          </button>
+        )}
         {onEdit !== undefined && (
           <button
             className="plain"

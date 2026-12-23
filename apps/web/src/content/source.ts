@@ -1,3 +1,4 @@
+import { deleteBookChats } from "../ai/chat-store";
 import {
   contentIdOf,
   documentId,
@@ -1315,6 +1316,9 @@ export async function initContentSource(): Promise<ContentInit> {
         // sweeps can't reach it by design (plan 0017 §2/§5) — so deleting
         // its own record is the only thing that actually removes it.
         await deletePrivateBook(bookId);
+        // Its chats quote it. A public Book's stay, like its progress does:
+        // it can be added again. Failing here must not keep the Book.
+        await deleteBookChats(bookId).catch(() => {});
       } else {
         const toDelete = [documentId("topic", bookId)];
         if (domainId !== "" && !domainStillReferenced) {

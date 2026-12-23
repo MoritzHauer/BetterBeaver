@@ -28,6 +28,8 @@
  *   #/books/demo/lessons/l1/units/u1/tasks/t1
  *   #/books/demo/lessons/l1/summary
  *   #/books/demo/exams/dx-exam-mock       an exam  (?q=…, ?end=1)
+ *   #/books/demo/ask                       the AI chat; also …/lessons/l1/ask
+ *                                          and …/units/u1/ask
  *   #/domains/demo/review
  *   #/library #/author #/settings #/stats #/about #/impressum #/privacy
  *
@@ -132,6 +134,14 @@ export type Screen =
   // Lesson summary (plan 0020 §5): shown after the unit session that
   // completed the lesson. Derived tiles only — nothing is persisted for it.
   | { screen: "lesson-summary"; bookId: string; lessonId: string }
+  // The AI chat (plan 0029) about a unit, a lesson or, with neither id, the
+  // whole Book.
+  | {
+      screen: "chat";
+      bookId: string;
+      lessonId?: string | undefined;
+      unitId?: string | undefined;
+    }
   // Daily Review is domain-scoped (plan 0006): the
   // review queue, lists, and streak all key on the domain now, not the book.
   | { screen: "review"; domainId: string }
@@ -218,6 +228,15 @@ export function toPath(view: View): string {
         practice: screen.practiceTaskIds?.join(","),
         review: on(screen.review),
       })}`;
+    case "chat":
+      return [
+        `/books/${screen.bookId}`,
+        ...(screen.lessonId === undefined
+          ? []
+          : [`lessons/${screen.lessonId}`]),
+        ...(screen.unitId === undefined ? [] : [`units/${screen.unitId}`]),
+        "ask",
+      ].join("/");
     case "review":
       return `/domains/${screen.domainId}/review${flags({ sheet })}`;
     default:
@@ -268,6 +287,9 @@ export function fromPath(path: string): View | null {
         atSettings: query.get("settings") === "1" ? true : undefined,
       });
     }
+    if (rest[1] === "ask" && rest.length === 2) {
+      return view({ screen: "chat", bookId });
+    }
     if (rest[1] === "exams" && rest[2] !== undefined && rest.length === 3) {
       const q = query.get("q");
       const parsed = q === null ? Number.NaN : Number(q);
@@ -298,6 +320,9 @@ export function fromPath(path: string): View | null {
     if (rest[3] === "summary" && rest.length === 4) {
       return view({ screen: "lesson-summary", bookId, lessonId });
     }
+    if (rest[3] === "ask" && rest.length === 4) {
+      return view({ screen: "chat", bookId, lessonId });
+    }
     if (rest[3] !== "units" || rest[4] === undefined) {
       return null;
     }
@@ -312,6 +337,9 @@ export function fromPath(path: string): View | null {
         atEnd: query.get("end") === "1" ? true : undefined,
         atPage: query.get("page") ?? undefined,
       });
+    }
+    if (rest[5] === "ask" && rest.length === 6) {
+      return view({ screen: "chat", bookId, lessonId, unitId });
     }
     if (rest[5] === "practice" && rest.length === 6) {
       return view({

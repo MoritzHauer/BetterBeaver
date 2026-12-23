@@ -1,0 +1,397 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import {
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from "@testing-library/react";
+import type { Content, Item } from "@betterbeaver/schema";
+import type {
+  AiModel,
+  AiRequest,
+  DomainContent,
+  ModelStatus,
+} from "@betterbeaver/engine";
+import type { ChatMessage } from "../ai/chat-store";
+import { prepareModel } from "../ai/choice";
+import { AiSettingsCard } from "../components/AiSettingsCard";
+import type { TapLookup } from "../components/TappableText";
+import { ChatScreen } from "./ChatScreen";
+
+/**
+ * The chat against two fake models (spec 0029-1 §6). That the second one works
+ * with no change to a screen is the point of the model list, so it is what
+ * most of this file is run through.
+ */
+
+const { models, saved } = vi.hoisted(() => ({
+  models: [] as AiModel[],
+  saved: new Map<string, ChatMessage[]>(),
+}));
+vi.mock("../ai/models", () => ({ MODELS: models }));
+// jsdom has no IndexedDB; `ChatScreen.e2e.test.ts` covers the real store.
+vi.mock("../ai/chat-store", async (original) => ({
+  ...(await original<typeof import("../ai/chat-store")>()),
+  readChat: (id: string) => Promise.resolve(saved.get(id) ?? []),
+  saveChat: (id: string, messages: ChatMessage[]) =>
+    Promise.resolve(void saved.set(id, messages)),
+  deleteChat: (id: string) => Promise.resolve(void saved.delete(id)),
+  clearChats: () => Promise.resolve(saved.clear()),
+}));
+
+function fakeModel(
+  id: string,
+  answer: AiModel["answer"],
+  status: ModelStatus = { state: "ready" },
+) {
+  const model = {
+    id,
+    name: `Model ${id}`,
+    about: "A fake.",
+    place: "device" as const,
+    contextTokens: () => Promise.resolve(6000),
+    status: vi.fn(() => Promise.resolve(status)),
+    prepare: vi.fn<AiModel["prepare"]>(() => Promise.resolve()),
+    answer: vi.fn(answer),
+  };
+  models.push(model);
+  return model;
+}
+const says = (text: string) => () => Promise.resolve(text);
+
+const item = (id: string, term: string, definition: string): Item => ({
+  id,
+  kind: "concept",
+  payload: { term, definition },
+  sourceRef: "src",
+});
+const examQuestion: Item = {
+  id: "q",
+  kind: "question",
+  payload: {
+    stem: "Secret exam question?",
+    options: [
+      { text: "Yes", correct: true },
+      { text: "No", correct: false },
+    ],
+  },
+  sourceRef: "src",
+};
+const content: Content = {
+  topic: {
+    id: "b",
+    code: "b",
+    domainId: "d",
+    title: "Book",
+    description: "",
+    lessonIds: ["l"],
+  },
+  lessons: [
+    { id: "l", topicId: "b", title: "Lesson", goal: "", unitIds: ["u"] },
+  ],
+  units: [
+    {
+      id: "u",
+      lessonId: "l",
+      title: "Beaver basics",
+      goal: "Know a beaver",
+      itemIds: ["c1", "c2", "q"],
+      taskIds: ["t"],
+      noteIds: [],
+    },
+  ],
+  items: [
+    item("c1", "Dam", "A wall of logs."),
+    item("c2", "Lodge", "A dome of mud."),
+    examQuestion,
+  ],
+  tasks: [{ id: "t", type: "choice", itemIds: ["q"] }],
+  exams: [
+    {
+      id: "e",
+      topicId: "b",
+      title: "Exam",
+      description: "",
+      questions: [{ taskId: "t", points: 1 }],
+      ruleset: {
+        passPercent: 60,
+        timeLimitMinutes: 10,
+        partialCredit: false,
+        negativeMarking: false,
+      },
+    },
+  ],
+  resources: [],
+  notes: [],
+};
+const general: DomainContent = {
+  domain: {
+    id: "d",
+    code: "d",
+    kind: "general",
+    title: "Domain",
+    glossLanguage: "en",
+  },
+  entries: [],
+  families: [],
+  linksByEntryId: new Map(),
+};
+const lookupFor = (domainContent: DomainContent): TapLookup => ({
+  domainContent,
+  listStore: {} as TapLookup["listStore"],
+  userEntryStore: {} as TapLookup["userEntryStore"],
+});
+const noNotes = () => undefined;
+
+function open(domain = general, isPrivate = false) {
+  const onOpen = vi.fn();
+  render(
+    <ChatScreen
+      content={content}
+      lookup={lookupFor(domain)}
+      scope={{ lessonId: "l", unitId: "u" }}
+      noteMarkdown={noNotes}
+      isPrivate={isPrivate}
+      onOpen={onOpen}
+      onSettings={() => {}}
+      onPrivacy={() => {}}
+      onBack={() => {}}
+    />,
+  );
+  return { onOpen };
+}
+
+async function ask(text: string) {
+  const input = await screen.findByLabelText("Ask about this unit");
+  await waitFor(() => {
+    fireEvent.change(input, { target: { value: text } });
+    expect(
+      screen.getByRole<HTMLButtonElement>("button", { name: "Send" }).disabled,
+    ).toBe(false);
+  });
+  fireEvent.click(screen.getByRole("button", { name: "Send" }));
+}
+
+const log = () => document.querySelector(".chat-log")?.textContent;
+
+beforeEach(() => {
+  localStorage.clear();
+  models.length = 0;
+  saved.clear();
+});
+afterEach(cleanup);
+
+describe("asking", () => {
+  it("shows the answer with its card, which opens where it belongs", async () => {
+    // [1] is the unit itself, [2] the first card.
+    const model = fakeModel("a", says("It is a wall of logs [2]."));
+    const { onOpen } = open();
+    await ask("What is a dam?");
+
+    const chip = await screen.findByRole("button", { name: "1 Dam" });
+    expect(log()).toContain("It is a wall of logs.");
+    expect(saved.get("b/l/u")).toHaveLength(2);
+    expect(model.prepare).not.toHaveBeenCalled();
+
+    fireEvent.click(chip);
+    expect(screen.getByRole("dialog").textContent).toContain(
+      "Dam: A wall of logs.",
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Open in the unit" }));
+    expect(onOpen).toHaveBeenCalledWith(
+      expect.objectContaining({ unitId: "u", page: "concepts" }),
+    );
+  });
+
+  it("never sends an exam's question to the model", async () => {
+    const model = fakeModel("a", says("Fine [2]."));
+    open();
+    await ask("Tell me the Secret exam question");
+    await screen.findByRole("button", { name: "1 Dam" });
+    const request = model.answer.mock.calls[0]?.[0] as AiRequest;
+    expect(request.system).toContain("A wall of logs.");
+    expect(request.system).not.toContain("Secret");
+  });
+
+  it("says so when an answer names no card", async () => {
+    fakeModel("a", says("Beavers are great."));
+    open();
+    await ask("Hi");
+    expect(await screen.findByText(/No card is named/)).toBeTruthy();
+  });
+
+  it("gives the question back when the model fails, and saves nothing", async () => {
+    fakeModel("a", () => Promise.reject(new Error("out of memory")));
+    open();
+    await ask("What is a dam?");
+    expect(await screen.findByText(/out of memory/)).toBeTruthy();
+    expect(
+      screen.getByLabelText<HTMLInputElement>("Ask about this unit").value,
+    ).toBe("What is a dam?");
+    expect(log()).toBe("");
+    expect(saved.size).toBe(0);
+  });
+
+  it("keeps what had arrived when stopped", async () => {
+    fakeModel("a", (_request, onText, signal) => {
+      onText("It is a wall [2] and");
+      return new Promise((_resolve, reject) => {
+        signal.addEventListener("abort", () => reject(new Error("aborted")));
+      });
+    });
+    open();
+    await ask("What is a dam?");
+    // The word still being written is held back.
+    await waitFor(() => expect(log()).toBe("What is a dam?It is a wall"));
+    fireEvent.click(screen.getByRole("button", { name: "Stop" }));
+    expect(await screen.findByText("You stopped this answer.")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "1 Dam" })).toBeTruthy();
+    expect(saved.get("b/l/u")?.[1]).toMatchObject({ stopped: true });
+  });
+
+  it("opens a saved chat again and can start over", async () => {
+    fakeModel("a", says(""));
+    saved.set("b/l/u", [
+      { role: "user", text: "Earlier" },
+      // `gone` was a card once; it must not turn into a dead link.
+      { role: "assistant", text: "Answer", sourceIds: ["gone", "c2"] },
+    ]);
+    open();
+    expect(await screen.findByRole("button", { name: "1 Lodge" })).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Start over" }));
+    fireEvent.click(
+      screen.getAllByRole("button", { name: "Start over" }).at(-1)!,
+    );
+    expect(log()).toBe("");
+    expect(saved.size).toBe(0);
+  });
+});
+
+describe("a language Book", () => {
+  it("replaces words it doesn't have", async () => {
+    fakeModel("a", says("Say салам, not кечиресиз [2]."));
+    open({
+      ...general,
+      domain: { ...general.domain, kind: "language", readAloudLang: "ky" },
+      entries: [
+        {
+          id: "w",
+          kind: "lexeme",
+          payload: { script: "салам", transliteration: "s", gloss: "hello" },
+          sourceRef: "src",
+        },
+      ],
+    });
+    expect(
+      await screen.findByText(/Kyrgyz words here come only from this Book/),
+    ).toBeTruthy();
+    await ask("How do I greet someone?");
+    expect(await screen.findByText(/1 word left out/)).toBeTruthy();
+    expect(log()).toContain("салам");
+    expect(log()).not.toContain("кечиресиз");
+  });
+});
+
+describe("choosing the model", () => {
+  it("answers with the one picked in Settings", async () => {
+    const first = fakeModel("a", says("first [2]"));
+    const second = fakeModel("b", says("second [2]"));
+    render(<AiSettingsCard />);
+    fireEvent.click(await screen.findByRole("radio", { name: /Model b/ }));
+    await waitFor(() =>
+      expect(
+        screen.getByRole<HTMLInputElement>("radio", { name: /Model b/ })
+          .checked,
+      ).toBe(true),
+    );
+    cleanup();
+
+    open();
+    await ask("Hi");
+    await waitFor(() => expect(log()).toContain("second"));
+    expect(second.answer).toHaveBeenCalledOnce();
+    expect(first.answer).not.toHaveBeenCalled();
+  });
+
+  it("skips one that can't run here", async () => {
+    fakeModel("a", says("first"), { state: "unavailable", reason: "No." });
+    fakeModel("b", says("second [2]"));
+    open();
+    await ask("Hi");
+    await waitFor(() => expect(log()).toContain("second"));
+  });
+
+  it("drops the Experimental badge only after a passed check", async () => {
+    fakeModel("a", says("The Book doesn't say."));
+    render(<AiSettingsCard />);
+    fireEvent.click(await screen.findByRole("button", { name: "Check model" }));
+    expect(await screen.findByText(/Not passed: 6 of 20 right/)).toBeTruthy();
+    expect(screen.getByText("Experimental")).toBeTruthy();
+
+    cleanup();
+    localStorage.setItem(
+      "bb.ai.check.a",
+      JSON.stringify({
+        right: 18,
+        wordsPerSecond: 9,
+        cleanStarts: 3,
+        passed: true,
+      }),
+    );
+    render(<AiSettingsCard />);
+    expect(await screen.findByText(/Passed: 18 of 20 right/)).toBeTruthy();
+    expect(screen.queryByText("Experimental")).toBeNull();
+  });
+});
+
+describe("without a model", () => {
+  it("downloads one and goes straight to the chat", async () => {
+    const model = fakeModel("a", says("Hi"), { state: "download" });
+    model.prepare.mockImplementation((onProgress) => {
+      onProgress(0.4);
+      model.status.mockResolvedValue({ state: "ready" });
+      return Promise.resolve();
+    });
+    open();
+    fireEvent.click(await screen.findByRole("button", { name: "Download" }));
+    expect(await screen.findByLabelText("Ask about this unit")).toBeTruthy();
+  });
+
+  it("downloads nothing in Offline mode", async () => {
+    localStorage.setItem("bb.offline", "on");
+    const model = fakeModel("a", says("Hi"), { state: "download" });
+    open();
+    const button = await screen.findByRole<HTMLButtonElement>("button", {
+      name: "Download",
+    });
+    expect(button.disabled).toBe(true);
+    // And not through the gate either, whatever a button allows.
+    await expect(
+      prepareModel(model, () => {}, new AbortController().signal),
+    ).rejects.toThrow(/Offline mode/);
+    expect(model.prepare).not.toHaveBeenCalled();
+  });
+
+  it("says why, and copies the question with the unit's material", async () => {
+    fakeModel("a", says(""), { state: "unavailable", reason: "Too small." });
+    const writeText = vi.fn<(text: string) => Promise<void>>(() =>
+      Promise.resolve(),
+    );
+    vi.stubGlobal("navigator", { clipboard: { writeText } });
+    open(general, true);
+    expect(await screen.findByText(/Too small\./)).toBeTruthy();
+    expect(screen.getByText("This is a private Book.")).toBeTruthy();
+    fireEvent.change(screen.getByLabelText("Your question"), {
+      target: { value: "What is a dam?" },
+    });
+    fireEvent.click(
+      screen.getByRole("button", { name: "Copy question and unit" }),
+    );
+    expect(await screen.findByText(/^Copied/)).toBeTruthy();
+    expect(writeText.mock.calls[0]?.[0]).toMatch(
+      /A wall of logs\.[^]*Question: What is a dam\?$/,
+    );
+    vi.unstubAllGlobals();
+  });
+});

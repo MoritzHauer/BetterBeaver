@@ -77,6 +77,7 @@ export function BookScreen({
   onPlay,
   onSelectExam,
   onEdit,
+  onAsk,
   onBack,
   unpublishedChanges = false,
   atSettings = false,
@@ -102,6 +103,8 @@ export function BookScreen({
   onSelectExam: (examId: string) => void;
   /** Authors only (plan 0012): opens this book's document in the editor. */
   onEdit?: () => void;
+  /** Opens the AI chat (plan 0029); absent while editing. */
+  onAsk?: () => void;
   onBack: () => void;
   /** Arrive with the settings sheet already up, for a publish-error link to
    * a resource — Sources moved into it in slice 14 §3, so the page alone has
@@ -227,6 +230,16 @@ export function BookScreen({
           />{" "}
           Books
         </button>
+        {onAsk !== undefined && (
+          <button className="plain ask-button" onClick={onAsk}>
+            <img
+              className="icon-glyph"
+              src={`${import.meta.env.BASE_URL}art/icons/beaver_chatting.png`}
+              alt=""
+            />{" "}
+            Ask
+          </button>
+        )}
         {onEdit !== undefined && (
           <button className="plain" onClick={onEdit}>
             <img

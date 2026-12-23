@@ -16,6 +16,20 @@ const CASES: [string, View][] = [
   ["/", { started: false, screen: { screen: "books" }, sheet: false }],
   ["/books", started({ screen: "books" })],
   ["/books/demo", started({ screen: "book", bookId: "demo" })],
+  ["/books/demo/ask", started({ screen: "chat", bookId: "demo" })],
+  [
+    "/books/demo/lessons/l1/ask",
+    started({ screen: "chat", bookId: "demo", lessonId: "l1" }),
+  ],
+  [
+    "/books/demo/lessons/l1/units/u1/ask",
+    started({
+      screen: "chat",
+      bookId: "demo",
+      lessonId: "l1",
+      unitId: "u1",
+    }),
+  ],
   [
     "/books/demo?edit=1",
     started({ screen: "book", bookId: "demo", editing: true }),

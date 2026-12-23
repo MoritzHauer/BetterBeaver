@@ -1,0 +1,69 @@
+/**
+ * The one interface every AI model fits (plan 0029 decision 2). Screens,
+ * prompts, checks and saved chats only ever see this, so a better model is a
+ * new list entry and a new engine is one new file.
+ */
+
+export interface AiMessage {
+  role: "user" | "assistant";
+  text: string;
+}
+
+export interface AiRequest {
+  /** Instructions and the numbered passages. */
+  system: string;
+  /** Oldest first; the last one is always the user's. */
+  messages: AiMessage[];
+}
+
+export type ModelStatus =
+  | { state: "ready" }
+  /** Can run here, but has to be downloaded first. */
+  | { state: "download" }
+  | { state: "downloading" }
+  /** `reason` is one sentence, shown to the user as it is. */
+  | { state: "unavailable"; reason: string };
+
+export interface AiModel {
+  /** Saved as the user's choice, so an id is never reused for another model. */
+  id: string;
+  name: string;
+  /** One line for the model list: where it runs, what it needs. */
+  about: string;
+  place: "device" | "online";
+  /** What one request may use in total, the answer included. Asked instead of
+   * written down, because a browser can swap its model without telling us. */
+  contextTokens(): Promise<number>;
+  status(): Promise<ModelStatus>;
+  /** Downloads the model. Call it through the app's own gate, never directly:
+   * Offline mode has to be able to stop it. */
+  prepare(
+    onProgress: (fraction: number) => void,
+    signal: AbortSignal,
+  ): Promise<void>;
+  /** `onText` gets the whole text so far, not the newest piece. */
+  answer(
+    request: AiRequest,
+    onText: (soFar: string) => void,
+    signal: AbortSignal,
+  ): Promise<string>;
+}
+
+/**
+ * A deliberately high guess at a text's token count: about four characters a
+ * token in plain Latin letters, about one and a half in everything else.
+ * Every model counts differently and most can't be asked cheaply, and
+ * overshooting only means one passage fewer.
+ */
+export function estimateTokens(text: string): number {
+  let plain = 0;
+  let other = 0;
+  for (const char of text) {
+    if (char.charCodeAt(0) < 128) {
+      plain += 1;
+    } else {
+      other += 1;
+    }
+  }
+  return Math.ceil(plain / 4 + other / 1.5);
+}

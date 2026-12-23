@@ -57,6 +57,7 @@ import { SKIP_COVER_KEY } from "./content/source";
 import { readCachedDocuments } from "./content/cache";
 import { readPrivateBooks } from "./content/private-store";
 import { readArchived } from "./content/myBooks";
+import { getNoteMarkdown } from "./content/source";
 import { newEntityId } from "./content/entity-ids";
 import { newPrivateId } from "./content/private-ids";
 import {
@@ -77,6 +78,7 @@ import { LessonScreen } from "./screens/LessonScreen";
 import { UnitScreen } from "./screens/UnitScreen";
 import { SessionScreen } from "./screens/SessionScreen";
 import { ExamScreen } from "./screens/ExamScreen";
+import { ChatScreen } from "./screens/ChatScreen";
 import type { SessionOutcome } from "./screens/session/useSessionQueue";
 import { ErrorScreen } from "./screens/ErrorScreen";
 import { StartScreen } from "./screens/StartScreen";
@@ -148,6 +150,17 @@ const userEntryStore = createLocalStorageUserEntryStore();
  * the destination crosses the reload in sessionStorage, the same hand-off
  * `SKIP_COVER_KEY` already makes across the same reload. */
 const OPEN_EDITING_KEY = "bb.openEditing";
+
+/** `getNoteMarkdown` for one Book, the same function for the same Book: the
+ * chat builds its passages from it and must not redo that on every render. */
+const noteReaders = new Map<string, (stem: string) => string | undefined>();
+function noteMarkdownOf(bookId: string): (stem: string) => string | undefined {
+  const reader =
+    noteReaders.get(bookId) ??
+    ((stem: string) => getNoteMarkdown(bookId, stem));
+  noteReaders.set(bookId, reader);
+  return reader;
+}
 
 /** Resolves the author Edit button's scoped-sheet target for one
  * non-matching question's scheduling unit, shared by `TaskSession`,
@@ -1392,6 +1405,18 @@ export function App({ contentInit }: { contentInit: ContentInit }) {
     target: EditTarget;
     mode?: "maintain" | "propose" | "private";
   } | null>(null);
+  // The unit page the AI chat was opened from (plan 0029). Kept here instead
+  // of in the URL: with it in there, coming back would be a new address, and
+  // hardware back would then walk into the chat again.
+  const [askedFrom, setAskedFrom] = useState<{
+    unitId: string;
+    page: string | undefined;
+  } | null>(null);
+  useEffect(() => {
+    if (screen.screen !== "chat" && screen.screen !== "unit") {
+      setAskedFrom(null);
+    }
+  }, [screen]);
   // Any screen change ends the session the editor was layered over (the
   // book-load failure path below can force one on its own), so the overlay
   // must not survive it.
@@ -2093,6 +2118,7 @@ export function App({ contentInit }: { contentInit: ContentInit }) {
       screen.screen === "unit-check" ||
       screen.screen === "recall-session" ||
       screen.screen === "lesson-summary" ||
+      screen.screen === "chat" ||
       // An exam is a lesson-level sibling under the Book (plan 0027 §3), so
       // it loads its Book's content exactly as a lesson does.
       screen.screen === "exam";
@@ -2564,6 +2590,7 @@ export function App({ contentInit }: { contentInit: ContentInit }) {
     screen.screen === "unit-check" ||
     screen.screen === "recall-session" ||
     screen.screen === "lesson-summary" ||
+    screen.screen === "chat" ||
     screen.screen === "exam"
   ) {
     // domainContent is gated here too (not just content): unit notes and
@@ -2790,6 +2817,11 @@ export function App({ contentInit }: { contentInit: ContentInit }) {
           }
           // Cannot reject — see the My Books call site.
           onPlay={() => void playBook(screen.bookId)}
+          onAsk={
+            screen.editing === true
+              ? undefined
+              : () => setScreen({ screen: "chat", bookId: screen.bookId })
+          }
           onEdit={
             canEdit(screen.bookId)
               ? () => setScreen({ ...screen, editing: true })
@@ -2827,6 +2859,16 @@ export function App({ contentInit }: { contentInit: ContentInit }) {
               // Carried so Preview's Practice plays the draft (§1).
               editing: screen.editing,
             })
+          }
+          onAsk={
+            screen.editing === true
+              ? undefined
+              : () =>
+                  setScreen({
+                    screen: "chat",
+                    bookId: screen.bookId,
+                    lessonId: screen.lessonId,
+                  })
           }
           onEdit={
             canEdit(screen.bookId)
@@ -2913,8 +2955,24 @@ export function App({ contentInit }: { contentInit: ContentInit }) {
               : undefined
           }
           onBack={onBack}
+          onAsk={
+            screen.editing === true
+              ? undefined
+              : (page) => {
+                  setAskedFrom({ unitId: screen.unitId, page });
+                  setScreen({
+                    screen: "chat",
+                    bookId: screen.bookId,
+                    lessonId: screen.lessonId,
+                    unitId: screen.unitId,
+                  });
+                }
+          }
           startAtEnd={screen.atEnd}
-          startAtPage={screen.atPage}
+          startAtPage={
+            screen.atPage ??
+            (askedFrom?.unitId === screen.unitId ? askedFrom.page : undefined)
+          }
         />,
         {
           screen: "unit",
@@ -2923,6 +2981,39 @@ export function App({ contentInit }: { contentInit: ContentInit }) {
           unitId: screen.unitId,
         },
         routeSession !== null && unitScopeChanged(routeSession, screen.unitId),
+      );
+    }
+
+    if (screen.screen === "chat") {
+      const { bookId, lessonId, unitId } = screen;
+      return (
+        <ChatScreen
+          content={shown}
+          lookup={lookup}
+          scope={{ lessonId, unitId }}
+          noteMarkdown={noteMarkdownOf(bookId)}
+          isPrivate={isPrivateBook(bookId)}
+          onOpen={(passage) =>
+            setScreen({
+              screen: "unit",
+              bookId,
+              lessonId: passage.lessonId,
+              unitId: passage.unitId,
+              atPage: passage.page,
+            })
+          }
+          onSettings={() => setScreen({ screen: "settings" })}
+          onPrivacy={() => setScreen({ screen: "privacy", back: screen })}
+          onBack={() =>
+            setScreen(
+              lessonId === undefined
+                ? { screen: "book", bookId }
+                : unitId === undefined
+                  ? { screen: "lesson", bookId, lessonId }
+                  : { screen: "unit", bookId, lessonId, unitId },
+            )
+          }
+        />
       );
     }
 

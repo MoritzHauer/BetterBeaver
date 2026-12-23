@@ -16,6 +16,7 @@ import { AUTO_UPDATE_KEY } from "../autoUpdate";
 import { OFFLINE_KEY, isOffline } from "../offline";
 import { getThemePref, setThemePref, type ThemePref } from "../theme";
 import { getDisplayName, setDisplayName } from "../identity";
+import { AiSettingsCard } from "../components/AiSettingsCard";
 import { APP_COMMIT, APP_VERSION, REPO_URL } from "../version";
 import {
   REPETITIONS_PER_WORD,
@@ -303,7 +304,7 @@ export function SettingsScreen({
   async function handleErase(): Promise<void> {
     if (
       !window.confirm(
-        "This erases all your progress, settings, and drafts on this device, including any Books you created here — those can't be downloaded again. Export first if you want a backup. Continue?",
+        "This erases all your progress, settings, drafts and AI chats on this device, including any Books you created here — those can't be downloaded again. Export first if you want a backup. Continue?",
       )
     ) {
       return;
@@ -461,6 +462,8 @@ export function SettingsScreen({
         </p>
       </section>
 
+      <AiSettingsCard />
+
       <section className="card">
         <h2>Offline mode</h2>
         <label>
@@ -472,9 +475,10 @@ export function SettingsScreen({
           Never go online
         </label>
         <p className="status">
-          No content updates and no connection to the database. Your downloaded
-          Books, vocabulary and progress all keep working; the Library, content
-          editing and feedback are hidden while this is on.
+          No content updates, no connection to the database and no AI model
+          downloads. Your downloaded Books, vocabulary and progress all keep
+          working, and so does an AI model that is already on this device; the
+          Library, content editing and feedback are hidden while this is on.
         </p>
       </section>
 
@@ -619,7 +623,7 @@ export function SettingsScreen({
         <p className="status">
           The export includes any Books you created on this device. Importing
           restores your progress and adds those Books back; it never deletes a
-          Book you created since.
+          Book you created since. AI chats aren&rsquo;t part of the export.
         </p>
         {exportError !== null ? (
           <p className="error-text">{exportError}</p>
