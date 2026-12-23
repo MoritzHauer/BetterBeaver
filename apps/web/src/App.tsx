@@ -39,6 +39,7 @@ import {
   dueUnits,
   isLessonComplete,
   itemIdFromUnitId,
+  applyChanges,
   nextUnit,
   noteUnitId,
   recordGrade,
@@ -54,6 +55,7 @@ import type {
 import type { Quality, SrsState } from "@betterbeaver/srs";
 import { recallQuality, wordLevel } from "@betterbeaver/srs";
 import type { TapLookup } from "./components/TappableText";
+import { UndoToast } from "./components/UndoToast";
 import { NewBookSheet } from "./components/Sheet";
 import type { ContentInit, ContentUpdate } from "./content/source";
 import { readCachedDocuments } from "./content/cache";
@@ -119,7 +121,10 @@ import {
   type StoredProposal,
 } from "./screens/edit/types";
 import { EditSession, useEditSessionState } from "./screens/edit/EditSession";
-import type { EditMode } from "./screens/edit/EditSessionContext";
+import type {
+  EditMode,
+  EditSessionValue,
+} from "./screens/edit/EditSessionContext";
 import {
   bookScopeChanged,
   lessonScopeChanged,
@@ -160,6 +165,20 @@ const userEntryStore = createLocalStorageUserEntryStore();
  * resolvable at all, and it throws away any `setScreen` that follows it. So
  * the destination crosses the reload in sessionStorage. */
 const OPEN_EDITING_KEY = "bb.openEditing";
+
+/** The two documents of a Book that one edit can change together. */
+type Documents = Pick<EditSessionValue, "book" | "domain">;
+
+/** Leaves a document alone that is the same one already: writing it would
+ * mark it as changed. */
+function replaceDocuments(session: EditSessionValue, next: Documents): void {
+  if (next.book !== session.book) {
+    session.changeBook(next.book);
+  }
+  if (next.domain !== session.domain) {
+    session.changeDomain(next.domain);
+  }
+}
 
 /** `getNoteMarkdown` for one Book, the same function for the same Book: the
  * chat builds its passages from it and must not redo that on every render. */
@@ -1420,6 +1439,27 @@ export function App({ contentInit }: { contentInit: ContentInit }) {
       setAskedFrom(null);
     }
   }, [screen]);
+  // The tab picked in the AI chat; until then it is the one that fits where
+  // the chat was opened from. Not in the URL either: "Ask" and "Change" are
+  // one place, and hardware back should leave it.
+  const [chatTab, setChatTab] = useState<"ask" | "change" | null>(null);
+  // Changes from the AI that can still be taken back as a whole.
+  const [added, setAdded] = useState<{
+    before: Documents;
+    after: Documents;
+    count: number;
+    restoreChat: () => void;
+  } | null>(null);
+  useEffect(() => {
+    if (screen.screen !== "chat") {
+      setChatTab(null);
+    }
+  }, [screen]);
+  useEffect(() => {
+    // Longer than for a deleted row: this one takes reading first.
+    const timer = setTimeout(() => setAdded(null), 30_000);
+    return () => clearTimeout(timer);
+  }, [added]);
   // Any screen change ends the session the editor was layered over (the
   // book-load failure path below can force one on its own), so the overlay
   // must not survive it.
@@ -2270,8 +2310,15 @@ export function App({ contentInit }: { contentInit: ContentInit }) {
   // screens render from the *draft* — and that resolution point is above
   // the branch. Every effect inside returns early while `enabled` is false,
   // so a learner pays nothing for the hook being mounted.
+  const changingInChat =
+    screen.screen === "chat" &&
+    canEdit(screen.bookId) &&
+    (chatTab === "change" ||
+      screen.review !== undefined ||
+      (chatTab === null && screen.editing === true));
   const editingBookId =
-    (screen.screen === "book" ||
+    changingInChat ||
+    ((screen.screen === "book" ||
       screen.screen === "lesson" ||
       screen.screen === "unit" ||
       // Preview's Practice launches a real session over the draft (spec
@@ -2280,8 +2327,9 @@ export function App({ contentInit }: { contentInit: ContentInit }) {
       screen.screen === "task" ||
       screen.screen === "unit-session" ||
       screen.screen === "unit-check" ||
-      screen.screen === "recall-session") &&
-    screen.editing === true
+      screen.screen === "recall-session" ||
+      screen.screen === "chat") &&
+      screen.editing === true)
       ? screen.bookId
       : null;
   // The scoped session sheet (plan decision 13) needs the same documents,
@@ -2681,7 +2729,9 @@ export function App({ contentInit }: { contentInit: ContentInit }) {
     // conditional, here at the resolution point; the screens are unchanged.
     // Resolved *above* the gate now, so the gate can be about what will
     // actually render rather than about what the content source managed.
-    const editView = routeSession?.view ?? "edit";
+    // The chat always reads the draft itself.
+    const editView =
+      screen.screen === "chat" ? "edit" : (routeSession?.view ?? "edit");
     const preview =
       editView === "preview" ? (routeSession?.preview ?? null) : null;
     const shown =
@@ -2861,6 +2911,26 @@ export function App({ contentInit }: { contentInit: ContentInit }) {
             }
           }}
         >
+          {/* Only while the draft is still what the changes made of it:
+              later edits must not go with them. */}
+          {added !== null &&
+            routeSession?.book === added.after.book &&
+            routeSession.domain === added.after.domain && (
+              <div className="changes-undo">
+                <UndoToast
+                  message={
+                    added.count === 1
+                      ? t("1 change added")
+                      : t("{n} changes added", { n: added.count })
+                  }
+                  onUndo={() => {
+                    replaceDocuments(routeSession, added.before);
+                    added.restoreChat();
+                    setAdded(null);
+                  }}
+                />
+              </div>
+            )}
           {node}
         </EditSession>
       );
@@ -2888,10 +2958,12 @@ export function App({ contentInit }: { contentInit: ContentInit }) {
           }
           // Cannot reject — see the My Books call site.
           onPlay={() => void playBook(screen.bookId)}
-          onAsk={
-            screen.editing === true
-              ? undefined
-              : () => setScreen({ screen: "chat", bookId: screen.bookId })
+          onAsk={() =>
+            setScreen({
+              screen: "chat",
+              bookId: screen.bookId,
+              editing: screen.editing,
+            })
           }
           onEdit={
             canEdit(screen.bookId) && screen.editing !== true
@@ -2931,15 +3003,13 @@ export function App({ contentInit }: { contentInit: ContentInit }) {
               editing: screen.editing,
             })
           }
-          onAsk={
-            screen.editing === true
-              ? undefined
-              : () =>
-                  setScreen({
-                    screen: "chat",
-                    bookId: screen.bookId,
-                    lessonId: screen.lessonId,
-                  })
+          onAsk={() =>
+            setScreen({
+              screen: "chat",
+              bookId: screen.bookId,
+              lessonId: screen.lessonId,
+              editing: screen.editing,
+            })
           }
           onEdit={
             canEdit(screen.bookId) && screen.editing !== true
@@ -3026,19 +3096,16 @@ export function App({ contentInit }: { contentInit: ContentInit }) {
               : undefined
           }
           onBack={onBack}
-          onAsk={
-            screen.editing === true
-              ? undefined
-              : (page) => {
-                  setAskedFrom({ unitId: screen.unitId, page });
-                  setScreen({
-                    screen: "chat",
-                    bookId: screen.bookId,
-                    lessonId: screen.lessonId,
-                    unitId: screen.unitId,
-                  });
-                }
-          }
+          onAsk={(page) => {
+            setAskedFrom({ unitId: screen.unitId, page });
+            setScreen({
+              screen: "chat",
+              bookId: screen.bookId,
+              lessonId: screen.lessonId,
+              unitId: screen.unitId,
+              editing: screen.editing,
+            });
+          }}
           startAtEnd={screen.atEnd}
           startAtPage={
             screen.atPage ??
@@ -3056,14 +3123,74 @@ export function App({ contentInit }: { contentInit: ContentInit }) {
     }
 
     if (screen.screen === "chat") {
-      const { bookId, lessonId, unitId } = screen;
+      const { bookId, lessonId, unitId, editing } = screen;
+      const from = {
+        ...(lessonId === undefined
+          ? { screen: "book" as const, bookId }
+          : unitId === undefined
+            ? { screen: "lesson" as const, bookId, lessonId }
+            : { screen: "unit" as const, bookId, lessonId, unitId }),
+        editing,
+      };
+      // Not before the lexicon is there: the draft is only half without it.
+      const draft =
+        routeSession?.lexiconLoaded === true && !routeSession.readOnly
+          ? routeSession
+          : null;
       return (
         <ChatScreen
           content={shown}
           lookup={lookup}
           scope={{ lessonId, unitId }}
-          noteMarkdown={noteMarkdownOf(bookId)}
+          noteMarkdown={routeSession?.noteMarkdown ?? noteMarkdownOf(bookId)}
           isPrivate={isPrivateBook(bookId)}
+          editing={
+            canEdit(bookId)
+              ? {
+                  on: changingInChat,
+                  onTab: (on) => setChatTab(on ? "change" : "ask"),
+                  draft,
+                  problem:
+                    editSession.localChoice.s !== "none"
+                      ? t(
+                          "You have a saved suggestion for this Book. Decide in edit mode what happens to it.",
+                        )
+                      : routeSession?.readOnly === true
+                        ? t("read-only: this document needs a newer app")
+                        : (editSession.loadError ??
+                          editSession.domainSlot.loadError),
+                  onEdit: () => setScreen({ ...from, editing: true }),
+                  review: screen.review,
+                  onReview: (review) => setScreen({ ...screen, review }),
+                  onAdd: (kept, restoreChat) => {
+                    const [first] = kept;
+                    if (draft === null || first === undefined) {
+                      return;
+                    }
+                    const before = { book: draft.book, domain: draft.domain };
+                    const after = applyChanges(before, kept);
+                    replaceDocuments(draft, after);
+                    setAdded({
+                      before,
+                      after,
+                      count: kept.length,
+                      restoreChat,
+                    });
+                    draft.setView(draft.canDiff ? "diff" : "edit");
+                    // The review was scrolled to its last change.
+                    window.scrollTo(0, 0);
+                    setScreen({
+                      screen: "unit",
+                      bookId,
+                      lessonId: first.lessonId,
+                      unitId: first.unitId,
+                      atPage: first.page,
+                      editing: true,
+                    });
+                  },
+                }
+              : undefined
+          }
           onOpen={(passage) =>
             setScreen({
               screen: "unit",
@@ -3071,20 +3198,13 @@ export function App({ contentInit }: { contentInit: ContentInit }) {
               lessonId: passage.lessonId,
               unitId: passage.unitId,
               atPage: passage.page,
+              editing,
             })
           }
           onSettings={() => setScreen({ screen: "settings" })}
           onOnlineAi={() => setScreen({ screen: "online-ai", back: screen })}
           onPrivacy={() => setScreen({ screen: "privacy", back: screen })}
-          onBack={() =>
-            setScreen(
-              lessonId === undefined
-                ? { screen: "book", bookId }
-                : unitId === undefined
-                  ? { screen: "lesson", bookId, lessonId }
-                  : { screen: "unit", bookId, lessonId, unitId },
-            )
-          }
+          onBack={() => setScreen(from)}
         />
       );
     }

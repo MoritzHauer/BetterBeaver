@@ -18,7 +18,8 @@ function audioStemOf(entry: Item): string | undefined {
     : undefined;
 }
 
-/** The entry's own example, per kind (lexeme: text+translation pair; concept: a bare string). */
+/** The entry's own example, per kind (lexeme: text+translation pair; concept:
+ * a bare string), and whether a card is the AI's. */
 function ExampleLine({ entry }: { entry: Item }) {
   if (entry.kind === "lexeme" && entry.payload.example !== undefined) {
     return (
@@ -32,8 +33,16 @@ function ExampleLine({ entry }: { entry: Item }) {
       </p>
     );
   }
-  if (entry.kind === "concept" && entry.payload.example !== undefined) {
-    return <p className="usage-note">{entry.payload.example}</p>;
+  if (entry.kind === "concept") {
+    const { example, generated } = entry.payload;
+    return (
+      <>
+        {example !== undefined && <p className="usage-note">{example}</p>}
+        {generated === true && (
+          <p className="badge-generated">{t("AI-generated")}</p>
+        )}
+      </>
+    );
   }
   return null;
 }

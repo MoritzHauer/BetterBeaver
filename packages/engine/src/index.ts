@@ -1,5 +1,6 @@
 export * from "./adhoc.js";
 export * from "./aiModel.js";
+export * from "./changeList.js";
 export * from "./construct.js";
 export * from "./diffContent.js";
 export * from "./documentDiff.js";

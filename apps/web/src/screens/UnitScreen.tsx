@@ -368,6 +368,7 @@ function ConceptCard({
         {text(payload.example) !== "" && (
           <p className="concept-example-text">{text(payload.example)}</p>
         )}
+        {item.payload.generated === true && <GeneratedBadge />}
       </>
     );
     return (
@@ -433,6 +434,7 @@ function ConceptCard({
           {field(t("Example"), "example", true)}
         </details>
         <ProblemMarker problems={edit.entityProblems(item.id)} />
+        {item.payload.generated === true && <GeneratedBadge />}
         {/* `↑ ↓` inline, unlike the table this replaces: they moved into the
             `⚙` sheet (owner decision 2026-08-06) because a four-icon rail ate
             55% of the Definition column's width. A full-width card has no
@@ -463,9 +465,15 @@ function ConceptCard({
           <p className="concept-example-text">{item.payload.example}</p>
         </details>
       )}
+      {item.payload.generated === true && <GeneratedBadge />}
     </li>
   );
 }
+
+/** On a card the AI has written, as on its questions (plan 0030). */
+const GeneratedBadge = () => (
+  <p className="badge-generated">{t("AI-generated")}</p>
+);
 
 /** An "Examples" card: `sentence` and `pair` items only (kind-partitioned
  * unit restructure) — `lexeme`/`concept` now render as table rows instead.
@@ -1398,6 +1406,7 @@ export function UnitScreen({
         {onAsk !== undefined && (
           <button
             className="plain ask-button"
+            aria-label={t("Ask")}
             onClick={() => onAsk(currentPage)}
           >
             <img
@@ -1405,7 +1414,7 @@ export function UnitScreen({
               src={`${import.meta.env.BASE_URL}art/icons/beaver_chatting.png`}
               alt=""
             />{" "}
-            {t("Ask")}
+            <span>{t("Ask")}</span>
           </button>
         )}
         {onEdit !== undefined && (

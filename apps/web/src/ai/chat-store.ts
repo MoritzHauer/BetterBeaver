@@ -1,4 +1,4 @@
-import type { ChatScope } from "@betterbeaver/engine";
+import type { Change, ChatScope, DropReason } from "@betterbeaver/engine";
 import {
   CHATS_STORE,
   openContentDb,
@@ -26,6 +26,12 @@ export interface ChatMessage {
   /** On a question that left the device: to whom, what in short, and the
    * whole text. */
   sent?: { to: string; what: string[]; text: string };
+  /** On an answer to a wish: the changes the AI suggests, why others were
+   * left out, and how many the author has added to the draft. `text` then is
+   * what the AI says when it suggests nothing. */
+  changes?: Change[];
+  dropped?: DropReason[];
+  added?: number;
 }
 
 interface ChatRecord {

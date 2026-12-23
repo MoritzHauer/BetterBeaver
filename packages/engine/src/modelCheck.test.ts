@@ -12,6 +12,7 @@ const model = (answer: (request: AiRequest) => string): AiModel => ({
   status: () => Promise.resolve({ state: "ready" }),
   prepare: () => Promise.resolve(),
   answer: async (request) => answer(request),
+  fillForm: () => Promise.resolve(""),
 });
 
 /** Quotes every passage, so it holds every expected word and citation. */

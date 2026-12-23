@@ -9,6 +9,14 @@ import { t } from "../i18n";
  */
 interface Session {
   contextWindow?: number;
+  prompt(
+    input: string,
+    options: {
+      signal: AbortSignal;
+      responseConstraint: object;
+      omitResponseConstraintInput: boolean;
+    },
+  ): Promise<string>;
   promptStreaming(
     input: string,
     options: { signal: AbortSignal },
@@ -77,6 +85,14 @@ async function openSession(
   return api.create({ ...found.languages, signal, initialPrompts });
 }
 
+/** Everything a session starts with: all but the last message. */
+const before = (request: AiRequest): { role: string; content: string }[] => [
+  { role: "system", content: request.system },
+  ...request.messages
+    .slice(0, -1)
+    .map(({ role, text }) => ({ role, content: text })),
+];
+
 async function status(): Promise<ModelStatus> {
   const api = promptApi();
   if (api === undefined) {
@@ -138,16 +154,22 @@ export const chromeBuiltIn: AiModel = {
     session.destroy();
   },
 
-  async answer(request: AiRequest, onText, signal) {
-    const session = await openSession(
-      [
-        { role: "system", content: request.system },
-        ...request.messages
-          .slice(0, -1)
-          .map(({ role, text }) => ({ role, content: text })),
-      ],
-      signal,
-    );
+  async fillForm(request, form, signal) {
+    const session = await openSession(before(request), signal);
+    try {
+      return await session.prompt(request.messages.at(-1)?.text ?? "", {
+        signal,
+        responseConstraint: form,
+        // The request describes the form already, and room is short.
+        omitResponseConstraintInput: true,
+      });
+    } finally {
+      session.destroy();
+    }
+  },
+
+  async answer(request, onText, signal) {
+    const session = await openSession(before(request), signal);
     try {
       const reader = session
         .promptStreaming(request.messages.at(-1)?.text ?? "", { signal })

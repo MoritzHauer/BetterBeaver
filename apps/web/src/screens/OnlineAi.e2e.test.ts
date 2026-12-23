@@ -194,6 +194,7 @@ describe("online AI", () => {
           modelName: "Y",
           contextTokens: 9000,
           lowEffort: false,
+          forms: true,
         }),
       );
     });

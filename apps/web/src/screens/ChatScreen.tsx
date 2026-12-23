@@ -2,7 +2,10 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import type { Content } from "@betterbeaver/schema";
 import type {
+  AiMessage,
   AiModel,
+  AiRequest,
+  Change,
   ChatScope,
   Passage,
   PassageWords,
@@ -15,11 +18,16 @@ import {
   bookLanguage,
   bookWords,
   buildAnswerRequest,
+  buildChangeRequest,
   buildPassages,
+  changeTargets,
+  changeText,
+  checkChanges,
   copyText,
   isForeignWord,
   languageName,
   readAnswer,
+  readChanges,
   scopeTitle,
 } from "@betterbeaver/engine";
 import type { ChatMessage } from "../ai/chat-store";
@@ -30,8 +38,15 @@ import { ProgressBar } from "../components/ProgressBar";
 import { ConfirmSheet, Sheet } from "../components/Sheet";
 import type { TapLookup } from "../components/TappableText";
 import { TappableText } from "../components/TappableText";
+import { newEntityId } from "../content/entity-ids";
 import { formatPercent, locale, t } from "../i18n";
 import { isOffline } from "../offline";
+import type { EditSessionValue } from "./edit/EditSessionContext";
+import {
+  ReviewChanges,
+  SuggestedChanges,
+  changesHeadline,
+} from "./SuggestedChanges";
 
 const icon = (name: string): string =>
   `${import.meta.env.BASE_URL}art/icons/${name}.png`;
@@ -46,14 +61,17 @@ const COVERS = {
   unit: {
     ask: t("Ask about this unit"),
     explain: t("Explain this unit simply"),
+    change: t("Describe a change to this unit"),
   },
   lesson: {
     ask: t("Ask about this lesson"),
     explain: t("Explain this lesson simply"),
+    change: t("Describe a change to this lesson"),
   },
   book: {
     ask: t("Ask about this Book"),
     explain: t("Explain this Book simply"),
+    change: t("Describe a change to this Book"),
   },
 };
 type Covers = keyof typeof COVERS;
@@ -74,6 +92,32 @@ const NOT_IN_BOOK = t("The Book doesn't say.");
 /** What stands in for a word the Book doesn't have is saved in English. */
 const shown = (text: string): string =>
   text.replaceAll(UNKNOWN_WORD, t("[word not in this Book]"));
+
+/** The chat as the model reads it: suggested changes are part of what was
+ * said, or "a bit shorter" would mean nothing in the next message. */
+const historyOf = (messages: readonly ChatMessage[]): AiMessage[] =>
+  messages.map(({ role, text, changes = [] }) => ({
+    role,
+    text: changes.map(changeText).join("\n") || text || "No suggestions.",
+  }));
+
+/** What a chat needs from App to change the Book it is about. There is none
+ * where the Book can't be edited. */
+export interface ChatEditing {
+  /** Whether the "Change" tab is open. */
+  on: boolean;
+  onTab: (on: boolean) => void;
+  /** `null` while it is loading, and when `problem` says why there is none. */
+  draft: EditSessionValue | null;
+  problem: string | null;
+  /** Leads to edit mode, where a problem can be dealt with. */
+  onEdit: () => void;
+  /** The message whose suggestions are being reviewed. */
+  review: number | undefined;
+  onReview: (index: number | undefined) => void;
+  /** Puts changes into the draft. `restoreChat` belongs to their Undo. */
+  onAdd: (kept: Change[], restoreChat: () => void) => void;
+}
 
 /** "5 cards, 1 note": what the answers can draw on. */
 function knows(passages: readonly Passage[], language: boolean): string {
@@ -118,6 +162,7 @@ export function ChatScreen({
   scope,
   noteMarkdown,
   isPrivate,
+  editing,
   onOpen,
   onSettings,
   onOnlineAi,
@@ -130,6 +175,7 @@ export function ChatScreen({
   noteMarkdown: (stem: string) => string | undefined;
   /** A private Book may hold material that must not be passed on. */
   isPrivate: boolean;
+  editing: ChatEditing | undefined;
   /** Shows a source where it belongs, in its unit. */
   onOpen: (passage: Passage) => void;
   onSettings: () => void;
@@ -154,6 +200,30 @@ export function ChatScreen({
     ({ model, status }) => model.to === undefined && status.state === "ready",
   );
 
+  const header = (
+    <header className="screen-header">
+      <button className="plain exit" aria-label={t("Back")} onClick={onBack}>
+        <img className="icon-glyph" src={icon("arrow_W")} alt="" />
+      </button>
+      {title !== undefined && current?.status.state === "ready" && (
+        <div>
+          <h1>{t("Ask the beaver")}</h1>
+          <p className="status">
+            {title} ·{" "}
+            {editing?.on === true
+              ? t("you can edit this Book")
+              : t("knows {what}", {
+                  what: knows(
+                    passages,
+                    bookLanguage(lookup.domainContent) !== undefined,
+                  ),
+                })}
+          </p>
+        </div>
+      )}
+    </header>
+  );
+
   let body: ReactNode;
   if (title === undefined) {
     body = <p>{t("This part of the Book isn’t there any more.")}</p>;
@@ -175,7 +245,10 @@ export function ChatScreen({
       <Chat
         key={chatId(bookId, scope)}
         id={chatId(bookId, scope)}
+        header={header}
         bookId={bookId}
+        scope={scope}
+        editing={editing}
         model={model}
         permission={permission}
         locked={permission !== false && !allowed}
@@ -290,25 +363,8 @@ export function ChatScreen({
 
   return (
     <main className="chat-screen">
-      <header className="screen-header">
-        <button className="plain exit" aria-label={t("Back")} onClick={onBack}>
-          <img className="icon-glyph" src={icon("arrow_W")} alt="" />
-        </button>
-        {title !== undefined && current?.status.state === "ready" && (
-          <div>
-            <h1>{t("Ask the beaver")}</h1>
-            <p className="status">
-              {title} ·{" "}
-              {t("knows {what}", {
-                what: knows(
-                  passages,
-                  bookLanguage(lookup.domainContent) !== undefined,
-                ),
-              })}
-            </p>
-          </div>
-        )}
-      </header>
+      {/* The chat brings its own: a review has another one. */}
+      {title !== undefined && current?.status.state === "ready" ? null : header}
       {body}
     </main>
   );
@@ -541,7 +597,10 @@ export function ExperimentalBadge({ id }: { id: string }) {
 
 function Chat({
   id,
+  header,
   bookId,
+  scope,
+  editing,
   model,
   permission,
   locked,
@@ -556,7 +615,10 @@ function Chat({
   onSettings,
 }: {
   id: string;
+  header: ReactNode;
   bookId: string;
+  scope: ChatScope;
+  editing: ChatEditing | undefined;
   model: AiModel;
   /** The private Book's switch, where there is one. */
   permission: ReactNode;
@@ -573,7 +635,10 @@ function Chat({
   onOpen: (passage: Passage) => void;
   onSettings: () => void;
 }) {
-  const domain = lookup.domainContent;
+  // The draft while changes are asked for, `null` otherwise.
+  const changing = editing?.on === true;
+  const draftBook = changing ? editing.draft : null;
+  const domain = draftBook?.domainContent ?? lookup.domainContent;
   const [messages, setMessages] = useState<ChatMessage[] | null>(null);
   const [draft, setDraft] = useState("");
   // The answer while it is being written; `null` when none is.
@@ -606,13 +671,20 @@ function Chat({
     };
   }, [id]);
 
+  const reviewed =
+    editing?.review === undefined ? undefined : messages?.[editing.review];
+  const reviewing =
+    draftBook !== null &&
+    reviewed?.changes !== undefined &&
+    reviewed.added === undefined;
+  const last = messages?.at(-1);
   const length = messages?.length ?? 0;
   useEffect(() => {
-    if (length > 0) {
+    if (length > 0 && !reviewing) {
       // Not in jsdom, which has no layout to scroll.
       end.current?.scrollIntoView?.({ block: "end" });
     }
-  }, [length, arriving === null]);
+  }, [length, arriving === null, reviewing]);
 
   function keep(next: ChatMessage[]): void {
     setMessages(next);
@@ -620,6 +692,135 @@ function Chat({
       () => setUnsaved(false),
       () => setUnsaved(true),
     );
+  }
+
+  /** One request to the model: `result` makes a message of whatever has come
+   * of it, or `null` when that is nothing. */
+  interface Turn {
+    request: AiRequest;
+    sent: Passage[];
+    run: (signal: AbortSignal) => Promise<void>;
+    result: (half: boolean) => ChatMessage | null;
+  }
+
+  function answerTo(question: string, contextTokens: number): Turn {
+    const { request, passages: sent } = buildAnswerRequest({
+      bookId,
+      title,
+      passages,
+      history: historyOf(messages ?? []),
+      question,
+      domain,
+      contextTokens,
+      notCovered: NOT_IN_BOOK,
+    });
+    const known = knownWith(question);
+    let raw = "";
+    return {
+      request,
+      sent,
+      run: async (signal) => {
+        raw = await model.answer(
+          request,
+          (soFar) => {
+            raw = soFar;
+            if (!signal.aborted) {
+              setArriving(readAnswer(soFar, sent, known, true).text);
+            }
+          },
+          signal,
+        );
+      },
+      result: (half) => {
+        const answer = readAnswer(raw, sent, known, half);
+        return answer.text === ""
+          ? null
+          : {
+              role: "assistant",
+              text: answer.text,
+              sourceIds: answer.sources.map((passage) => passage.id),
+              ...(answer.replaced > 0 ? { replaced: answer.replaced } : {}),
+            };
+      },
+    };
+  }
+
+  function changesFor(
+    draft: EditSessionValue,
+    wish: string,
+    contextTokens: number,
+  ): Turn {
+    const { request, form, targets } = buildChangeRequest({
+      bookId,
+      title,
+      targets: changeTargets(draft, scope, PASSAGE_WORDS),
+      history: historyOf(messages ?? []),
+      wish,
+      domain,
+      contextTokens,
+    });
+    let raw = "";
+    return {
+      request,
+      sent: targets,
+      run: async (signal) => {
+        raw = await model.fillForm(request, form, signal);
+      },
+      result: () => {
+        const read = readChanges(raw, targets, draft, newEntityId);
+        if (read === null) {
+          return null;
+        }
+        const known = knownWith(wish);
+        const { usable, dropped } = checkChanges(draft, read.changes, known);
+        return {
+          role: "assistant",
+          text: readAnswer(read.reason, [], known, false).text,
+          changes: usable.map(({ change }) => change),
+          dropped: [...read.dropped, ...dropped],
+        };
+      },
+    };
+  }
+
+  /** The words an answer may use: the Book's, and whatever the user wrote. */
+  const knownWith = (...more: string[]): ReadonlySet<string> | null =>
+    addWords(words, [
+      ...(messages ?? [])
+        .filter(({ role }) => role === "user")
+        .map((message) => message.text),
+      ...more,
+    ]);
+
+  /** What a request takes along to somebody outside this app. */
+  function leaving(to: string, { request, sent }: Turn): ChatMessage["sent"] {
+    const before = request.messages.length - 1;
+    const titles = new Set(sent.map((passage) => passage.title));
+    return {
+      to,
+      what: [
+        t("Your question"),
+        ...(before > 0
+          ? [
+              before === 1
+                ? t("1 earlier message from this chat")
+                : t("{n} earlier messages from this chat", { n: before }),
+            ]
+          : []),
+        ...(sent.length > 0
+          ? [
+              `${knows(sent, language !== undefined)}: ${[...titles].join(", ")}`,
+            ]
+          : []),
+      ],
+      text: [
+        request.system,
+        ...request.messages.map(
+          ({ role, text: said }) =>
+            `${role === "user" ? t("You") : t("Answer")}: ${said}`,
+        ),
+      ].join("\n\n"),
+    };
   }
 
   async function ask(text: string): Promise<void> {
@@ -630,76 +831,27 @@ function Chat({
     const mine = new AbortController();
     controller.current = mine;
     const userMessage: ChatMessage = { role: "user", text: question };
-    const asked: ChatMessage[] = [...messages, userMessage];
-    setMessages(asked);
+    setMessages([...messages, userMessage]);
     setDraft("");
     setError(null);
     setUnreached(false);
     setArriving("");
 
-    let sent: Passage[] = [];
-    const known = addWords(
-      words,
-      asked
-        .filter(({ role }) => role === "user")
-        .map((message) => message.text),
-    );
-    let raw = "";
-    let left: ChatMessage["sent"];
+    let turn: Turn | undefined;
     let failure: Error | null = null;
     let cut = false;
     try {
-      const built = buildAnswerRequest({
-        bookId,
-        title,
-        passages,
-        history: messages,
-        question,
-        domain,
-        contextTokens: await model.contextTokens(),
-        notCovered: NOT_IN_BOOK,
-      });
-      sent = built.passages;
-      if (model.to !== undefined) {
-        const before = built.request.messages.length - 1;
-        left = {
-          to: model.to,
-          what: [
-            t("Your question"),
-            ...(before > 0
-              ? [
-                  before === 1
-                    ? t("1 earlier message from this chat")
-                    : t("{n} earlier messages from this chat", { n: before }),
-                ]
-              : []),
-            ...(sent.length > 0
-              ? [
-                  `${knows(sent, language !== undefined)}: ${[...new Set(sent.map((passage) => passage.title))].join(", ")}`,
-                ]
-              : []),
-          ],
-          text: [
-            built.request.system,
-            ...built.request.messages.map(
-              ({ role, text: said }) =>
-                `${role === "user" ? t("You") : t("Answer")}: ${said}`,
-            ),
-          ].join("\n\n"),
-        };
-      }
-      raw = await model.answer(
-        built.request,
-        (soFar) => {
-          raw = soFar;
-          if (!mine.signal.aborted) {
-            setArriving(readAnswer(soFar, sent, known, true).text);
-          }
-        },
-        mine.signal,
-      );
+      const contextTokens = await model.contextTokens();
+      turn =
+        draftBook === null
+          ? answerTo(question, contextTokens)
+          : changesFor(draftBook, question, contextTokens);
+      await turn.run(mine.signal);
     } catch (reason) {
-      cut = raw !== "" && reason instanceof AiError && reason.kind === "cut";
+      cut =
+        reason instanceof AiError &&
+        reason.kind === "cut" &&
+        turn?.result(true) != null;
       if (!mine.signal.aborted && !cut) {
         failure = reason instanceof Error ? reason : new Error(String(reason));
       }
@@ -711,8 +863,8 @@ function Chat({
     controller.current = null;
     setArriving(null);
     // Stopping cuts a word or a citation in half like a pause does.
-    const answer = readAnswer(raw, sent, known, mine.signal.aborted || cut);
-    if (failure !== null || answer.text === "") {
+    const answer = turn?.result(mine.signal.aborted || cut) ?? null;
+    if (failure !== null || turn === undefined || answer === null) {
       // Nothing came of it, so the question goes back to where it can be
       // sent again instead of standing there unanswered.
       setMessages(messages);
@@ -724,9 +876,15 @@ function Chat({
         failure === null
           ? mine.signal.aborted
             ? null
-            : t("The model gave no answer. Try asking it another way.")
+            : draftBook === null
+              ? t("The model gave no answer. Try asking it another way.")
+              : t(
+                  "The app couldn’t read the suggestions. Try again, or pick another model.",
+                )
           : failure instanceof AiError
-            ? failure.message
+            ? failure.kind === "cut" && draftBook !== null
+              ? t("That got too long. Ask for fewer changes at a time.")
+              : failure.message
             : t("The model couldn’t answer: {reason}", {
                 reason: failure.message,
               }),
@@ -735,12 +893,12 @@ function Chat({
     }
     keep([
       ...messages,
-      { ...userMessage, ...(left === undefined ? {} : { sent: left }) },
       {
-        role: "assistant",
-        text: answer.text,
-        sourceIds: answer.sources.map((passage) => passage.id),
-        ...(answer.replaced > 0 ? { replaced: answer.replaced } : {}),
+        ...userMessage,
+        ...(model.to === undefined ? {} : { sent: leaving(model.to, turn) }),
+      },
+      {
+        ...answer,
         ...(mine.signal.aborted ? { stopped: true } : {}),
         ...(cut ? { cut: true } : {}),
       },
@@ -759,17 +917,52 @@ function Chat({
   }
 
   const cards = passages.filter((passage) => passage.kind === "card");
-  const suggestions = [
-    COVERS[covers].explain,
-    t("Quiz me on this"),
-    ...(cards[0] !== undefined && cards[1] !== undefined
-      ? [t("Compare {a} and {b}", { a: cards[0].title, b: cards[1].title })]
-      : []),
-  ];
+  const suggestions = changing
+    ? [
+        ...(language === undefined ? [t("Shorten the long definitions")] : []),
+        t("Add a question"),
+      ]
+    : [
+        COVERS[covers].explain,
+        t("Quiz me on this"),
+        ...(cards[0] !== undefined && cards[1] !== undefined
+          ? [t("Compare {a} and {b}", { a: cards[0].title, b: cards[1].title })]
+          : []),
+      ];
   const glosses = languageName(domain.domain.glossLanguage, locale);
+  // Changes need the draft, and somebody has to be allowed to see it.
+  const waiting =
+    messages === null || locked || (changing && draftBook === null);
+
+  if (reviewing && messages !== null && editing !== undefined) {
+    return (
+      <ReviewChanges
+        draft={draftBook}
+        changes={reviewed.changes ?? []}
+        known={knownWith()}
+        lookup={{ ...lookup, domainContent: draftBook.domainContent }}
+        showUnit={scope.unitId === undefined}
+        onBack={() => editing.onReview(undefined)}
+        onAdd={(kept) => {
+          keep(
+            messages.map((message) =>
+              message === reviewed
+                ? { ...message, added: kept.length }
+                : message,
+            ),
+          );
+          editing.onAdd(kept, () => {
+            // If it can't be saved, the chat says "added" and nothing worse.
+            saveChat(id, messages).catch(() => {});
+          });
+        }}
+      />
+    );
+  }
 
   return (
     <>
+      {header}
       {length > 0 && (
         <details className="card-menu chat-menu">
           <summary aria-label={t("More actions")}>⋯</summary>
@@ -825,6 +1018,11 @@ function Chat({
             passages={passages}
             lookup={lookup}
             onSource={setSource}
+            onReview={
+              draftBook === null || arriving !== null
+                ? undefined
+                : () => editing?.onReview(index)
+            }
           />
         ))}
         {arriving !== null && (
@@ -832,7 +1030,11 @@ function Chat({
             <img src={icon("beaver_chatting")} alt={t("Beaver")} />
             <div>
               {arriving === "" ? (
-                <p className="status">{t("Reading the cards…")}</p>
+                <p className="status">
+                  {changing
+                    ? t("Working on suggestions…")
+                    : t("Reading the cards…")}
+                </p>
               ) : (
                 <Paragraphs text={arriving} />
               )}
@@ -844,8 +1046,10 @@ function Chat({
       <p className="chat-spoken" role="status">
         {arriving !== null
           ? t("Answering")
-          : messages?.at(-1)?.role === "assistant"
-            ? shown(messages.at(-1)?.text ?? "")
+          : last?.role === "assistant"
+            ? shown(
+                last.changes === undefined ? last.text : changesHeadline(last),
+              )
             : ""}
       </p>
       {error !== null &&
@@ -881,7 +1085,15 @@ function Chat({
           {t("This chat couldn’t be saved. It’s gone when you leave.")}
         </p>
       )}
-      {arriving === null && messages !== null && !locked && !unreached && (
+      {changing && editing.problem !== null && (
+        <section className="card chat-card">
+          <p>{editing.problem}</p>
+          <div className="grade-buttons">
+            <button onClick={editing.onEdit}>{t("Open edit mode")}</button>
+          </div>
+        </section>
+      )}
+      {arriving === null && !waiting && !unreached && (
         <div className="chips chat-suggestions">
           {suggestions.map((text) => (
             <button key={text} onClick={() => void ask(text)}>
@@ -899,11 +1111,26 @@ function Chat({
             void ask(draft);
           }}
         >
+          {editing !== undefined && (
+            <div className="chat-tabs">
+              {[false, true].map((on) => (
+                <button
+                  key={String(on)}
+                  type="button"
+                  aria-pressed={changing === on}
+                  disabled={arriving !== null}
+                  onClick={() => editing.onTab(on)}
+                >
+                  {on ? t("Change") : t("Ask")}
+                </button>
+              ))}
+            </div>
+          )}
           <div className="chat-input">
             <input
               type="text"
-              aria-label={COVERS[covers].ask}
-              placeholder={COVERS[covers].ask}
+              aria-label={COVERS[covers][changing ? "change" : "ask"]}
+              placeholder={COVERS[covers][changing ? "change" : "ask"]}
               autoComplete="off"
               enterKeyHint="send"
               value={draft}
@@ -913,7 +1140,7 @@ function Chat({
               <button
                 className="primary"
                 aria-label={t("Send")}
-                disabled={draft.trim() === "" || messages === null || locked}
+                disabled={draft.trim() === "" || waiting}
               >
                 ↑
               </button>
@@ -930,14 +1157,26 @@ function Chat({
           <p className="setting-hint">
             {locked
               ? t("Turn on the switch above to ask about this private Book.")
-              : model.place === "device"
-                ? t(
-                    "Answers are written by AI on this device and can be wrong.",
-                  )
-                : t(
-                    "Answers are written by AI and can be wrong. Each question is sent to {service}.",
-                    { service: model.to ?? "" },
-                  )}
+              : changing
+                ? draftBook === null && editing.problem === null
+                  ? t("Loading…")
+                  : `${
+                      draftBook?.mode === "private"
+                        ? t("Changes go into the Book after you review them.")
+                        : t("Changes go into your draft after you review them.")
+                    } ${t("The AI can’t publish or delete anything.")}${
+                      model.to === undefined
+                        ? ""
+                        : ` ${t("Each request goes to {service}, with the parts of the Book it is about.", { service: model.to })}`
+                    }`
+                : model.place === "device"
+                  ? t(
+                      "Answers are written by AI on this device and can be wrong.",
+                    )
+                  : t(
+                      "Answers are written by AI and can be wrong. Each question is sent to {service}.",
+                      { service: model.to ?? "" },
+                    )}
           </p>
         </form>
       </div>
@@ -996,11 +1235,14 @@ function Message({
   passages,
   lookup,
   onSource,
+  onReview,
 }: {
   message: ChatMessage;
   passages: Passage[];
   lookup: TapLookup;
   onSource: (passage: Passage) => void;
+  /** Absent while the Book can't be changed. */
+  onReview: (() => void) | undefined;
 }) {
   if (message.role === "user") {
     return (
@@ -1024,6 +1266,19 @@ function Message({
             </details>
           </details>
         )}
+      </li>
+    );
+  }
+  if (message.changes !== undefined) {
+    return (
+      <li>
+        <div className="chat-answer">
+          <img src={icon("beaver_chatting")} alt={t("Beaver")} />
+          <div>
+            <Paragraphs text={changesHeadline(message)} />
+          </div>
+        </div>
+        <SuggestedChanges message={message} onReview={onReview} />
       </li>
     );
   }

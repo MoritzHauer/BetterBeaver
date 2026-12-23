@@ -40,6 +40,7 @@ const model = (id: string, free: boolean): OnlineModel => ({
   name: `Model ${id}`,
   contextTokens: 9000,
   lowEffort: false,
+  forms: true,
   free,
 });
 

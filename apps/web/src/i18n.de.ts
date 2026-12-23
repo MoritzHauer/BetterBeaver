@@ -1329,4 +1329,90 @@ export const de = {
     "Keine neuen Inhalte, keine Verbindung zur Datenbank, keine Online-KI und keine Downloads von KI-Modellen. Deine heruntergeladenen Bücher, Wörter und dein Fortschritt funktionieren weiter, ebenso ein KI-Modell, das schon auf diesem Gerät ist; Bibliothek, Bearbeiten und Feedback sind solange ausgeblendet.",
   "The export includes any Books you created on this device. Importing restores your progress and adds those Books back; it never deletes a Book you created since. AI chats and your AI key are never part of it.":
     "Der Export enthält auch Bücher, die du auf diesem Gerät erstellt hast. Der Import stellt deinen Fortschritt wieder her und fügt diese Bücher wieder hinzu; ein seitdem erstelltes Buch löscht er nie. KI-Chats und dein KI-Schlüssel sind nie dabei.",
+  "1 change added": "1 Änderung übernommen",
+  "{n} changes added": "{n} Änderungen übernommen",
+  "You have a saved suggestion for this Book. Decide in edit mode what happens to it.":
+    "Du hast einen gespeicherten Vorschlag für dieses Buch. Entscheide im Bearbeitungsmodus, was damit passiert.",
+  "Describe a change to this unit":
+    "Beschreibe eine Änderung an dieser Einheit",
+  "Describe a change to this lesson":
+    "Beschreibe eine Änderung an dieser Lektion",
+  "Describe a change to this Book": "Beschreibe eine Änderung an diesem Buch",
+  "you can edit this Book": "du kannst dieses Buch bearbeiten",
+  "The app couldn’t read the suggestions. Try again, or pick another model.":
+    "Die App konnte die Vorschläge nicht lesen. Versuch es noch einmal oder wähle ein anderes Modell.",
+  "That got too long. Ask for fewer changes at a time.":
+    "Das wurde zu lang. Bitte um weniger Änderungen auf einmal.",
+  "Shorten the long definitions": "Lange Definitionen kürzen",
+  "Add a question": "Eine Frage hinzufügen",
+  "Working on suggestions…": "Vorschläge entstehen …",
+  "Open edit mode": "Bearbeitungsmodus öffnen",
+  Change: "Ändern",
+  "Changes go into the Book after you review them.":
+    "Änderungen kommen erst ins Buch, wenn du sie geprüft hast.",
+  "Changes go into your draft after you review them.":
+    "Änderungen kommen erst in deinen Entwurf, wenn du sie geprüft hast.",
+  "The AI can’t publish or delete anything.":
+    "Die KI kann nichts veröffentlichen oder löschen.",
+  "Each request goes to {service}, with the parts of the Book it is about.":
+    "Jede Bitte geht an {service}, zusammen mit den Teilen des Buchs, um die es geht.",
+  Meaning: "Bedeutung",
+  Explanation: "Erklärung",
+  "{field} added": "{field} ergänzt",
+  "{field}: {before} words to {after}": "{field}: {before} Wörter → {after}",
+  "New card": "Neue Karte",
+  "New question": "Neue Frage",
+  "New section": "Neuer Abschnitt",
+  "it’s about something this Book doesn’t have":
+    "es geht um etwas, das dieses Buch nicht hat",
+  "the AI can’t make this kind of change": "so etwas kann die KI nicht ändern",
+  "it’s in the Book already": "das steht schon im Buch",
+  "it has a word this Book doesn’t have":
+    "ein Wort darin gibt es in diesem Buch nicht",
+  "it wouldn’t work in the Book": "im Buch würde das nicht funktionieren",
+  "the text has changed since": "der Text wurde inzwischen geändert",
+  "1 suggestion left out: {why}.": "1 Vorschlag weggelassen: {why}.",
+  "{n} suggestions left out: {why}.": "{n} Vorschläge weggelassen: {why}.",
+  "You added 1 change.": "Du hast 1 Änderung übernommen.",
+  "You added {n} changes.": "Du hast {n} Änderungen übernommen.",
+  "I have no suggestion for this.": "Dazu habe ich keinen Vorschlag.",
+  "I have a suggestion. Nothing has changed yet.":
+    "Ich habe einen Vorschlag. Noch ist nichts geändert.",
+  "I have {n} suggestions. Nothing has changed yet.":
+    "Ich habe {n} Vorschläge. Noch ist nichts geändert.",
+  "1 suggested change": "1 vorgeschlagene Änderung",
+  "{n} suggested changes": "{n} vorgeschlagene Änderungen",
+  "Review change": "Änderung prüfen",
+  "Review changes": "Änderungen prüfen",
+  "Review 1 change": "1 Änderung prüfen",
+  "Review {n} changes": "{n} Änderungen prüfen",
+  "None of these suggestions fits the Book any more.":
+    "Keiner dieser Vorschläge passt noch zum Buch.",
+  "Add 1 change to the Book": "1 Änderung ins Buch übernehmen",
+  "Add {n} changes to the Book": "{n} Änderungen ins Buch übernehmen",
+  "Add 1 change to the draft": "1 Änderung in den Entwurf übernehmen",
+  "Add {n} changes to the draft": "{n} Änderungen in den Entwurf übernehmen",
+  "You can undo this right after.":
+    "Du kannst das direkt danach rückgängig machen.",
+  "Nobody sees them until you send your suggestion.":
+    "Niemand sieht sie, bis du deinen Vorschlag schickst.",
+  "Learners see nothing until you publish.":
+    "Lernende sehen nichts, bis du veröffentlichst.",
+  Card: "Karte",
+  "After “{title}”": "Nach „{title}“",
+  "One right answer": "Eine richtige Antwort",
+  "{n} right answers": "{n} richtige Antworten",
+  "Marked “AI-generated”": "Kennzeichnung „KI-generiert“",
+  Before: "Vorher",
+  Suggested: "Vorschlag",
+  Keep: "Übernehmen",
+  "{n} words, fits as an answer option":
+    "{n} Wörter, passt als Antwortmöglichkeit",
+  "{n} words, too long as an answer option. Up to {most} fit.":
+    "{n} Wörter, zu lang als Antwortmöglichkeit. Bis zu {most} passen.",
+  "Has a right and a wrong option, each explained":
+    "Hat eine richtige und eine falsche Antwort, jede erklärt",
+  "Not every option is explained": "Nicht jede Antwort ist erklärt",
+  "The app can’t check the {language} words in it.":
+    "Die App kann die Wörter auf {language} darin nicht prüfen.",
 };

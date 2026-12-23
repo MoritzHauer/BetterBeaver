@@ -236,6 +236,7 @@ function Connect({
       modelName: model.name,
       contextTokens: model.contextTokens,
       lowEffort: model.lowEffort,
+      forms: model.forms,
     };
     void run(async (signal) => {
       // A key can be right and the model still out of reach, and that should
@@ -249,7 +250,7 @@ function Connect({
         },
         () => {},
         signal,
-        typedKey,
+        { typedKey },
       );
       if (reply.trim() === "") {
         throw new Error(t("This model gave no answer. Pick another one."));

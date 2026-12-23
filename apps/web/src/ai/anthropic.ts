@@ -1,8 +1,7 @@
 import Anthropic from "@anthropic-ai/sdk";
 import type { AiRequest } from "@betterbeaver/engine";
-import type { Connection } from "./connection";
 import { brokeOff, cut, failure, refused, unreachable } from "./failure";
-import type { OnlineModel, Target } from "./online";
+import type { Model, OnlineModel, Target } from "./online";
 
 /** Claude, through Anthropic's own package (spec 0030-2 §1). Loaded with a
  * dynamic import, so only those who connect it download it. */
@@ -53,6 +52,7 @@ export async function listModels(
           name: model.display_name,
           contextTokens: model.max_input_tokens,
           lowEffort: model.capabilities?.effort.low.supported === true,
+          forms: model.capabilities?.structured_outputs.supported === true,
           free: false,
         });
       }
@@ -65,10 +65,11 @@ export async function listModels(
 
 export async function answer(
   target: Target,
-  { model, lowEffort }: Pick<Connection, "model" | "lowEffort">,
+  { model, lowEffort }: Model,
   request: AiRequest,
   onText: (soFar: string) => void,
   signal: AbortSignal,
+  form?: object,
 ): Promise<string> {
   let text = "";
   let stop: string | null;
@@ -82,7 +83,21 @@ export async function answer(
           role,
           content,
         })),
-        ...(lowEffort ? { output_config: { effort: "low" as const } } : {}),
+        ...(lowEffort || form !== undefined
+          ? {
+              output_config: {
+                ...(lowEffort ? { effort: "low" as const } : {}),
+                ...(form === undefined
+                  ? {}
+                  : {
+                      format: {
+                        type: "json_schema" as const,
+                        schema: form as Record<string, unknown>,
+                      },
+                    }),
+              },
+            }
+          : {}),
       },
       { signal },
     );
@@ -103,5 +118,7 @@ export async function answer(
   if (stop === "max_tokens") {
     throw cut();
   }
-  return text;
+  // It can fail to fit the form even though it was held to it, and then none
+  // of it is any good.
+  return stop === "schema_enforcement_failed" ? "" : text;
 }

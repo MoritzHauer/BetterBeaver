@@ -35,8 +35,9 @@
  *   #/online-ai
  *
  * `?edit=1` rides on the three learner routes (edit mode is a flag on the
- * route, not a screen — plan 0021 §8). `?sheet=1` marks the session's edit
- * sheet, so that closing it is its own back step.
+ * route, not a screen — plan 0021 §8) and on the chat opened from them.
+ * `?sheet=1` marks the session's edit sheet, so that closing it is its own
+ * back step.
  */
 
 // Edit mode is a flag on the three learner routes, not a screen of its own
@@ -142,6 +143,10 @@ export type Screen =
       bookId: string;
       lessonId?: string | undefined;
       unitId?: string | undefined;
+      /** Opened from edit mode, and goes back to it. */
+      editing?: boolean | undefined;
+      /** Which message's suggested changes are being reviewed. */
+      review?: number | undefined;
     }
   // Daily Review is domain-scoped (plan 0006): the
   // review queue, lists, and streak all key on the domain now, not the book.
@@ -239,7 +244,7 @@ export function toPath(view: View): string {
           ? []
           : [`lessons/${screen.lessonId}`]),
         ...(screen.unitId === undefined ? [] : [`units/${screen.unitId}`]),
-        "ask",
+        `ask${flags({ edit: e(screen.editing), review: screen.review?.toString(), sheet })}`,
       ].join("/");
     case "review":
       return `/domains/${screen.domainId}/review${flags({ sheet })}`;
@@ -271,6 +276,19 @@ export function fromPath(path: string): View | null {
   const sheet = query.get("sheet") === "1";
   const editing = query.get("edit") === "1" ? true : undefined;
   const view = (screen: Screen): View => ({ started: true, screen, sheet });
+  const chat = (scope: {
+    bookId: string;
+    lessonId?: string;
+    unitId?: string;
+  }): View => {
+    const review = Number(query.get("review") ?? Number.NaN);
+    return view({
+      screen: "chat",
+      ...scope,
+      editing,
+      review: Number.isInteger(review) && review >= 0 ? review : undefined,
+    });
+  };
 
   if (segments.length === 0) {
     return { started: false, screen: { screen: "books" }, sheet: false };
@@ -293,7 +311,7 @@ export function fromPath(path: string): View | null {
       });
     }
     if (rest[1] === "ask" && rest.length === 2) {
-      return view({ screen: "chat", bookId });
+      return chat({ bookId });
     }
     if (rest[1] === "exams" && rest[2] !== undefined && rest.length === 3) {
       const q = query.get("q");
@@ -326,7 +344,7 @@ export function fromPath(path: string): View | null {
       return view({ screen: "lesson-summary", bookId, lessonId });
     }
     if (rest[3] === "ask" && rest.length === 4) {
-      return view({ screen: "chat", bookId, lessonId });
+      return chat({ bookId, lessonId });
     }
     if (rest[3] !== "units" || rest[4] === undefined) {
       return null;
@@ -344,7 +362,7 @@ export function fromPath(path: string): View | null {
       });
     }
     if (rest[5] === "ask" && rest.length === 6) {
-      return view({ screen: "chat", bookId, lessonId, unitId });
+      return chat({ bookId, lessonId, unitId });
     }
     if (rest[5] === "practice" && rest.length === 6) {
       return view({

@@ -31,6 +31,20 @@ const CASES: [string, View][] = [
     }),
   ],
   [
+    "/books/demo/ask?edit=1&review=0",
+    started({ screen: "chat", bookId: "demo", editing: true, review: 0 }),
+  ],
+  [
+    "/books/demo/lessons/l1/units/u1/ask?review=3",
+    started({
+      screen: "chat",
+      bookId: "demo",
+      lessonId: "l1",
+      unitId: "u1",
+      review: 3,
+    }),
+  ],
+  [
     "/books/demo?edit=1",
     started({ screen: "book", bookId: "demo", editing: true }),
   ],

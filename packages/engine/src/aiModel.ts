@@ -70,6 +70,14 @@ export interface AiModel {
     onText: (soFar: string) => void,
     signal: AbortSignal,
   ): Promise<string>;
+  /** Asks for a filled-in form instead of an answer. `form` is a JSON Schema;
+   * a model that can't be held to one gets the request alone, so the request
+   * describes the form as well and the reply is still only text. */
+  fillForm(
+    request: AiRequest,
+    form: object,
+    signal: AbortSignal,
+  ): Promise<string>;
 }
 
 /**

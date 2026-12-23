@@ -18,6 +18,7 @@ function fakeChrome(
 ) {
   const session = {
     contextWindow: 1000,
+    prompt: vi.fn(() => Promise.resolve(pieces.join(""))),
     promptStreaming: vi.fn(
       () =>
         new ReadableStream<string>({
@@ -87,6 +88,21 @@ describe("chromeBuiltIn", () => {
     });
     expect(session.promptStreaming).toHaveBeenCalledWith("What is a dam?", {
       signal,
+    });
+    expect(session.destroy).toHaveBeenCalledOnce();
+  });
+
+  it("fills in a form", async () => {
+    const { create, session } = fakeChrome(() => "available", ["{}"]);
+    const form = { type: "object" };
+    expect(await chromeBuiltIn.fillForm(request, form, signal)).toBe("{}");
+    expect(create.mock.calls[0]?.[0]).toMatchObject({
+      initialPrompts: [{ role: "system" }, { role: "user" }, {}],
+    });
+    expect(session.prompt).toHaveBeenCalledWith("What is a dam?", {
+      signal,
+      responseConstraint: form,
+      omitResponseConstraintInput: true,
     });
     expect(session.destroy).toHaveBeenCalledOnce();
   });

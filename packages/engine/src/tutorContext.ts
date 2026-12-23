@@ -35,7 +35,8 @@ export interface Passage {
   /** Where the learner sees it: the unit, and its page in the trail. */
   lessonId: string;
   unitId: string;
-  page: "overview" | "theory" | "concepts" | "examples" | "check";
+  page:
+    "overview" | "theory" | "vocabulary" | "concepts" | "examples" | "check";
 }
 
 /** The words the app adds around the Book's own, in the reader's language. */
@@ -50,7 +51,7 @@ export interface PassageWords {
   note: string;
   arrow: (from: string, to: string) => string;
 }
-const ENGLISH: PassageWords = {
+export const ENGLISH: PassageWords = {
   unit: "Unit",
   example: "Example",
   question: "Question",
@@ -103,7 +104,7 @@ function itemPassage(
         item.payload;
       return {
         kind: "card",
-        page: "concepts",
+        page: "vocabulary",
         title: script,
         text: [
           `${script} (${transliteration}): ${gloss}`,
@@ -142,7 +143,7 @@ function itemPassage(
       const { a, b, contrast } = item.payload;
       return {
         kind: "card",
-        page: "overview",
+        page: "examples",
         title: `${a.script} / ${b.script}`,
         text: `${a.script} and ${b.script}: ${contrast}`,
       };
@@ -172,7 +173,7 @@ function itemPassage(
 }
 
 /** Markdown marks and icons mean nothing in a prompt or a source sheet. */
-function plain(text: string): string {
+export function plainText(text: string): string {
   return text
     .replace(/\[icon:[a-z0-9_]+\]\s*/g, "")
     .replace(/\*{1,2}([^*]+)\*{1,2}/g, "$1")
@@ -184,15 +185,15 @@ function blockText(block: NoteBlock, words: PassageWords): string {
     case "title":
     case "heading":
     case "paragraph":
-      return plain(block.text);
+      return plainText(block.text);
     case "list":
-      return block.items.map((item) => `- ${plain(item)}`).join("\n");
+      return block.items.map((item) => `- ${plainText(item)}`).join("\n");
     case "table":
-      return block.rows.map((row) => row.map(plain).join(" | ")).join("\n");
+      return block.rows.map((row) => row.map(plainText).join(" | ")).join("\n");
     case "callout":
-      return plain([block.title, block.text].filter(Boolean).join(": "));
+      return plainText([block.title, block.text].filter(Boolean).join(": "));
     case "figure":
-      return plain(block.caption);
+      return plainText(block.caption);
     case "diagram":
       return diagramText(block.source, words);
   }
@@ -350,11 +351,11 @@ const passageTokens = (passage: Passage): number =>
  * otherwise the best matches, put back into reading order. A word counts the
  * more the fewer passages have it, so "what is a dam" isn't decided by "is".
  */
-export function selectPassages(
-  passages: readonly Passage[],
+export function selectPassages<T extends Passage>(
+  passages: readonly T[],
   query: string,
   budget: number,
-): Passage[] {
+): T[] {
   const total = passages.reduce((sum, p) => sum + passageTokens(p), 0);
   if (total <= budget) {
     return [...passages];
@@ -446,6 +447,31 @@ export interface AnswerInput {
   notCovered?: string;
 }
 
+/** The end of a chat that fits into its share of the request. */
+export function recentMessages(
+  history: readonly AiMessage[],
+  contextTokens: number,
+): AiMessage[] {
+  // Newest first until the share is used up, then back in order. The chat has
+  // to open with the user, which some models insist on.
+  const kept: AiMessage[] = [];
+  let used = 0;
+  for (const message of [...history].reverse()) {
+    // Passage numbers change with every question, so old ones would point at
+    // the wrong card.
+    const text = message.text.replace(CITATION, "");
+    used += estimateTokens(text);
+    if (used > contextTokens * HISTORY_SHARE) {
+      break;
+    }
+    kept.unshift({ role: message.role, text });
+  }
+  while (kept[0]?.role === "assistant") {
+    kept.shift();
+  }
+  return kept;
+}
+
 /** What is sent to the model, and the passages its numbers stand for. */
 export function buildAnswerRequest(input: AnswerInput): {
   request: AiRequest;
@@ -479,27 +505,13 @@ export function buildAnswerRequest(input: AnswerInput): {
     ...passages.map((p, index) => `[${index + 1}] ${p.title}\n${p.text}`),
   ].join("\n");
 
-  // Newest first until the share is used up, then back in order. The chat has
-  // to open with the user, which some models insist on.
-  const kept: AiMessage[] = [];
-  let used = 0;
-  for (const message of [...history].reverse()) {
-    // Passage numbers change with every question, so old ones would point at
-    // the wrong card.
-    const text = message.text.replace(CITATION, "");
-    used += estimateTokens(text);
-    if (used > contextTokens * HISTORY_SHARE) {
-      break;
-    }
-    kept.unshift({ role: message.role, text });
-  }
-  while (kept[0]?.role === "assistant") {
-    kept.shift();
-  }
   return {
     request: {
       system,
-      messages: [...kept, { role: "user", text: question }],
+      messages: [
+        ...recentMessages(history, contextTokens),
+        { role: "user", text: question },
+      ],
       bookId: input.bookId,
     },
     passages,
@@ -550,6 +562,13 @@ export function bookWords(
 /** Exam questions never sit in a lexicon, but the type allows it. */
 const hasOwnText = (item: Item): boolean => item.kind !== "question";
 
+/** Whether a word of the taught language is missing from `words`. */
+export const isUnknownWord = (
+  word: string,
+  words: ReadonlySet<string>,
+): boolean =>
+  NON_LATIN.test(word) && !words.has(word.normalize("NFC").toLowerCase());
+
 /** Stands in for a word the Book doesn't have. */
 export const UNKNOWN_WORD = "[word not in this Book]";
 
@@ -589,10 +608,7 @@ export function readAnswer(
     words === null
       ? cited
       : cited.replace(/[\p{L}\p{M}]+/gu, (word) => {
-          if (
-            !NON_LATIN.test(word) ||
-            words.has(word.normalize("NFC").toLowerCase())
-          ) {
+          if (!isUnknownWord(word, words)) {
             return word;
           }
           replaced += 1;

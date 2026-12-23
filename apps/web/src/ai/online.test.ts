@@ -44,6 +44,7 @@ const connection: Connection = {
   modelName: "Some model",
   contextTokens: 100_000,
   lowEffort: false,
+  forms: true,
 };
 const google: Connection = {
   ...connection,
@@ -294,6 +295,20 @@ describe("what is sent", () => {
     await send({ ...google, lowEffort: true });
     expect(call(1).body).toMatchObject({ reasoning_effort: "low" });
   });
+
+  it("a form to fill in, except to a model that can't", async () => {
+    const form = { type: "object" };
+    const { signal } = new AbortController();
+    saveConnection(connection);
+    expect(await online.fillForm(request, form, signal)).toBe("OK");
+    expect(call(0).body?.response_format).toEqual({
+      type: "json_schema",
+      json_schema: { name: "form", strict: true, schema: form },
+    });
+    saveConnection({ ...connection, forms: false });
+    expect(await online.fillForm(request, form, signal)).toBe("OK");
+    expect(call(1).body).not.toHaveProperty("response_format");
+  });
 });
 
 describe("reading the stream", () => {
@@ -464,6 +479,20 @@ describe("Claude, through its own package", () => {
     });
   });
 
+  it("fills in a form, and throws away one that doesn't fit it", async () => {
+    saveConnection({ ...anthropic });
+    const { signal } = new AbortController();
+    const form = { type: "object" };
+    sent.mockResolvedValue(said("{}", "end_turn"));
+    expect(await online.fillForm(request, form, signal)).toBe("{}");
+    expect(call(0).body?.output_config).toEqual({
+      effort: "low",
+      format: { type: "json_schema", schema: form },
+    });
+    sent.mockResolvedValue(said('{"chan', "schema_enforcement_failed"));
+    expect(await online.fillForm(request, form, signal)).toBe("");
+  });
+
   it.each([
     ["refusal", /won’t answer this/],
     ["max_tokens", /stopped before/],
@@ -505,7 +534,10 @@ describe("Claude, through its own package", () => {
       display_name: `Name ${id}`,
       lifecycle,
       max_input_tokens: 1000,
-      capabilities: { effort: { low: { supported: true } } },
+      capabilities: {
+        effort: { low: { supported: true } },
+        structured_outputs: { supported: true },
+      },
     });
     sent.mockResolvedValue(
       json({
@@ -523,6 +555,7 @@ describe("Claude, through its own package", () => {
         name: "Name a",
         contextTokens: 1000,
         lowEffort: true,
+        forms: true,
         free: false,
       },
     ]);

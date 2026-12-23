@@ -43,6 +43,8 @@ export interface Connection {
   contextTokens: number | null;
   /** The model can be told to think less before it answers. */
   lowEffort: boolean;
+  /** Whether the model can be held to a JSON Schema. */
+  forms: boolean;
 }
 
 function readJson<T>(key: string): T | null {

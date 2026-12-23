@@ -975,6 +975,13 @@ export function useEditSessionState(args: {
   const previewErrors =
     previewBuild?.broken.flatMap((entry) => entry.errors) ?? [];
 
+  // The same function for the same Book: the chat builds its material with it
+  // and must not do that again on every key.
+  const noteMarkdown = useCallback(
+    (stem: string) => book?.notes.find((note) => note.stem === stem)?.markdown,
+    [book],
+  );
+
   const value: EditSessionValue | null =
     book === null || drafted === null
       ? null
@@ -986,10 +993,11 @@ export function useEditSessionState(args: {
           changeDomain,
           content: drafted.content,
           domainContent: drafted.domainContent,
-          noteMarkdown: (stem: string) =>
-            book.notes.find((note) => note.stem === stem)?.markdown,
+          noteMarkdown,
           problems: drafted.problems,
           problemsByEntity: drafted.problemsByEntity,
+          problemsOf: (nextBook, nextDomain) =>
+            documentProblems(nextBook, nextDomain, assetStems).all,
           readOnly,
           canEditLexicon,
           lexiconLoaded: domain !== null,

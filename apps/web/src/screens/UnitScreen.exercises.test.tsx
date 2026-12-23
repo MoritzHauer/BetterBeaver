@@ -177,6 +177,7 @@ function makeSession(
       noteMarkdown: () => undefined,
       problems: [],
       problemsByEntity: new Map(),
+      problemsOf: () => [],
       readOnly: false,
       canEditLexicon: true,
       lexiconLoaded: true,

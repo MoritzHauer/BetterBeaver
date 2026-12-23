@@ -3405,6 +3405,12 @@ main.chat-screen {
   margin-left: auto;
   white-space: nowrap;
 }
+/* The trail needs the room: up to seven dots, and more buttons beside it. */
+@media (max-width: 360px) {
+  .unit-screen .ask-button span {
+    display: none;
+  }
+}
 .chat-art {
   display: block;
   width: 10rem;
@@ -3624,4 +3630,109 @@ main.chat-screen {
 }
 .online-field input {
   margin-top: 0.4rem;
+}
+
+/* The AI's suggested changes (plan 0030 step 3). */
+
+/* Stays longer than the Undo for a deleted row, so it pushes the page down
+ * instead of lying on it. */
+.changes-undo {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+}
+.changes-undo .undo-toast {
+  position: static;
+}
+.chat-tabs {
+  display: flex;
+  gap: 0.25rem;
+}
+.action-bar .chat-tabs button {
+  width: auto;
+  min-height: 0;
+  padding: 0.35rem 0.9rem;
+  border-color: transparent;
+  border-radius: 999px;
+  background: none;
+  font-size: 0.9rem;
+}
+.action-bar .chat-tabs button[aria-pressed="true"] {
+  background: var(--fg);
+  color: var(--bg);
+}
+.change-list {
+  margin: 0.5rem 0 0;
+}
+.change-list ul {
+  margin: 0.75rem 0;
+  padding: 0;
+  list-style: none;
+}
+.change-list li {
+  padding: 0.6rem 0;
+  border-top: 1px solid var(--card-border);
+  overflow-wrap: anywhere;
+}
+.change-list li .status {
+  display: block;
+}
+.change-review .card {
+  padding: 1rem;
+  overflow-wrap: anywhere;
+}
+.change-review h2 {
+  margin: 0;
+  font-size: 1.15rem;
+}
+.change-review h2 + .status {
+  margin: 0.1rem 0 0.75rem;
+}
+.change-review del,
+.change-review ins {
+  display: block;
+  margin: 0.5rem 0;
+  padding: 0.6rem 0.75rem;
+  text-decoration: none;
+}
+.change-review del > :first-child,
+.change-review ins > :first-child {
+  margin-top: 0;
+}
+.change-review del > :last-child,
+.change-review ins > :last-child {
+  margin-bottom: 0;
+}
+.change-options {
+  margin: 0.5rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+.change-options li {
+  margin: 0.6rem 0 0;
+}
+.change-options .status {
+  display: block;
+}
+.change-note {
+  margin: 0.5rem 0;
+  color: var(--incorrect-border);
+  font-size: 0.85rem;
+  font-weight: 700;
+}
+.change-note.fine {
+  color: var(--correct-border);
+}
+.change-choice {
+  display: flex;
+  gap: 0.5rem;
+  margin-top: 0.75rem;
+}
+.change-choice button {
+  flex: 1;
+  padding-inline: 0.4rem;
+}
+.change-choice button[aria-pressed="true"] {
+  border-color: var(--primary);
+  background: var(--callout-tip-bg);
 }

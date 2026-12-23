@@ -343,6 +343,9 @@ const conceptPayloadSchema = z.object({
   /** The same breakdown a lexeme carries (plan 0023 §4), which is what makes
    * cardio·myo·pathy work with no language-specific code. */
   components: z.array(componentSchema).optional(),
+  /** Suggested by the AI and kept by an author (plan 0030): the same mark as
+   * `questionPayload.generated`, for the whole card. */
+  generated: z.boolean().optional(),
 });
 
 /**

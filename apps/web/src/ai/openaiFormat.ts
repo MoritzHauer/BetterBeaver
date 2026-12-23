@@ -1,7 +1,6 @@
 import type { AiRequest } from "@betterbeaver/engine";
 import { locale, t } from "../i18n";
 import { mayUse } from "./audience";
-import type { Connection } from "./connection";
 import {
   brokeOff,
   cut,
@@ -10,7 +9,7 @@ import {
   refused,
   unreachable,
 } from "./failure";
-import type { OnlineModel, Target } from "./online";
+import type { Model, OnlineModel, Target } from "./online";
 
 /**
  * The OpenAI format, which most services and the programs for one's own
@@ -116,6 +115,10 @@ export async function listModels(
         lowEffort:
           target.service === "google" ||
           model.supported_parameters?.includes("reasoning_effort") === true,
+        // OpenRouter turns the request down when the model can't.
+        forms:
+          target.service !== "openrouter" ||
+          model.supported_parameters?.includes("structured_outputs") === true,
         free,
         ...(free
           ? { price: t("Free") }
@@ -168,10 +171,11 @@ async function* events(
 
 export async function answer(
   target: Target,
-  { model, lowEffort }: Pick<Connection, "model" | "lowEffort">,
+  { model, lowEffort }: Model,
   request: AiRequest,
   onText: (soFar: string) => void,
   signal: AbortSignal,
+  form?: object,
 ): Promise<string> {
   const response = await call(target, "/chat/completions", signal, {
     model,
@@ -181,6 +185,14 @@ export async function answer(
     ],
     stream: true,
     ...(lowEffort ? { reasoning_effort: "low" } : {}),
+    ...(form === undefined
+      ? {}
+      : {
+          response_format: {
+            type: "json_schema",
+            json_schema: { name: "form", strict: true, schema: form },
+          },
+        }),
     ...(target.service === "openrouter"
       ? {
           max_tokens: ANSWER_TOKENS,

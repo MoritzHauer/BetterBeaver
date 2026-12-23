@@ -15,6 +15,7 @@ export interface OnlineModel {
   name: string;
   contextTokens: number | null;
   lowEffort: boolean;
+  forms: boolean;
   free: boolean;
   /** One line about the price, if the service says. */
   price?: string;
@@ -31,15 +32,20 @@ export interface Target {
   who: Audience;
 }
 
+/** What a request needs to know about the model. */
+export type Model = Pick<Connection, "model" | "lowEffort" | "forms">;
+
 /** What each API format has to be able to do. */
 interface Format {
   listModels(target: Target, signal: AbortSignal): Promise<OnlineModel[]>;
   answer(
     target: Target,
-    model: Pick<Connection, "model" | "lowEffort">,
+    model: Model,
     request: AiRequest,
     onText: (soFar: string) => void,
     signal: AbortSignal,
+    /** A JSON Schema the reply has to fit. */
+    form?: object,
   ): Promise<string>;
 }
 
@@ -75,10 +81,17 @@ export async function sendOnline(
   request: AiRequest,
   onText: (soFar: string) => void,
   signal: AbortSignal,
-  typedKey?: string,
+  { typedKey, form }: { typedKey?: string | undefined; form?: object } = {},
 ): Promise<string> {
   const { target, format } = await open(connection, request.bookId, typedKey);
-  return format.answer(target, connection, request, onText, signal);
+  return format.answer(
+    target,
+    connection,
+    request,
+    onText,
+    signal,
+    connection.forms ? form : undefined,
+  );
 }
 
 /** The models a key can use, which is also what tests the key. */
@@ -171,5 +184,13 @@ export const online: AiModel = {
       return Promise.reject(new AiError("blocked", t("Online AI is off.")));
     }
     return sendOnline(connection, request, onText, signal);
+  },
+
+  fillForm(request, form, signal) {
+    const connection = readConnection();
+    if (connection === null) {
+      return Promise.reject(new AiError("blocked", t("Online AI is off.")));
+    }
+    return sendOnline(connection, request, () => {}, signal, { form });
   },
 };

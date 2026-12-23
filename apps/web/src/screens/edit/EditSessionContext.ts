@@ -58,6 +58,9 @@ export interface EditSessionValue {
   /** The same problems keyed by entity, so a per-entity surface doesn't
    * re-scan the flat list once per input per render. */
   problemsByEntity: Map<string, Problem[]>;
+  /** What the checks would say about other versions of the two documents,
+   * for trying a change before anybody sees it (plan 0030). */
+  problemsOf: (book: BookDocument, domain: DomainDocument) => Problem[];
   /** True when this build's CONTENT_SCHEMA_VERSION is behind the document's. */
   readOnly: boolean;
   /** False when the signed-in user does not maintain the lexicon (§4). */

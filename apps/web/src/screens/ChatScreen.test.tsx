@@ -58,6 +58,7 @@ function fakeModel(
     status: vi.fn(() => Promise.resolve(status)),
     prepare: vi.fn<AiModel["prepare"]>(() => Promise.resolve()),
     answer: vi.fn(answer),
+    fillForm: () => Promise.resolve(""),
   };
   models.push(model);
   return model;
@@ -158,6 +159,7 @@ function open(domain = general, isPrivate = false) {
       scope={{ lessonId: "l", unitId: "u" }}
       noteMarkdown={noNotes}
       isPrivate={isPrivate}
+      editing={undefined}
       onOpen={onOpen}
       onSettings={() => {}}
       onOnlineAi={onOnlineAi}

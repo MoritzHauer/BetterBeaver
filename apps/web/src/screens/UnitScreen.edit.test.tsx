@@ -147,6 +147,7 @@ function makeSession(overrides: Partial<EditSessionValue> = {}): {
     noteMarkdown: () => undefined,
     problems: [],
     problemsByEntity: new Map(),
+    problemsOf: () => [],
     readOnly: false,
     canEditLexicon: true,
     lexiconLoaded: true,

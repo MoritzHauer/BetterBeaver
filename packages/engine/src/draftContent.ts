@@ -128,6 +128,7 @@ function draftConceptPayload(p: Record<string, unknown>): ConceptPayload {
     ...(Array.isArray(p.components)
       ? { components: draftComponents(p.components) }
       : {}),
+    ...(p.generated === true ? { generated: true } : {}),
   };
 }
 
