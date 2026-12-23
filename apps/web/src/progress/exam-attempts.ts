@@ -20,7 +20,7 @@
  * would be a second source of truth that could disagree with the first the
  * day the Book is republished. There is nothing a stored number buys.
  */
-import type { ExamAnswer } from "@betterbeaver/engine";
+import type { QuestionAnswer } from "@betterbeaver/engine";
 import { readJson } from "./local-storage";
 
 /** One in-flight attempt: when it started, when it dies, what is answered. */
@@ -29,13 +29,13 @@ export interface ExamAttempt {
   /** Absolute epoch milliseconds — see the note above on wall-clock time. */
   deadlineAt: number;
   /** Keyed by the exam entry's `taskId`, which is its identity in the exam. */
-  answers: Record<string, ExamAnswer>;
+  answers: Record<string, QuestionAnswer>;
 }
 
 /** The last submitted attempt, kept so the report survives a reload. */
 export interface ExamLastResult {
   submittedAt: number;
-  answers: Record<string, ExamAnswer>;
+  answers: Record<string, QuestionAnswer>;
 }
 
 export interface ExamRecord {
@@ -48,7 +48,7 @@ export function examKey(examId: string): string {
   return `bb.exam.${examId}`;
 }
 
-function isAnswer(value: unknown): value is ExamAnswer {
+function isAnswer(value: unknown): value is QuestionAnswer {
   if (typeof value !== "object" || value === null) {
     return false;
   }
@@ -56,7 +56,10 @@ function isAnswer(value: unknown): value is ExamAnswer {
     kind?: unknown;
     selected?: unknown;
     chosen?: unknown;
+    placed?: unknown;
+    arrows?: unknown;
   };
+  const isRow = (i: unknown) => i === null || typeof i === "number";
   if (answer.kind === "choice") {
     return (
       Array.isArray(answer.selected) &&
@@ -64,9 +67,15 @@ function isAnswer(value: unknown): value is ExamAnswer {
     );
   }
   if (answer.kind === "assign") {
+    return Array.isArray(answer.chosen) && answer.chosen.every(isRow);
+  }
+  if (answer.kind === "order") {
+    return Array.isArray(answer.placed) && answer.placed.every(isRow);
+  }
+  if (answer.kind === "connect") {
     return (
-      Array.isArray(answer.chosen) &&
-      answer.chosen.every((i) => i === null || typeof i === "number")
+      Array.isArray(answer.arrows) &&
+      answer.arrows.every((arrow) => typeof arrow === "string")
     );
   }
   return false;
@@ -74,11 +83,11 @@ function isAnswer(value: unknown): value is ExamAnswer {
 
 /** Keeps only the well-formed answers — a corrupt entry is dropped, never
  * allowed to reach the scorer as a shape it does not expect. */
-function readAnswers(value: unknown): Record<string, ExamAnswer> {
+function readAnswers(value: unknown): Record<string, QuestionAnswer> {
   if (typeof value !== "object" || value === null) {
     return {};
   }
-  const answers: Record<string, ExamAnswer> = {};
+  const answers: Record<string, QuestionAnswer> = {};
   for (const [taskId, answer] of Object.entries(value)) {
     if (isAnswer(answer)) {
       answers[taskId] = answer;
@@ -160,7 +169,7 @@ export function startAttempt(
 export function saveAnswer(
   examId: string,
   taskId: string,
-  answer: ExamAnswer,
+  answer: QuestionAnswer,
 ): ExamAttempt | undefined {
   const record = readExamRecord(examId);
   if (record.attempt === undefined) {

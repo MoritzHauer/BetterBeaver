@@ -2,7 +2,7 @@ import { Icon } from "../components/icons";
 import { Fragment, useEffect, useState } from "react";
 import type { Content, Lesson } from "@betterbeaver/schema";
 import type {
-  ExamAnswer,
+  QuestionAnswer,
   ProgressStore,
   Streak,
   UnitProgress,
@@ -537,7 +537,7 @@ export function BookScreen({
               }
               const answers = new Map(
                 Object.entries(lastResult.answers),
-              ) as ReadonlyMap<string, ExamAnswer>;
+              ) as ReadonlyMap<string, QuestionAnswer>;
               const result = scoreExam(
                 exam,
                 buildExamQuestions(exam, content),

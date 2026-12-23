@@ -28,6 +28,7 @@ import {
   buildVisitQuestion,
   checkTaskIds,
   drillItemIds,
+  isAuthoredQuestion,
   nextVisit,
   shuffle,
   startDrill,
@@ -431,7 +432,7 @@ function ExamPracticeSession({
   useEffect(() => {
     let live = true;
     const unitIds = questions.flatMap((q) =>
-      q.kind === "choice" || q.kind === "assign" ? [q.unitId] : [],
+      isAuthoredQuestion(q) ? [q.unitId] : [],
     );
     void freezeLevelZero(unitIds, progressStore).then((ids) => {
       if (live) {
@@ -986,7 +987,7 @@ export function CheckSession({
   const taskIdByUnitId = useMemo(() => {
     const map = new Map<string, string>();
     for (const { question, taskId } of questions) {
-      if (question.kind === "choice" || question.kind === "assign") {
+      if (isAuthoredQuestion(question)) {
         map.set(question.unitId, taskId);
       }
     }

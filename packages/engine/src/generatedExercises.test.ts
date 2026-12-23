@@ -316,6 +316,7 @@ describe("the demo Book with generated exercises on", () => {
             .map((name) => name.slice(0, -3))
         : [],
       noteImageRefs: [],
+      noteDiagrams: [],
       audioStems: stemsIn(join(dir, "assets", "audio")),
       imageStems: stemsIn(join(dir, "assets", "img")),
       domain: readJson(join(domainDir, "domain.json")),

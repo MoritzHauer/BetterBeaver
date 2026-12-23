@@ -19,6 +19,8 @@ const NAMES: Record<Exercise, string> = {
   shadowing: t("Shadowing"),
   choice: t("Choice"),
   assign: t("Assign"),
+  order: t("Order"),
+  connect: t("Connect"),
 };
 
 export function exerciseName(exercise: Exercise): string {

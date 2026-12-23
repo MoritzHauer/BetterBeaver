@@ -883,7 +883,12 @@ export const de = {
   "needs a sentence with a {blank}": "braucht einen Satz mit einer {blank}",
   "needs a sentence of 3 words or more":
     "braucht einen Satz mit mindestens 3 Wörtern",
-  "needs questions with two labels": "braucht Fragen mit zwei Antwortfeldern",
+  "needs questions with labels or groups to sort into":
+    "braucht Fragen mit Antwortfeldern oder Gruppen zum Einsortieren",
+  "needs questions that rebuild a sequence diagram":
+    "braucht Fragen, die ein Sequenzdiagramm nachbauen",
+  "needs questions that draw arrows":
+    "braucht Fragen, bei denen Pfeile gezeichnet werden",
   "needs questions without labels": "braucht Fragen ohne Antwortfelder",
   "needs {min} to {max} {kind} with different prompts":
     "braucht {min} bis {max} {kind} mit unterschiedlichen Aufgaben",
@@ -955,4 +960,51 @@ export const de = {
   "1 example": "1 Beispiel",
   "{n} examples": "{n} Beispiele",
   "{n} answered correctly": "{n} richtig beantwortet",
+  Order: "Reihenfolge",
+  Connect: "Verbinden",
+  Diagram: "Diagramm",
+  "Diagram as text": "Diagramm als Text",
+  "First box": "Erstes Kästchen",
+  "Second box": "Zweites Kästchen",
+  "What to know about the first box.":
+    "Was man über das erste Kästchen wissen sollte.",
+  "Diagram. Boxes can be tapped.": "Diagramm. Auf Kästchen kann man tippen.",
+  "Tap a box to read about it.":
+    "Tippe auf ein Kästchen, um mehr darüber zu lesen.",
+  "{from} to {to}": "{from} zu {to}",
+  "Take out step {n}: {message}": "Schritt {n} herausnehmen: {message}",
+  "Partly right: {right} of {required}. The correct answer is marked.":
+    "Teilweise richtig: {right} von {required}. Die richtige Antwort ist markiert.",
+  "Answer on the diagram": "Antworte im Diagramm",
+  "Sort each part": "Ordne jedes Teil ein",
+  "Put the messages in order":
+    "Bringe die Nachrichten in die richtige Reihenfolge",
+  "Draw the arrows": "Zeichne die Pfeile",
+  "Tap one arrow.": "Tippe auf einen Pfeil.",
+  "Tap one box.": "Tippe auf ein Kästchen.",
+  "Tap {count} arrows. ({n}/{count})":
+    "Tippe auf {count} Pfeile. ({n}/{count})",
+  "Tap {count} boxes. ({n}/{count})":
+    "Tippe auf {count} Kästchen. ({n}/{count})",
+  "All sorted. Tap a part to move it.":
+    "Alles einsortiert. Tippe auf ein Teil, um es zu verschieben.",
+  "Tap where “{part}” belongs.": "Tippe dorthin, wo „{part}“ hingehört.",
+  "All placed. Tap a step to take it out.":
+    "Alles platziert. Tippe auf einen Schritt, um ihn herauszunehmen.",
+  "Tap the message that comes next.":
+    "Tippe auf die Nachricht, die als Nächstes kommt.",
+  "Your order. {steps}": "Deine Reihenfolge. {steps}",
+  empty: "leer",
+  "The right order:": "Die richtige Reihenfolge:",
+  "Draw 1 arrow. ({n}/1)": "Zeichne 1 Pfeil. ({n}/1)",
+  "Draw {count} arrows. ({n}/{count})": "Zeichne {count} Pfeile. ({n}/{count})",
+  "Now tap the box “{box}” points to.":
+    "Tippe jetzt auf das Kästchen, auf das „{box}“ zeigt.",
+  "Tap an arrow to remove it.": "Tippe auf einen Pfeil, um ihn zu entfernen.",
+  "Drag from box to box, or tap one and then the other.":
+    "Ziehe von Kästchen zu Kästchen, oder tippe erst auf das eine und dann auf das andere.",
+  "Drawing board": "Zeichenfläche",
+  "Dashed: the arrows that were missing.":
+    "Gestrichelt: die Pfeile, die gefehlt haben.",
+  "Clear all": "Alle entfernen",
 };

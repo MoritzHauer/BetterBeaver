@@ -6,7 +6,7 @@ import { t } from "../../i18n";
  * by the summary panel. Its own module because both halves of the session
  * need it and neither owns it.
  */
-export type Verdict = "correct" | "incorrect";
+export type Verdict = "correct" | "partial" | "incorrect";
 
 /** The fixed bottom action bar (plan 0003): the single action zone of the
  * session screen. Neutral while answering; verdict-filled after. */

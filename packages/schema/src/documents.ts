@@ -23,7 +23,12 @@
  * harmlessly instead of rejecting the document, so there's nothing to force
  * a republish over.
  */
-/** Version 3: plan 0027 adds the `question` item kind and the `choice` and
+/** Version 4: plan 0029 adds the `order` and `connect` task types and lets a
+ * question leave out `options` when its diagram supplies them. An older
+ * client rejects both outright, so the procedure above applies in full. No
+ * private Book contains either, so none needs a migration.
+ *
+ * Version 3: plan 0027 adds the `question` item kind and the `choice` and
  * `assign` task types. Neither is covered by the additive-optional exemption
  * above — a strict discriminated union in an older client rejects an unknown
  * item kind and an unknown task type outright — so the §8 bump procedure
@@ -37,7 +42,7 @@
  * items and no `choice`/`assign` tasks, and both `topic.examIds` and the
  * document's `exams` are optional precisely so it keeps loading untouched
  * (plan 0017 decision 5, additive-only). */
-export const CONTENT_SCHEMA_VERSION = 3;
+export const CONTENT_SCHEMA_VERSION = 4;
 
 /**
  * Backend/cache document identity: `<kind>:<content-id>` (e.g.

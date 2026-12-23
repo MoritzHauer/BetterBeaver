@@ -88,3 +88,41 @@ describe("authored-question feedback (plan 0027 §5)", () => {
     expect(screen.queryByText("AI-generated")).toBeNull();
   });
 });
+
+describe("a partly right answer (plan 0029 §4)", () => {
+  it("says how much was right, and still grades as wrong", async () => {
+    const grades: boolean[] = [];
+    render(
+      <SessionScreen
+        title="Practice"
+        questions={[
+          {
+            kind: "assign",
+            unitId: "t-item-2",
+            stem: "Sort these",
+            rows: ["One", "Two"],
+            labels: ["Yes", "No"],
+            correctLabelIndex: [0, 1],
+            whys: [undefined, undefined],
+            explanationGenerated: false,
+          },
+        ]}
+        bookId="t-topic"
+        lookup={lookup}
+        onGrade={(_, quality) => {
+          grades.push(quality >= 3);
+          return Promise.resolve();
+        }}
+        onFinished={() => {}}
+        onExit={() => {}}
+      />,
+    );
+    for (const yes of screen.getAllByRole("button", { name: "Yes" })) {
+      fireEvent.click(yes);
+    }
+    fireEvent.click(screen.getByRole("button", { name: "Check" }));
+    expect(await screen.findByText(/^Partly right: 1 of 2\./)).toBeTruthy();
+    expect(document.querySelector(".action-bar.partial")).toBeTruthy();
+    expect(grades).toEqual([false]);
+  });
+});

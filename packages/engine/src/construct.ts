@@ -22,6 +22,8 @@ import {
   RECOGNIZE_DISTRACTOR_COUNT,
   parseClozeMarkup,
   hasGenericPresentation,
+  questionProblems,
+  questionTaskType,
   recognizePrompt,
   sentenceTokens,
 } from "@betterbeaver/schema";
@@ -169,16 +171,21 @@ function canConstruct(
       return isSentence && hasAudio(item);
     case "shadowing":
       return false;
-    // Plan 0027 §1: a question's options and their correctness are payload,
-    // and the task type is derivable from the payload — `labels` present
-    // means `assign`, absent means `choice`. So an authored question is
+    // Plan 0027 §1: everything a question asks is payload, and the task type
+    // is derivable from it (`questionTaskType`). So an authored question is
     // playable with no authored task at all, which is 0026's central
     // pattern in its clearest case; what construction still must not do is
-    // invent the options, and it never sees a chance to.
+    // invent the options, and it never sees a chance to. A draft that is not
+    // answerable yet is withheld (plan 0029 §5).
     case "choice":
-      return item.kind === "question" && item.payload.labels === undefined;
     case "assign":
-      return item.kind === "question" && item.payload.labels !== undefined;
+    case "order":
+    case "connect":
+      return (
+        item.kind === "question" &&
+        questionTaskType(item.payload) === exercise &&
+        questionProblems(item.payload).length === 0
+      );
   }
 }
 

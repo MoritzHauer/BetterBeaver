@@ -9,6 +9,9 @@ import {
   type TaskType,
   parseClozeMarkup,
   hasGenericPresentation,
+  isQuestionTaskType,
+  type QuestionTaskType,
+  questionTaskType,
   recognizePrompt,
   sentenceTokens,
   stripClozeMarkup,
@@ -76,7 +79,7 @@ export interface ExerciseOffer {
  *
  * Not `itemDisplayText`/`recognizePrompt`: both **throw permanently** on a
  * `pair` and on a `question`, and a `minimal-pair` exercise's item pool is
- * exactly pairs (a `choice`/`assign` one exactly questions) — calling either
+ * exactly pairs (a question type's exactly questions) — calling either
  * here would white-screen the page.
  */
 export function itemLabel(item: Item): string {
@@ -133,15 +136,18 @@ function hasBlank(item: Item): boolean {
   return parsed.valid && parsed.blanks.length > 0;
 }
 
-/** Class (af): a question with `labels` is an `assign` question, one without
- * is a `choice` question — the two types are mutually exclusive over the one
- * payload shape (plan 0027 §7). */
-function matchesQuestionType(item: Item, type: "choice" | "assign"): boolean {
-  return (
-    item.kind === "question" &&
-    (item.payload.labels !== undefined) === (type === "assign")
-  );
+/** Class (af): the payload decides which one task type plays a question
+ * (plan 0027 §7, plan 0029 §3). */
+function matchesQuestionType(item: Item, type: QuestionTaskType): boolean {
+  return item.kind === "question" && questionTaskType(item.payload) === type;
 }
+
+const QUESTION_NEED: Record<QuestionTaskType, string> = {
+  choice: t("needs questions without labels"),
+  assign: t("needs questions with labels or groups to sort into"),
+  order: t("needs questions that rebuild a sequence diagram"),
+  connect: t("needs questions that draw arrows"),
+};
 
 /** Class (q): scramble/build need >= 3 tokens to have anything to reorder. */
 function reorderable(item: Item): boolean {
@@ -210,14 +216,12 @@ export function exerciseProblem(
   if ((type === "scramble" || type === "build") && !items.every(reorderable)) {
     return t("needs a sentence of 3 words or more");
   }
-  // Class (af): the payload decides which of the two question types plays it.
+  // Class (af): the payload decides which question type plays it.
   if (
-    (type === "choice" || type === "assign") &&
+    isQuestionTaskType(type) &&
     !items.every((item) => matchesQuestionType(item, type))
   ) {
-    return type === "assign"
-      ? t("needs questions with two labels")
-      : t("needs questions without labels");
+    return QUESTION_NEED[type];
   }
   // Class (p): 2..5 items, no two sharing a prompt-side text.
   if (type === "matching") {
@@ -273,7 +277,7 @@ function offerFor(
   if (type === "scramble" || type === "build") {
     candidates = candidates.filter(reorderable);
   }
-  if (type === "choice" || type === "assign") {
+  if (isQuestionTaskType(type)) {
     candidates = candidates.filter((item) => matchesQuestionType(item, type));
   }
   if (type === "matching") {

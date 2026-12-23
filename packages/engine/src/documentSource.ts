@@ -1,5 +1,6 @@
 import {
   CONTENT_SCHEMA_VERSION,
+  noteDiagramSources,
   validateContent,
   validateContentSet,
   type Content,
@@ -216,6 +217,12 @@ export function createDocumentContentSource(
         noteImageStems(note.markdown).map((stem) => ({
           noteStem: note.stem,
           stem,
+        })),
+      ),
+      noteDiagrams: doc.notes.flatMap((note) =>
+        noteDiagramSources(note.markdown).map((source) => ({
+          noteStem: note.stem,
+          source,
         })),
       ),
       domain: domainDoc?.domain,

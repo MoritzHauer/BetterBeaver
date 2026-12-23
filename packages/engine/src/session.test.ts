@@ -12,16 +12,13 @@ import {
   shuffle,
   checkScrambleAnswer,
   checkMatchingPair,
-  checkAssignAnswer,
-  checkChoiceAnswer,
   matchingOutcomes,
   countUnitQuestions,
-  type AssignQuestion,
-  type ChoiceQuestion,
   type MatchingQuestion,
   type Question,
   type Rng,
 } from "./session.js";
+import type { AssignQuestion, ChoiceQuestion } from "./question.js";
 import { noteUnitId } from "./units.js";
 
 /** Returns an Rng that yields the given values in order; throws if exhausted. */
@@ -1629,50 +1626,6 @@ describe("choice and assign questions (plan 0027)", () => {
 
   it("counts one question per item", () => {
     expect(countUnitQuestions(questionUnit, questionContent)).toBe(2);
-  });
-
-  describe("checkChoiceAnswer", () => {
-    const question = buildTaskSession(
-      choiceTask,
-      questionContent,
-      noRng,
-    )[0] as ChoiceQuestion;
-
-    it("accepts exactly the correct set, in any order", () => {
-      expect(checkChoiceAnswer(question, [3, 0, 1])).toBe(true);
-    });
-
-    it("rejects a partially correct answer", () => {
-      expect(checkChoiceAnswer(question, [0, 1])).toBe(false);
-    });
-
-    it("rejects a full-count answer with one wrong pick", () => {
-      expect(checkChoiceAnswer(question, [0, 1, 2])).toBe(false);
-    });
-
-    it("rejects an empty answer", () => {
-      expect(checkChoiceAnswer(question, [])).toBe(false);
-    });
-  });
-
-  describe("checkAssignAnswer", () => {
-    const question = buildTaskSession(
-      assignTask,
-      questionContent,
-      noRng,
-    )[0] as AssignQuestion;
-
-    it("accepts every row correctly labelled", () => {
-      expect(checkAssignAnswer(question, [0, 1, 0])).toBe(true);
-    });
-
-    it("rejects one wrong row", () => {
-      expect(checkAssignAnswer(question, [0, 0, 0])).toBe(false);
-    });
-
-    it("counts an unanswered row as wrong — in practice, not in an exam", () => {
-      expect(checkAssignAnswer(question, [0, null, 0])).toBe(false);
-    });
   });
 
   describe("whys and explanation (plan 0027 amendment §5)", () => {
