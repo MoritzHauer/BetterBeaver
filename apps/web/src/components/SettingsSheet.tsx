@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { Sheet } from "./Sheet";
+import { t } from "../i18n";
 
 /**
  * Settings sheet (spec 0021-12 §4): a title, the caller's own fields, and a
@@ -21,7 +22,7 @@ export function SettingsSheet({
     <Sheet label={title} onDismiss={onDismiss}>
       <h2>{title}</h2>
       {children}
-      <button onClick={onDismiss}>Done</button>
+      <button onClick={onDismiss}>{t("Done")}</button>
     </Sheet>
   );
 }

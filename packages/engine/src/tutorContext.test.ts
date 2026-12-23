@@ -135,6 +135,36 @@ const kyrgyzContent: Content = {
 const ids = (passages: readonly Passage[]) => passages.map((p) => p.id);
 
 describe("buildPassages", () => {
+  it("puts diagrams into words, in notes and in questions", () => {
+    const flow = "flowchart LR\n  a[Shop] --> b[Cart]\n  b --> c[Bank]";
+    const asked: Content = {
+      ...content,
+      items: [
+        concept("c1", "Dam", "A wall of logs."),
+        {
+          id: "q1",
+          kind: "question",
+          payload: {
+            stem: "Which arrow leaves the shop?",
+            options: [],
+            diagram: flow,
+            marks: ["a-->b"],
+          },
+          sourceRef: "src",
+        },
+      ],
+    };
+    const [, note, , onDiagram] = buildPassages(
+      asked,
+      { unitId: "u1" },
+      () => `# Pictures\n\n\`\`\`mermaid\n${flow}\n\`\`\``,
+    );
+    expect(note?.text).toBe("Diagram: Shop to Cart; Cart to Bank");
+    expect(onDiagram?.text).toBe(
+      "Question: Which arrow leaves the shop?\nDiagram: Shop to Cart; Cart to Bank\nright: Shop to Cart",
+    );
+  });
+
   it("covers one unit, in reading order, with its note split at headings", () => {
     const passages = buildPassages(
       content,

@@ -1,4 +1,6 @@
 import type { AiRequest } from "@betterbeaver/engine";
+import { locale, t } from "../i18n";
+import { mayUse } from "./audience";
 import type { Connection } from "./connection";
 import {
   brokeOff,
@@ -70,7 +72,10 @@ const NOT_FOR_CHAT =
   /embedding|image|banana|tts|audio|live|transcribe|translate|robotics|computer-use|omni|decision/;
 
 const perMillion = (price: string): string =>
-  (Number(price) * 1e6).toFixed(2).replace(/\.00$/, "");
+  (Number(price) * 1e6).toLocaleString(locale, {
+    style: "currency",
+    currency: "USD",
+  });
 
 export async function listModels(
   target: Target,
@@ -113,10 +118,13 @@ export async function listModels(
           model.supported_parameters?.includes("reasoning_effort") === true,
         free,
         ...(free
-          ? { price: "Free" }
+          ? { price: t("Free") }
           : pricing !== undefined && Number(pricing.prompt) >= 0
             ? {
-                price: `$${perMillion(pricing.prompt)} per million tokens read, $${perMillion(pricing.completion)} written`,
+                price: t("{read} per million tokens read, {written} written", {
+                  read: perMillion(pricing.prompt),
+                  written: perMillion(pricing.completion),
+                }),
               }
             : {}),
       },
@@ -180,9 +188,13 @@ export async function answer(
             // Without it, OpenRouter may pick a provider that keeps the text
             // and trains on it.
             data_collection: "deny",
-            ...(target.learner
-              ? { ignore: ["google-ai-studio", "google-vertex", "anthropic"] }
-              : {}),
+            // Companies whose own terms rule this user out (`SERVICES`).
+            ignore: [
+              ...(mayUse(target.who, "developer")
+                ? []
+                : ["google-ai-studio", "google-vertex"]),
+              ...(mayUse(target.who, "creator") ? [] : ["anthropic"]),
+            ],
           },
         }
       : {}),

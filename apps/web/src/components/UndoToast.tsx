@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { t } from "../i18n";
 
 const DISMISS_MS = 6000;
 
@@ -38,9 +39,9 @@ export function useUndoSnapshot() {
   useEffect(() => clearTimer, []);
 
   const capture = useCallback(
-    (thing: string, restore: () => void, verb = "deleted") => {
+    (thing: string, restore: () => void, verb = t("deleted")) => {
       clearTimer();
-      setPending({ message: `${thing} ${verb}`, restore });
+      setPending({ message: t("{thing} {verb}", { thing, verb }), restore });
       timer.current = setTimeout(() => {
         timer.current = null;
         setPending(null);
@@ -80,7 +81,7 @@ export function UndoToast({
     <div className="undo-toast" role="status" aria-live="polite">
       <span>{message}</span>
       <button type="button" className="plain" onClick={onUndo}>
-        Undo
+        {t("Undo")}
       </button>
     </div>
   );

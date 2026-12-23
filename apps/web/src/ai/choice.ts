@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import type { AiModel, CheckResult, ModelStatus } from "@betterbeaver/engine";
+import { t } from "../i18n";
 import { isOffline } from "../offline";
 import type { Connection } from "./connection";
 import { saveConnection } from "./connection";
@@ -21,7 +22,7 @@ export async function readModels(): Promise<ModelEntry[]> {
       model,
       status: await model.status().catch((): ModelStatus => ({
         state: "unavailable",
-        reason: "This model didn’t respond.",
+        reason: t("This model didn’t respond."),
       })),
     })),
   );
@@ -96,7 +97,7 @@ export async function prepareModel(
   signal: AbortSignal,
 ): Promise<void> {
   if (isOffline()) {
-    throw new Error("Offline mode is on, so nothing can be downloaded.");
+    throw new Error(t("Offline mode is on, so nothing can be downloaded."));
   }
   await model.prepare(onProgress, signal);
 }

@@ -683,3 +683,35 @@ describe("NoteEditor - block presentation (spec 0021-12)", () => {
     expect(blocks[0]).toMatchObject({ kind: "title", text: "T Second line" });
   });
 });
+
+describe("diagram block (plan 0029 §6)", () => {
+  it("adds one that draws, edits it as text, and names what it cannot read", () => {
+    const { last } = renderEditor("# T\n\nBody.\n\n");
+    fireEvent.click(screen.getByRole("button", { name: "Diagram" }));
+    const field = () =>
+      screen.getByRole("textbox", { name: "Diagram as text" });
+    expect(document.querySelectorAll(".diagram-box")).toHaveLength(2);
+
+    fireEvent.change(field(), {
+      target: { value: "flowchart TD\n  a --> b\n  b --> c" },
+    });
+    expect(document.querySelectorAll(".diagram-box")).toHaveLength(3);
+    expect(parseNoteBlocks(last() ?? "").at(-1)).toMatchObject({
+      kind: "diagram",
+      source: "flowchart TD\n  a --> b\n  b --> c",
+    });
+
+    fireEvent.change(field(), {
+      target: { value: "flowchart TD\n  a ==> b" },
+    });
+    expect(screen.getByText(/^line 2: /)).toBeTruthy();
+  });
+
+  it("cannot be ended early by a fence typed inside it", () => {
+    const { last } = renderEditor("# T\n\n```mermaid\nflowchart TD\n a\n```\n");
+    fireEvent.change(screen.getByRole("textbox", { name: "Diagram as text" }), {
+      target: { value: "flowchart TD\n a\n```\n b" },
+    });
+    expect(parseNoteBlocks(last() ?? "")).toHaveLength(2);
+  });
+});

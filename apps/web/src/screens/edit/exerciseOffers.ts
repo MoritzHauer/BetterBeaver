@@ -9,10 +9,15 @@ import {
   type TaskType,
   parseClozeMarkup,
   hasGenericPresentation,
+  isQuestionTaskType,
+  type QuestionTaskType,
+  questionTaskType,
   recognizePrompt,
   sentenceTokens,
   stripClozeMarkup,
 } from "@betterbeaver/schema";
+import { exerciseName } from "../../exerciseNames";
+import { t } from "../../i18n";
 
 /**
  * Which exercises a unit can actually support, and why the rest cannot
@@ -42,11 +47,18 @@ const MATCHING_MIN = 2;
 /** How each item kind is named to an author. "Task" is never one of them
  * (§1c) and neither is "lexeme". */
 const KIND_PLURAL: Record<ItemKind, string> = {
-  lexeme: "words",
-  concept: "concepts",
-  sentence: "sentences",
-  pair: "pairs",
-  question: "questions",
+  lexeme: t("words"),
+  concept: t("concepts"),
+  sentence: t("sentences"),
+  pair: t("pairs"),
+  question: t("questions"),
+};
+const KIND_SINGULAR: Record<ItemKind, string> = {
+  lexeme: t("word"),
+  concept: t("concept"),
+  sentence: t("sentence"),
+  pair: t("pair"),
+  question: t("question"),
 };
 
 /** An exercise the author could add, or a greyed row saying why not. */
@@ -62,18 +74,12 @@ export interface ExerciseOffer {
   reason: string | null;
 }
 
-/** Title-cased for display: "recognize" → "Recognize", "minimal-pair" →
- * "Minimal-pair" (§1c keeps the type names the app already uses). */
-export function exerciseTypeLabel(type: TaskType): string {
-  return type.charAt(0).toUpperCase() + type.slice(1);
-}
-
 /**
  * One item, named for an author (§1b: display text, never an id).
  *
  * Not `itemDisplayText`/`recognizePrompt`: both **throw permanently** on a
  * `pair` and on a `question`, and a `minimal-pair` exercise's item pool is
- * exactly pairs (a `choice`/`assign` one exactly questions) — calling either
+ * exactly pairs (a question type's exactly questions) — calling either
  * here would white-screen the page.
  */
 export function itemLabel(item: Item): string {
@@ -97,11 +103,11 @@ export function exerciseLabel(type: TaskType, items: Item[]): string {
   const kind = items[0]?.kind;
   const noun =
     kind === undefined
-      ? "items"
+      ? t("items")
       : items.length === 1
-        ? KIND_PLURAL[kind].replace(/s$/, "")
+        ? KIND_SINGULAR[kind]
         : KIND_PLURAL[kind];
-  return `${exerciseTypeLabel(type)} · ${items.length} ${noun}`;
+  return `${exerciseName(type)} · ${items.length} ${noun}`;
 }
 
 /** Class (n), audio half. `pair` and `question` are exempt exactly as the
@@ -130,15 +136,18 @@ function hasBlank(item: Item): boolean {
   return parsed.valid && parsed.blanks.length > 0;
 }
 
-/** Class (af): a question with `labels` is an `assign` question, one without
- * is a `choice` question — the two types are mutually exclusive over the one
- * payload shape (plan 0027 §7). */
-function matchesQuestionType(item: Item, type: "choice" | "assign"): boolean {
-  return (
-    item.kind === "question" &&
-    (item.payload.labels !== undefined) === (type === "assign")
-  );
+/** Class (af): the payload decides which one task type plays a question
+ * (plan 0027 §7, plan 0029 §3). */
+function matchesQuestionType(item: Item, type: QuestionTaskType): boolean {
+  return item.kind === "question" && questionTaskType(item.payload) === type;
 }
+
+const QUESTION_NEED: Record<QuestionTaskType, string> = {
+  choice: t("needs questions without labels"),
+  assign: t("needs questions with labels or groups to sort into"),
+  order: t("needs questions that rebuild a sequence diagram"),
+  connect: t("needs questions that draw arrows"),
+};
 
 /** Class (q): scramble/build need >= 3 tokens to have anything to reorder. */
 function reorderable(item: Item): boolean {
@@ -170,47 +179,49 @@ export function exerciseProblem(
   // `taskSchema.itemIds` is `.min(1)`.
   const first = items[0];
   if (first === undefined) {
-    return "needs at least one item";
+    return t("needs at least one item");
   }
   // Class (e): candidates are one kind only, never a blend.
   const kinds = new Set(items.map((item) => item.kind));
   if (kinds.size > 1) {
-    return "mixes kinds";
+    return t("mixes kinds");
   }
   const kind = first.kind;
   // Class (o): the type's catalogue row.
   if (!TASK_ALLOWED_ITEM_KINDS[type].includes(kind)) {
-    return `no ${KIND_PLURAL[kind]} in this unit`;
+    return t("no {kind} in this unit", { kind: KIND_PLURAL[kind] });
   }
   // Classes (g)/(r), counted over the unit, not the task.
   if (TASK_NEEDS_DISTRACTORS[type]) {
     const required = RECOGNIZE_DISTRACTOR_COUNT + 1;
     const sameKind = unitItems.filter((item) => item.kind === kind).length;
     if (sameKind < required) {
-      return `needs ${required} ${KIND_PLURAL[kind]}, this unit has ${sameKind}`;
+      return t("needs {required} {kind}, this unit has {count}", {
+        required,
+        kind: KIND_PLURAL[kind],
+        count: sameKind,
+      });
     }
   }
   const asset = TASK_REQUIRED_ASSET[type];
   if (asset === "audio" && !items.every(hasAudio)) {
-    return "needs audio";
+    return t("needs audio");
   }
   if (asset === "image" && !items.every(hasImage)) {
-    return "needs images";
+    return t("needs images");
   }
   if (type === "cloze" && !items.every(hasBlank)) {
-    return "needs a sentence with a {{c1::blank}}";
+    return t("needs a sentence with a {blank}", { blank: "{{c1::blank}}" });
   }
   if ((type === "scramble" || type === "build") && !items.every(reorderable)) {
-    return "needs a sentence of 3 words or more";
+    return t("needs a sentence of 3 words or more");
   }
-  // Class (af): the payload decides which of the two question types plays it.
+  // Class (af): the payload decides which question type plays it.
   if (
-    (type === "choice" || type === "assign") &&
+    isQuestionTaskType(type) &&
     !items.every((item) => matchesQuestionType(item, type))
   ) {
-    return type === "assign"
-      ? "needs questions with two labels"
-      : "needs questions without labels";
+    return QUESTION_NEED[type];
   }
   // Class (p): 2..5 items, no two sharing a prompt-side text.
   if (type === "matching") {
@@ -220,7 +231,11 @@ export function exerciseProblem(
       items.length > MATCHING_MAX ||
       prompts.size !== items.length
     ) {
-      return `needs ${MATCHING_MIN} to ${MATCHING_MAX} ${KIND_PLURAL[kind]} with different prompts`;
+      return t("needs {min} to {max} {kind} with different prompts", {
+        min: MATCHING_MIN,
+        max: MATCHING_MAX,
+        kind: KIND_PLURAL[kind],
+      });
     }
   }
   return null;
@@ -237,10 +252,10 @@ export function validTypesFor(items: Item[], unitItems: Item[]): TaskType[] {
 /** "words, concepts or sentences" — the kinds a type accepts, listed. */
 function listKinds(kinds: readonly ItemKind[]): string {
   const names = kinds.map((kind) => KIND_PLURAL[kind]);
-  const last = names[names.length - 1] ?? "items";
+  const last = names[names.length - 1] ?? t("items");
   return names.length < 2
     ? last
-    : `${names.slice(0, -1).join(", ")} or ${last}`;
+    : t("{list} or {last}", { list: names.slice(0, -1).join(", "), last });
 }
 
 /** One row for one (type, kind) pair the unit has items for. */
@@ -262,7 +277,7 @@ function offerFor(
   if (type === "scramble" || type === "build") {
     candidates = candidates.filter(reorderable);
   }
-  if (type === "choice" || type === "assign") {
+  if (isQuestionTaskType(type)) {
     candidates = candidates.filter((item) => matchesQuestionType(item, type));
   }
   if (type === "matching") {
@@ -326,7 +341,7 @@ export function exerciseOffers(
         type,
         kind: null,
         itemIds: [],
-        reason: `no ${listKinds(allowed)} in this unit`,
+        reason: t("no {kind} in this unit", { kind: listKinds(allowed) }),
       });
       continue;
     }

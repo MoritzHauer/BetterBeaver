@@ -5,12 +5,14 @@
  * screen builds it and hands it over. `SessionScreen` re-exports the type
  * for callers that pass an `onFinished`.
  */
+import { Icon } from "../../components/icons";
 import { useEffect, useState } from "react";
 import type { Streak } from "@betterbeaver/engine";
 import { localDay } from "@betterbeaver/engine";
 import type { SelfGrade } from "@betterbeaver/srs";
 import { playFanfare } from "../../sounds";
 import { ActionBar } from "./ActionBar";
+import { formatPercent, t } from "../../i18n";
 
 /** Tally of results across a session; only the fields for the task type(s)
  * actually encountered end up non-zero. Every auto-graded kind (recognize,
@@ -69,15 +71,18 @@ export function SummaryPanel({
         src={`${import.meta.env.BASE_URL}art/icons/thumbs_${passed ? "up" : "down"}_beaver.png`}
         alt=""
       />
-      <h2>Session complete!</h2>
+      <h2>{t("Session complete!")}</h2>
       <div className="stat-tiles">
         {summary.autoTotal > 0 ? (
           <div className="stat-tile">
             <span className="stat-value">
-              {Math.round((summary.autoCorrect / summary.autoTotal) * 100)}%
+              {formatPercent((summary.autoCorrect / summary.autoTotal) * 100)}
             </span>
             <span className="status">
-              {summary.autoCorrect} of {summary.autoTotal} correct
+              {t("{autoCorrect} of {autoTotal} correct", {
+                autoCorrect: summary.autoCorrect,
+                autoTotal: summary.autoTotal,
+              })}
             </span>
           </div>
         ) : null}
@@ -85,15 +90,15 @@ export function SummaryPanel({
           <>
             <div className="stat-tile">
               <span className="stat-value">{summary.recallCounts.again}</span>
-              <span className="status">Again</span>
+              <span className="status">{t("Again")}</span>
             </div>
             <div className="stat-tile">
               <span className="stat-value">{summary.recallCounts.hard}</span>
-              <span className="status">Hard</span>
+              <span className="status">{t("Hard")}</span>
             </div>
             <div className="stat-tile">
               <span className="stat-value">{summary.recallCounts.good}</span>
-              <span className="status">Good</span>
+              <span className="status">{t("Good")}</span>
             </div>
           </>
         ) : null}
@@ -107,19 +112,14 @@ export function SummaryPanel({
               />{" "}
               {streak.length}
             </span>
-            <span className="status">Day streak</span>
+            <span className="status">{t("Day streak")}</span>
           </div>
         ) : null}
       </div>
       <ActionBar>
         {nextAction !== undefined ? (
           <button className="primary" autoFocus onClick={nextAction.onClick}>
-            <img
-              className="icon-glyph"
-              src={`${import.meta.env.BASE_URL}art/icons/play.png`}
-              alt=""
-            />{" "}
-            {nextAction.label}
+            <Icon name="play" /> {nextAction.label}
           </button>
         ) : null}
         <button
@@ -127,7 +127,7 @@ export function SummaryPanel({
           autoFocus={nextAction === undefined}
           onClick={() => onFinished(summary)}
         >
-          Done
+          {t("Done")}
         </button>
       </ActionBar>
     </section>

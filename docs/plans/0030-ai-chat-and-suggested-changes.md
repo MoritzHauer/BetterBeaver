@@ -39,7 +39,7 @@ The model is a replaceable part. On-device models are a proof of concept today a
 | 11 | **AI changes come as a filled-in form that existing edit functions apply** | Small models are unreliable at running tools, and `documentEdit.ts` already strips references correctly |
 | 12 | **A model is "Experimental" until it passes the built-in check** of 20 questions: 16 right, 5 words a second, three clean starts in a row | The same yardstick for every model, run on the user's own device |
 | 13 | **Free models are offered through OpenRouter only**, always with `data_collection: "deny"` | See "Free models" below |
-| 14 | **Learners and creators get different services**: Google and Claude only for creators | Their terms rule out private use. See "Who may use which service" |
+| 14 | **Learners and creators get different services**: Claude only for creators, Google not at all in the published app | Their terms rule out private use, Google's also apps that under-18s are likely to use. See "Who may use which service" |
 
 ## Free models
 
@@ -49,7 +49,7 @@ Researched 2026-12-23, after the owner asked whether free tiers are an option.
 | Service | Free use | Can the app offer it? |
 | --- | --- | --- |
 | OpenRouter | Models marked `:free` and the router `openrouter/free`. 50 requests a day, or 1,000 after buying at least 10 credits ([FAQ](https://openrouter.ai/docs/faq)) | **Yes, from 18 on.** By default OpenRouter may route to providers that store and train on the text. `provider.data_collection: "deny"` limits it to providers that don't ([routing docs](https://openrouter.ai/docs/guides/routing/provider-selection)). The app always sends it, so some free models will answer "no provider" |
-| Google Gemini | Unpaid quota with a key from AI Studio | **No.** See below. Creators are asked for a key from a project with billing |
+| Google Gemini | Unpaid quota with a key from AI Studio | **No**, and not in the published app at all, see below |
 | Anthropic Claude | [None](https://platform.claude.com/docs/en/about-claude/pricing). The plans Max, Ultra and Team include [monthly API credits](https://platform.claude.com/docs/en/about-claude/api-credits-for-subscribers) | Creators only, see below |
 
 ## Who may use which service
@@ -61,12 +61,13 @@ Read directly on 2026-12-23. This is our reading, not legal advice.
 - **[OpenRouter](https://openrouter.ai/terms)**: users must be 18, and the terms of each model's maker still apply.
 - **OpenAI, Mistral**: their terms couldn't be read from the build environment, so they are not offered by name.
 
-**Owner's decision, 2026-12-23: content creators count as developers and may use Google and Claude with their own budget.** So decision 14:
+**Owner's decision, 2026-12-23: content creators count as developers and may use their own budget.** So decision 14:
 
 - **Learners** get OpenRouter, without Google's and Anthropic's models, and "Another address".
-- **Creators** (signed in, as for every ✎ on a public Book) also get Google and Claude directly and all of OpenRouter's models. They confirm that they use the key to make content.
+- **Creators** (signed in, as for every ✎ on a public Book) also get Claude, directly and through OpenRouter. They confirm that they use the key to make content.
+- **Developers**, who run the app from its source, get everything, Google included.
 - Anybody can sign in, so "creator" is what a person says about themselves. The app can't check it.
-- **Left open with the owner:** Google's sentence about apps that under-18s are likely to use is about the app, not about the person with the key. A creator's yes doesn't settle it.
+- **Google was taken out of the published app on 2026-12-23 (owner's decision).** Its sentence about apps that under-18s are likely to use is about the app, not about the person with the key, so a creator's yes doesn't settle it. That covers its models at OpenRouter too, and OpenRouter is told not to pass anything on to Google. If Google agrees in writing, it is one word in `ai/services.ts`.
 
 ## How it works
 
@@ -104,5 +105,4 @@ Each step ships on its own. Steps 2 and 3 don't depend on each other; step 4 nee
 ## Open questions
 
 1. Who checks the licence wording before step 4 ships? § 53 and § 95a UrhG were only readable as search summaries.
-2. May Google be offered to creators in an app that under-18s are likely to use? Ask Google, or leave it out of the public app.
-3. Does Gemma 4 download without an account (step 5)?
+2. Does Gemma 4 download without an account (step 5)?

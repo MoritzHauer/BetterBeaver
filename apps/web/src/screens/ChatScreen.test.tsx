@@ -540,7 +540,7 @@ describe("without a model", () => {
       target: { value: "What is a dam?" },
     });
     fireEvent.click(
-      screen.getByRole("button", { name: "Copy question and unit" }),
+      screen.getByRole("button", { name: "Copy question and material" }),
     );
     expect(await screen.findByText(/^Copied/)).toBeTruthy();
     expect(writeText.mock.calls[0]?.[0]).toMatch(

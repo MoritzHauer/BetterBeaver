@@ -1,6 +1,7 @@
 /**
- * The two authored-question inputs (plan 0027 §6), as presentational
- * components: selection state lives with the caller.
+ * The two authored-question inputs answered by options (plan 0027 §6), as
+ * presentational components: selection state lives with the caller. The ones
+ * answered on a diagram are in `diagramBoards.tsx`; `QuestionBoard.tsx` picks.
  *
  * That split is what lets the practice session and the exam runner share one
  * renderer despite disagreeing about everything else. Practice grades on the
@@ -18,6 +19,9 @@ import {
   type AssignQuestion,
   type ChoiceQuestion,
 } from "@betterbeaver/engine";
+import { gapOf } from "@betterbeaver/schema";
+import { DiagramView, FlowView } from "../../components/DiagramView";
+import { t } from "../../i18n";
 
 /**
  * The order a board lists its options in, as authored indices.
@@ -34,7 +38,11 @@ import {
  * every visit, which keeps an exam stable across navigation, reload and its
  * review. Practice passes a per-card random salt so repeats reorder.
  */
-function useDisplayOrder(stem: string, length: number, salt: string): number[] {
+export function useDisplayOrder(
+  stem: string,
+  length: number,
+  salt: string,
+): number[] {
   return useMemo(() => {
     // FNV-1a over the seed text, then mulberry32 as the shuffle's rng.
     let hash = 0x811c9dc5;
@@ -57,17 +65,6 @@ function useDisplayOrder(stem: string, length: number, salt: string): number[] {
 }
 
 /**
- * A select-n board. Selection is capped at `selectCount` (plan 0027 §4):
- * over-selection is unreachable rather than penalised, which is the one
- * deliberate deviation from the iSAQB paper rules — every reachable state
- * scores identically, and what is lost is the strategy of marking
- * everything to guarantee a hit.
- *
- * Tapping a selected option always deselects it, so a full board is never a
- * dead end.
- */
-
-/**
  * A question stem, sized down as it gets longer (owner, 2026-09-18: a 180-
  * character exam stem at the prompt's 1.5rem fills a phone screen before the
  * options start).
@@ -79,7 +76,7 @@ function useDisplayOrder(stem: string, length: number, salt: string): number[] {
  * worse than its count suggests — and the clamp's floor is what keeps that
  * from mattering.
  */
-function QuestionStem({ stem }: { stem: string }) {
+export function QuestionStem({ stem }: { stem: string }) {
   return (
     <p
       className="prompt prompt-stem"
@@ -87,6 +84,65 @@ function QuestionStem({ stem }: { stem: string }) {
     >
       {stem}
     </p>
+  );
+}
+
+/**
+ * What a tap on option `index` makes of a selection. It is capped at
+ * `selectCount` (plan 0027 §4): over-selection is unreachable rather than
+ * penalised, which is the one deliberate deviation from the iSAQB paper
+ * rules — every reachable state scores identically, and what is lost is the
+ * strategy of marking everything to guarantee a hit.
+ *
+ * Tapping a selected option always deselects it, so a full board is never a
+ * dead end; where only one can be chosen, another tap simply moves the
+ * choice (plan 0029 §7).
+ */
+export function toggled(
+  selected: readonly number[],
+  index: number,
+  selectCount: number,
+): number[] {
+  if (selected.includes(index)) {
+    return selected.filter((i) => i !== index);
+  }
+  if (selectCount === 1) {
+    return [index];
+  }
+  return selected.length >= selectCount ? [...selected] : [...selected, index];
+}
+
+/** The picture above a question's options, its gap showing the chosen one. */
+function QuestionDiagram({
+  question,
+  selected,
+  reveal,
+}: {
+  question: ChoiceQuestion;
+  selected: readonly number[];
+  reveal: boolean;
+}) {
+  const { diagram, choices, correctIndices } = question;
+  if (diagram === undefined) {
+    return null;
+  }
+  if (diagram.kind === "sequence" || gapOf(diagram) === undefined) {
+    return <DiagramView diagram={diagram} />;
+  }
+  const shown = reveal ? correctIndices[0] : selected[0];
+  return (
+    <FlowView
+      diagram={diagram}
+      gap={{
+        longest: choices.reduce((a, b) => (b.length > a.length ? b : a)),
+        ...(shown !== undefined
+          ? {
+              fill: choices[shown]!,
+              state: reveal ? "correct" : "selected",
+            }
+          : {}),
+      }}
+    />
   );
 }
 
@@ -118,28 +174,28 @@ export function ChoiceBoard({
     shuffleSalt,
   );
 
-  function toggle(index: number) {
-    if (selected.includes(index)) {
-      onChange(selected.filter((i) => i !== index));
-      return;
-    }
-    if (selected.length >= question.selectCount) {
-      return;
-    }
-    onChange([...selected, index]);
-  }
-
   return (
     <>
       <QuestionStem stem={question.stem} />
-      <p className="status">
-        {question.selectCount === 1
-          ? "Choose one."
-          : `Choose ${question.selectCount}. (${selected.length}/${question.selectCount})`}
-      </p>
-      <ul className="card-list">
+      <QuestionDiagram
+        question={question}
+        selected={selected}
+        reveal={reveal}
+      />
+      {question.selectCount > 1 && (
+        <p className="status">
+          {t("{n} of {count} chosen", {
+            n: selected.length,
+            count: question.selectCount,
+          })}
+        </p>
+      )}
+      <ul
+        className={`card-list answers${question.choiceDiagrams !== undefined ? " diagram-options" : ""}`}
+      >
         {order.map((index) => {
           const choice = question.choices[index]!;
+          const picture = question.choiceDiagrams?.[index];
           const isSelected = selected.includes(index);
           const state = reveal
             ? correct.has(index)
@@ -157,10 +213,21 @@ export function ChoiceBoard({
                 type="button"
                 aria-pressed={isSelected}
                 disabled={disabled}
-                onClick={() => toggle(index)}
+                {...(picture !== undefined ? { "aria-label": choice } : {})}
+                onClick={() =>
+                  onChange(toggled(selected, index, question.selectCount))
+                }
               >
-                <span className="option-mark">{isSelected ? "✓" : ""}</span>
-                {choice}
+                {isSelected && (
+                  <span className="option-mark">
+                    {reveal && !correct.has(index) ? "✕" : "✓"}
+                  </span>
+                )}
+                {picture !== undefined ? (
+                  <DiagramView diagram={picture} compact />
+                ) : (
+                  choice
+                )}
               </button>
               {reveal && why !== undefined ? (
                 <p className="option-why">{why}</p>
@@ -219,7 +286,10 @@ export function AssignBoard({
   return (
     <>
       <QuestionStem stem={question.stem} />
-      <ul className="card-list assign-rows">
+      {question.diagram !== undefined ? (
+        <DiagramView diagram={question.diagram} />
+      ) : null}
+      <ul className="card-list answers assign-rows">
         {order.map((rowIndex) => {
           const row = question.rows[rowIndex]!;
           const answer = chosen[rowIndex] ?? null;
@@ -286,7 +356,9 @@ export function QuestionFeedback({
   return (
     <div className="question-feedback">
       <p>{explanation}</p>
-      {generated ? <p className="badge-generated">KI-generiert</p> : null}
+      {generated ? (
+        <p className="badge-generated">{t("AI-generated")}</p>
+      ) : null}
     </div>
   );
 }

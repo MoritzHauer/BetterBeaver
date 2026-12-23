@@ -1,4 +1,5 @@
 import { AiError } from "@betterbeaver/engine";
+import { t } from "../i18n";
 
 /**
  * What a service's error means, as one sentence. The service's own words are
@@ -15,14 +16,21 @@ export function failure(to: string, status: number, said: string): AiError {
     )
   ) {
     return failed(
-      `Your ${to} account has no credit left, or your spending limit is reached.`,
+      t(
+        "Your {service} account has no credit left, or your spending limit is reached.",
+        { service: to },
+      ),
     );
   }
   // Google answers a wrong key with a 400.
   if (status === 401 || (status === 400 && says(/api key/i))) {
     return says(/cors requests are not allowed/i)
-      ? failed(`Your ${to} account doesn’t allow requests from web apps.`)
-      : failed(`${to} doesn’t accept this key.`);
+      ? failed(
+          t("Your {service} account doesn’t allow requests from web apps.", {
+            service: to,
+          }),
+        )
+      : failed(t("{service} doesn’t accept this key.", { service: to }));
   }
   if (
     status === 413 ||
@@ -31,48 +39,83 @@ export function failure(to: string, status: number, said: string): AiError {
     )
   ) {
     return failed(
-      "This got too long for the model. Start the chat over or pick another model.",
+      t(
+        "This got too long for the model. Start the chat over or pick another model.",
+      ),
     );
   }
   if (says(/data policy|routing requirements|no endpoints found/i)) {
     return failed(
-      "No provider of this model promises not to keep your text, so it wasn’t passed on. Pick another model.",
+      t(
+        "No provider of this model promises not to keep your text, so it wasn’t passed on. Pick another model.",
+      ),
     );
   }
   if (says(/content_policy|content_filter|moderation|flagged|refusal/i)) {
     return refused(to);
   }
   if (status === 403) {
-    return failed(`Your key isn’t allowed to use this model at ${to}.`);
+    return failed(
+      t("Your key isn’t allowed to use this model at {service}.", {
+        service: to,
+      }),
+    );
   }
   if (status === 404) {
-    return failed(`${to} doesn’t have this model any more. Pick another one.`);
+    return failed(
+      t("{service} doesn’t have this model any more. Pick another one.", {
+        service: to,
+      }),
+    );
   }
   if (status === 429) {
     return failed(
-      `You’ve reached ${to}’s limit. Wait a little or pick another model.`,
+      t(
+        "You’ve reached {service}’s limit. Wait a little or pick another model.",
+        { service: to },
+      ),
     );
   }
   if (status === 408 || status >= 500) {
-    return failed(`${to} has a problem right now. Try again later.`);
+    return failed(
+      t("{service} has a problem right now. Try again later.", { service: to }),
+    );
   }
-  return failed(`${to} turned the request down (error ${status}).`);
+  return failed(
+    t("{service} turned the request down (error {status}).", {
+      service: to,
+      status,
+    }),
+  );
 }
 
 export const notAService = (to: string): AiError =>
   new AiError(
     "failed",
-    `${to} didn’t answer like an AI service. Check the address.`,
+    t("{service} didn’t answer like an AI service. Check the address.", {
+      service: to,
+    }),
   );
 
 export const refused = (to: string): AiError =>
-  new AiError("failed", `${to} won’t answer this. Try asking it another way.`);
+  new AiError(
+    "failed",
+    t("{service} won’t answer this. Try asking it another way.", {
+      service: to,
+    }),
+  );
 
 export const cut = (): AiError =>
-  new AiError("cut", "The model stopped before it wrote an answer.");
+  new AiError("cut", t("The model stopped before it wrote an answer."));
 
 export const unreachable = (to: string): AiError =>
-  new AiError("no-connection", `The app couldn’t reach ${to}.`);
+  new AiError(
+    "no-connection",
+    t("The app couldn’t reach {service}.", { service: to }),
+  );
 
 export const brokeOff = (to: string): AiError =>
-  new AiError("failed", `The connection to ${to} broke off. Try again.`);
+  new AiError(
+    "failed",
+    t("The connection to {service} broke off. Try again.", { service: to }),
+  );

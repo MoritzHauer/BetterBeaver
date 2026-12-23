@@ -1,10 +1,16 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import type { Content } from "@betterbeaver/schema";
-import type { AiModel, ChatScope, Passage } from "@betterbeaver/engine";
+import type {
+  AiModel,
+  ChatScope,
+  Passage,
+  PassageWords,
+} from "@betterbeaver/engine";
 import {
   AiError,
   NOT_COVERED,
+  UNKNOWN_WORD,
   addWords,
   bookLanguage,
   bookWords,
@@ -24,6 +30,7 @@ import { ProgressBar } from "../components/ProgressBar";
 import { ConfirmSheet, Sheet } from "../components/Sheet";
 import type { TapLookup } from "../components/TappableText";
 import { TappableText } from "../components/TappableText";
+import { formatPercent, locale, t } from "../i18n";
 import { isOffline } from "../offline";
 
 const icon = (name: string): string =>
@@ -33,8 +40,40 @@ const icon = (name: string): string =>
  * on the device. */
 const COPY_TOKENS = 30_000;
 
-const plural = (count: number, one: string): string =>
-  `${count} ${one}${count === 1 ? "" : "s"}`;
+/** What the chat covers, in whole sentences: German bends each of the three
+ * its own way. */
+const COVERS = {
+  unit: {
+    ask: t("Ask about this unit"),
+    explain: t("Explain this unit simply"),
+  },
+  lesson: {
+    ask: t("Ask about this lesson"),
+    explain: t("Explain this lesson simply"),
+  },
+  book: {
+    ask: t("Ask about this Book"),
+    explain: t("Explain this Book simply"),
+  },
+};
+type Covers = keyof typeof COVERS;
+
+/** The words the app adds to a source. The model gets them too. */
+const PASSAGE_WORDS: PassageWords = {
+  unit: t("Unit"),
+  example: t("Example"),
+  question: t("Question|noun"),
+  diagram: t("Diagram"),
+  right: t("right"),
+  wrong: t("wrong"),
+  note: t("Note"),
+  arrow: (from, to) => t("{from} to {to}", { from, to }),
+};
+const NOT_IN_BOOK = t("The Book doesn't say.");
+
+/** What stands in for a word the Book doesn't have is saved in English. */
+const shown = (text: string): string =>
+  text.replaceAll(UNKNOWN_WORD, t("[word not in this Book]"));
 
 /** "5 cards, 1 note": what the answers can draw on. */
 function knows(passages: readonly Passage[], language: boolean): string {
@@ -45,14 +84,27 @@ function knows(passages: readonly Passage[], language: boolean): string {
       .filter((passage) => passage.kind === "note")
       .map((passage) => passage.id.split("#")[0]),
   ).size;
+  const cards = count("card");
+  const examples = count("sentence");
+  const questions = count("question");
   return [
-    [count("card"), language ? "word" : "card"] as const,
-    [count("sentence"), "example"] as const,
-    [count("question"), "question"] as const,
-    [notes, "note"] as const,
+    cards > 0 &&
+      (language
+        ? cards === 1
+          ? t("1 word")
+          : t("{n} words", { n: cards })
+        : cards === 1
+          ? t("1 card")
+          : t("{n} cards", { n: cards })),
+    examples > 0 &&
+      (examples === 1 ? t("1 example") : t("{n} examples", { n: examples })),
+    questions > 0 &&
+      (questions === 1
+        ? t("1 question")
+        : t("{n} questions", { n: questions })),
+    notes > 0 && (notes === 1 ? t("1 note") : t("{n} notes", { n: notes })),
   ]
-    .filter(([number]) => number > 0)
-    .map(([number, name]) => plural(number, name))
+    .filter(Boolean)
     .join(", ");
 }
 
@@ -90,12 +142,13 @@ export function ChatScreen({
   const [allowed, setAllowed] = useState(() => isBookAllowed(bookId));
   const { lessonId, unitId } = scope;
   const passages = useMemo(
-    () => buildPassages(content, { lessonId, unitId }, noteMarkdown),
+    () =>
+      buildPassages(content, { lessonId, unitId }, noteMarkdown, PASSAGE_WORDS),
     [content, lessonId, unitId, noteMarkdown],
   );
   const title = scopeTitle(content, scope);
-  const covers =
-    unitId !== undefined ? "unit" : lessonId !== undefined ? "lesson" : "Book";
+  const covers: Covers =
+    unitId !== undefined ? "unit" : lessonId !== undefined ? "lesson" : "book";
 
   const onDevice = entries?.find(
     ({ model, status }) => model.to === undefined && status.state === "ready",
@@ -103,9 +156,9 @@ export function ChatScreen({
 
   let body: ReactNode;
   if (title === undefined) {
-    body = <p>This part of the Book isn&rsquo;t there any more.</p>;
+    body = <p>{t("This part of the Book isn’t there any more.")}</p>;
   } else if (entries === null) {
-    body = <p>Loading&hellip;</p>;
+    body = <p>{t("Loading…")}</p>;
   } else if (current?.status.state === "ready") {
     const { model } = current;
     const permission = isPrivate && model.to !== undefined && (
@@ -143,7 +196,6 @@ export function ChatScreen({
     const copy = (
       <CopyCard
         isPrivate={isPrivate}
-        covers={covers}
         textFor={(question) =>
           copyText(
             buildAnswerRequest({
@@ -154,6 +206,7 @@ export function ChatScreen({
               question,
               domain: lookup.domainContent,
               contextTokens: COPY_TOKENS,
+              notCovered: NOT_IN_BOOK,
             }).request,
           )
         }
@@ -181,13 +234,15 @@ export function ChatScreen({
             src={icon("beaver_sleeping_floating")}
             alt=""
           />
-          <h1>{current.model.to} can&rsquo;t answer now</h1>
+          <h1>
+            {t("{service} can’t answer now", { service: current.model.to })}
+          </h1>
           <p>{current.status.reason}</p>
           <div className="grade-buttons">
             <button className="primary" onClick={onOnlineAi}>
-              Connect again
-            </button>
-            <button onClick={onSettings}>AI settings</button>
+              {t("Connect again")}
+            </button>{" "}
+            <button onClick={onSettings}>{t("AI settings")}</button>
           </div>
           {copy}
         </>
@@ -198,12 +253,12 @@ export function ChatScreen({
             src={icon("beaver_sleeping_floating")}
             alt=""
           />
-          <h1>No AI model runs on this device yet</h1>
+          <h1>{t("No AI model runs on this device yet")}</h1>
           <p>
             {current?.status.state === "unavailable"
               ? current.status.reason
               : null}{" "}
-            The rest of the Book works as before.
+            {t("The rest of the Book works as before.")}
           </p>
           {onlineCard}
           {copy}
@@ -211,8 +266,8 @@ export function ChatScreen({
       ) : (
         <>
           <img className="chat-art" src={icon("beaver_chatting")} alt="" />
-          <h1>Get the AI model</h1>
-          <p>It answers from this Book. You download it once.</p>
+          <h1>{t("Get the AI model")}</h1>
+          <p>{t("It answers from this Book. You download it once.")}</p>
           <DownloadCard
             model={current.model}
             started={current.status.state === "downloading"}
@@ -221,10 +276,10 @@ export function ChatScreen({
           {onlineCard}
           {copy}
           <button className="plain chat-not-now" onClick={onBack}>
-            Not now
+            {t("Not now")}
           </button>
           <p className="setting-hint">
-            Whoever hosts the download sees your IP address.{" "}
+            {t("Whoever hosts the download sees your IP address.")}{" "}
             <button className="plain link-button" onClick={onPrivacy}>
               Datenschutz
             </button>
@@ -236,19 +291,20 @@ export function ChatScreen({
   return (
     <main className="chat-screen">
       <header className="screen-header">
-        <button className="plain exit" aria-label="Back" onClick={onBack}>
+        <button className="plain exit" aria-label={t("Back")} onClick={onBack}>
           <img className="icon-glyph" src={icon("arrow_W")} alt="" />
         </button>
         {title !== undefined && current?.status.state === "ready" && (
           <div>
-            <h1>Ask the beaver</h1>
+            <h1>{t("Ask the beaver")}</h1>
             <p className="status">
-              {title}
-              {" · knows "}
-              {knows(
-                passages,
-                bookLanguage(lookup.domainContent) !== undefined,
-              )}
+              {title} ·{" "}
+              {t("knows {what}", {
+                what: knows(
+                  passages,
+                  bookLanguage(lookup.domainContent) !== undefined,
+                ),
+              })}
             </p>
           </div>
         )}
@@ -293,11 +349,12 @@ function DownloadCard({
   return (
     <section className="card chat-card">
       <h2>
-        On this device <ExperimentalBadge id={model.id} />
+        {t("On this device")} <ExperimentalBadge id={model.id} />
       </h2>
       <p>
-        Nothing you ask leaves this device, and it works offline. Small models
-        make more mistakes.
+        {t(
+          "Nothing you ask leaves this device, and it works offline. Small models make more mistakes.",
+        )}
       </p>
       <p className="status">{model.about}</p>
       {progress === null ? (
@@ -306,21 +363,25 @@ function DownloadCard({
           disabled={offline}
           onClick={() => void download()}
         >
-          {started ? "Continue the download" : "Download"}
+          {started ? t("Continue the download") : t("Download")}
         </button>
       ) : (
         <>
           <ProgressBar value={progress} max={1} />
           <p className="status">
             {progress < 1
-              ? `${Math.floor(progress * 100)}% downloaded`
-              : "Getting ready…"}
+              ? t("{percent} downloaded", {
+                  percent: formatPercent(Math.floor(progress * 100)),
+                })
+              : t("Getting ready…")}
           </p>
         </>
       )}
       {offline && (
         <p className="setting-hint">
-          Offline mode is on. Turn it off in Settings to download the model.
+          {t(
+            "Offline mode is on. Turn it off in Settings to download the model.",
+          )}
         </p>
       )}
       {error !== null && <p className="error-text">{error}</p>}
@@ -340,19 +401,27 @@ function OnlineCard({
   const offline = isOffline();
   return (
     <section className="card chat-card">
-      <h2>Online</h2>
+      <h2>{t("Online")}</h2>
       <p>
-        Questions leave this device and go to {to ?? "a company you choose"}.
-        You need internet and an account there.
+        {to === undefined
+          ? t(
+              "Questions leave this device and go to a company you choose. You need internet and an account there.",
+            )
+          : t(
+              "Questions leave this device and go to {service}. You need internet and an account there.",
+              { service: to },
+            )}
       </p>
       <div className="grade-buttons">
         <button disabled={offline} onClick={onUse}>
-          {to === undefined ? "Use online AI" : `Ask ${to}`}
+          {to === undefined
+            ? t("Use online AI")
+            : t("Ask {service}", { service: to })}
         </button>
       </div>
       {offline && (
         <p className="setting-hint">
-          Offline mode is on. Turn it off in Settings to use online AI.
+          {t("Offline mode is on. Turn it off in Settings to use online AI.")}
         </p>
       )}
     </section>
@@ -379,11 +448,13 @@ function PrivateBookSwitch({
           onChange={(event) => onChange(event.target.checked)}
         />
         <span>
-          <strong>Send parts of this private Book to {to}</strong>
+          <strong>
+            {t("Send parts of this private Book to {service}", { service: to })}
+          </strong>
           <span className="status">
-            Turn this on only if you&rsquo;re allowed to pass its content on. A
-            copy you may use yourself, like a scanned textbook, usually
-            isn&rsquo;t yours to pass on.
+            {t(
+              "Turn this on only if you’re allowed to pass its content on. A copy you may use yourself, like a scanned textbook, usually isn’t yours to pass on.",
+            )}
           </span>
         </span>
       </label>
@@ -410,31 +481,30 @@ function useConnected(): boolean {
  * and the material to an app of their own. */
 function CopyCard({
   isPrivate,
-  covers,
   textFor,
 }: {
   isPrivate: boolean;
-  covers: string;
   textFor: (question: string) => string;
 }) {
   const [question, setQuestion] = useState("");
   const [result, setResult] = useState<string | null>(null);
   return (
     <section className="card chat-card">
-      <h2>Copy it to another AI app</h2>
+      <h2>{t("Copy it to another AI app")}</h2>
       <p>
-        We add this {covers}&rsquo;s cards and notes to your question. The other
-        app gets all of it, and its own rules apply.
+        {t(
+          "We add the cards and notes to your question. The other app gets all of it, and its own rules apply.",
+        )}
       </p>
       {isPrivate && (
         <p>
-          <strong>This is a private Book.</strong> Only pass its content on if
-          you&rsquo;re allowed to.
+          <strong>{t("This is a private Book.")}</strong>{" "}
+          {t("Only pass its content on if you’re allowed to.")}
         </p>
       )}
       <textarea
-        aria-label="Your question"
-        placeholder="Your question"
+        aria-label={t("Your question")}
+        placeholder={t("Your question")}
         rows={2}
         value={question}
         onChange={(event) => {
@@ -448,11 +518,11 @@ function CopyCard({
           onClick={() =>
             void navigator.clipboard
               .writeText(textFor(question.trim()))
-              .then(() => setResult("Copied. Paste it into the other app."))
-              .catch(() => setResult("Your browser didn’t allow copying."))
+              .then(() => setResult(t("Copied. Paste it into the other app.")))
+              .catch(() => setResult(t("Your browser didn’t allow copying.")))
           }
         >
-          Copy question and {covers}
+          {t("Copy question and material")}
         </button>
       </div>
       <p className="status" role="status">
@@ -465,7 +535,7 @@ function CopyCard({
 /** Shown until the model has passed the check on this device. */
 export function ExperimentalBadge({ id }: { id: string }) {
   return readCheck(id)?.passed === true ? null : (
-    <span className="chat-badge">Experimental</span>
+    <span className="chat-badge">{t("Experimental")}</span>
   );
 }
 
@@ -497,7 +567,7 @@ function Chat({
   content: Content;
   lookup: TapLookup;
   title: string;
-  covers: string;
+  covers: Covers;
   passages: Passage[];
   noteMarkdown: (stem: string) => string | undefined;
   onOpen: (passage: Passage) => void;
@@ -521,7 +591,7 @@ function Chat({
     () => bookWords(content, domain, noteMarkdown),
     [content, domain, noteMarkdown],
   );
-  const language = bookLanguage(domain);
+  const language = bookLanguage(domain, locale);
 
   useEffect(() => {
     let live = true;
@@ -587,6 +657,7 @@ function Chat({
         question,
         domain,
         contextTokens: await model.contextTokens(),
+        notCovered: NOT_IN_BOOK,
       });
       sent = built.passages;
       if (model.to !== undefined) {
@@ -594,9 +665,13 @@ function Chat({
         left = {
           to: model.to,
           what: [
-            "Your question",
+            t("Your question"),
             ...(before > 0
-              ? [`${plural(before, "earlier message")} from this chat`]
+              ? [
+                  before === 1
+                    ? t("1 earlier message from this chat")
+                    : t("{n} earlier messages from this chat", { n: before }),
+                ]
               : []),
             ...(sent.length > 0
               ? [
@@ -608,7 +683,7 @@ function Chat({
             built.request.system,
             ...built.request.messages.map(
               ({ role, text: said }) =>
-                `${role === "user" ? "You" : "Answer"}: ${said}`,
+                `${role === "user" ? t("You") : t("Answer")}: ${said}`,
             ),
           ].join("\n\n"),
         };
@@ -649,10 +724,12 @@ function Chat({
         failure === null
           ? mine.signal.aborted
             ? null
-            : "The model gave no answer. Try asking it another way."
+            : t("The model gave no answer. Try asking it another way.")
           : failure instanceof AiError
             ? failure.message
-            : `The model couldn’t answer: ${failure.message}`,
+            : t("The model couldn’t answer: {reason}", {
+                reason: failure.message,
+              }),
       );
       return;
     }
@@ -683,25 +760,25 @@ function Chat({
 
   const cards = passages.filter((passage) => passage.kind === "card");
   const suggestions = [
-    `Explain this ${covers} simply`,
-    "Quiz me on this",
+    COVERS[covers].explain,
+    t("Quiz me on this"),
     ...(cards[0] !== undefined && cards[1] !== undefined
-      ? [`Compare ${cards[0].title} and ${cards[1].title}`]
+      ? [t("Compare {a} and {b}", { a: cards[0].title, b: cards[1].title })]
       : []),
   ];
-  const glosses = languageName(domain.domain.glossLanguage);
+  const glosses = languageName(domain.domain.glossLanguage, locale);
 
   return (
     <>
       {length > 0 && (
         <details className="card-menu chat-menu">
-          <summary aria-label="More actions">⋯</summary>
+          <summary aria-label={t("More actions")}>⋯</summary>
           <div className="grade-buttons">
             <button className="plain" onClick={() => setStartingOver(true)}>
-              Start over
+              {t("Start over")}
             </button>
             <button className="plain" onClick={onSettings}>
-              AI settings
+              {t("AI settings")}
             </button>
           </div>
         </details>
@@ -709,16 +786,17 @@ function Chat({
       {model.to !== undefined && (
         <p className="chat-strip">
           <strong>
-            {model.place === "online" ? "Online: " : ""}
-            {model.to}
+            {model.place === "online"
+              ? t("Online: {service}", { service: model.to })
+              : model.to}
           </strong>{" "}
           {model.place === "device"
-            ? "A program on this device answers"
+            ? t("A program on this device answers")
             : connected
-              ? "Questions leave this device"
-              : "No internet connection"}{" "}
+              ? t("Questions leave this device")
+              : t("No internet connection")}{" "}
           <button className="plain link-button" onClick={onSettings}>
-            Switch
+            {t("Switch|to another model")}
           </button>
         </p>
       )}
@@ -728,8 +806,14 @@ function Chat({
           <img className="icon-glyph" src={icon("lock_key")} alt="" />
           <span>
             {words !== null
-              ? `${language} words here come only from this Book. The AI explains in ${glosses} and doesn’t write new ${language}.`
-              : `The app can’t check ${language} words in an answer, so compare them with the Book’s cards.`}
+              ? t(
+                  "{language} words here come only from this Book. The AI explains in {glosses} and doesn’t write new {language}.",
+                  { language, glosses },
+                )
+              : t(
+                  "The app can’t check {language} words in an answer, so compare them with the Book’s cards.",
+                  { language },
+                )}
           </span>
         </p>
       )}
@@ -745,10 +829,10 @@ function Chat({
         ))}
         {arriving !== null && (
           <li className="chat-answer">
-            <img src={icon("beaver_chatting")} alt="Beaver" />
+            <img src={icon("beaver_chatting")} alt={t("Beaver")} />
             <div>
               {arriving === "" ? (
-                <p className="status">Reading the cards&hellip;</p>
+                <p className="status">{t("Reading the cards…")}</p>
               ) : (
                 <Paragraphs text={arriving} />
               )}
@@ -759,19 +843,21 @@ function Chat({
       {/* The finished answer once, not every word while it is written. */}
       <p className="chat-spoken" role="status">
         {arriving !== null
-          ? "Answering"
+          ? t("Answering")
           : messages?.at(-1)?.role === "assistant"
-            ? messages.at(-1)?.text
+            ? shown(messages.at(-1)?.text ?? "")
             : ""}
       </p>
       {error !== null &&
         (unreached ? (
           <section className="card chat-card" role="alert">
-            <h2>Not sent: no connection</h2>
-            <p>{error} Your question stays here until you send it.</p>
+            <h2>{t("Not sent: no connection")}</h2>
+            <p>
+              {error} {t("Your question stays here until you send it.")}
+            </p>
             <div className="grade-buttons">
               <button className="primary" onClick={() => void ask(draft)}>
-                Try again
+                {t("Try again")}
               </button>
               {onUseDevice !== undefined && (
                 <button
@@ -780,7 +866,7 @@ function Chat({
                     onUseDevice();
                   }}
                 >
-                  Ask the model on this device
+                  {t("Ask the model on this device")}
                 </button>
               )}
             </div>
@@ -792,7 +878,7 @@ function Chat({
         ))}
       {unsaved && (
         <p className="error-text">
-          This chat couldn&rsquo;t be saved. It&rsquo;s gone when you leave.
+          {t("This chat couldn’t be saved. It’s gone when you leave.")}
         </p>
       )}
       {arriving === null && messages !== null && !locked && !unreached && (
@@ -816,8 +902,8 @@ function Chat({
           <div className="chat-input">
             <input
               type="text"
-              aria-label={`Ask about this ${covers}`}
-              placeholder={`Ask about this ${covers}`}
+              aria-label={COVERS[covers].ask}
+              placeholder={COVERS[covers].ask}
               autoComplete="off"
               enterKeyHint="send"
               value={draft}
@@ -826,7 +912,7 @@ function Chat({
             {arriving === null ? (
               <button
                 className="primary"
-                aria-label="Send"
+                aria-label={t("Send")}
                 disabled={draft.trim() === "" || messages === null || locked}
               >
                 ↑
@@ -834,7 +920,7 @@ function Chat({
             ) : (
               <button
                 type="button"
-                aria-label="Stop"
+                aria-label={t("Stop")}
                 onClick={() => controller.current?.abort()}
               >
                 <img className="icon-glyph" src={icon("stop")} alt="" />
@@ -843,10 +929,15 @@ function Chat({
           </div>
           <p className="setting-hint">
             {locked
-              ? "Turn on the switch above to ask about this private Book."
+              ? t("Turn on the switch above to ask about this private Book.")
               : model.place === "device"
-                ? "Answers are written by AI on this device and can be wrong."
-                : `Answers are written by AI and can be wrong. Each question is sent to ${model.to ?? "the service"}.`}
+                ? t(
+                    "Answers are written by AI on this device and can be wrong.",
+                  )
+                : t(
+                    "Answers are written by AI and can be wrong. Each question is sent to {service}.",
+                    { service: model.to ?? "" },
+                  )}
           </p>
         </form>
       </div>
@@ -855,9 +946,9 @@ function Chat({
           <h2>{source.title}</h2>
           <Paragraphs text={source.text} />
           <div className="sheet-actions">
-            <button onClick={() => setSource(null)}>Close</button>
+            <button onClick={() => setSource(null)}>{t("Close")}</button>
             <button className="primary" onClick={() => onOpen(source)}>
-              Open in the unit
+              {t("Open in the unit")}
             </button>
           </div>
         </Sheet>
@@ -865,10 +956,10 @@ function Chat({
       {startingOver && (
         <ConfirmSheet
           icon="beaver_chatting"
-          title="Start over?"
-          body="This deletes the conversation from this device."
-          cancelLabel="Keep it"
-          confirmLabel="Start over"
+          title={t("Start over?")}
+          body={t("This deletes the conversation from this device.")}
+          cancelLabel={t("Keep it")}
+          confirmLabel={t("Start over")}
           onCancel={() => setStartingOver(false)}
           onConfirm={startOver}
         />
@@ -878,7 +969,7 @@ function Chat({
 }
 
 function Paragraphs({ text, lookup }: { text: string; lookup?: TapLookup }) {
-  return text
+  return shown(text)
     .split(/\n+/)
     .filter((line) => line.trim() !== "")
     .map((line, index) => (
@@ -919,14 +1010,16 @@ function Message({
         </div>
         {message.sent !== undefined && (
           <details className="chat-sent">
-            <summary>What was sent to {message.sent.to}</summary>
+            <summary>
+              {t("What was sent to {service}", { service: message.sent.to })}
+            </summary>
             <ul>
               {message.sent.what.map((part) => (
                 <li key={part}>{part}</li>
               ))}
             </ul>
             <details>
-              <summary>The exact text</summary>
+              <summary>{t("The exact text")}</summary>
               <pre>{message.sent.text}</pre>
             </details>
           </details>
@@ -941,17 +1034,21 @@ function Message({
   );
   const notes = [
     sources.length === 0 &&
-      !message.text.includes(NOT_COVERED) &&
-      "No card is named as the source, so check this one yourself.",
+      ![NOT_COVERED, NOT_IN_BOOK].some((said) => message.text.includes(said)) &&
+      t("No card is named as the source, so check this one yourself."),
     message.replaced !== undefined &&
-      `${plural(message.replaced, "word")} left out because this Book doesn’t have ${message.replaced === 1 ? "it" : "them"}.`,
-    message.stopped === true && "You stopped this answer.",
-    message.cut === true && "The answer got too long and was cut off here.",
+      (message.replaced === 1
+        ? t("1 word left out because this Book doesn’t have it.")
+        : t("{n} words left out because this Book doesn’t have them.", {
+            n: message.replaced,
+          })),
+    message.stopped === true && t("You stopped this answer."),
+    message.cut === true && t("The answer got too long and was cut off here."),
   ].filter((note) => note !== false);
   const isLanguage = bookLanguage(lookup.domainContent) !== undefined;
   return (
     <li className="chat-answer">
-      <img src={icon("beaver_chatting")} alt="Beaver" />
+      <img src={icon("beaver_chatting")} alt={t("Beaver")} />
       <div>
         <Paragraphs text={message.text} {...(isLanguage ? { lookup } : {})} />
         {sources.length > 0 && (

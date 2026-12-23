@@ -1,7 +1,8 @@
+import { Icon } from "../components/icons";
 import { Fragment, useEffect, useState } from "react";
 import type { Content, Lesson } from "@betterbeaver/schema";
 import type {
-  ExamAnswer,
+  QuestionAnswer,
   ProgressStore,
   Streak,
   UnitProgress,
@@ -36,6 +37,7 @@ import { optionsFrom } from "./entityPicker";
 // on each lesson card. Imported rather than re-declared — `SessionEditSheet`
 // already reaches across screens for the same component.
 import { GrowingTextarea } from "./UnitScreen";
+import { t, tx } from "../i18n";
 
 /** One practice-able task and where it lives, for the shuffle buttons (plan 0008). */
 export interface PracticeTarget {
@@ -212,7 +214,7 @@ export function BookScreen({
   const pendingResourceTitle =
     typeof pendingResource?.title === "string" && pendingResource.title !== ""
       ? pendingResource.title
-      : "this source";
+      : t("this source");
   const blockingLesson =
     pendingLesson?.unlocksAfterLessonId !== undefined
       ? lessonById.get(pendingLesson.unlocksAfterLessonId)
@@ -223,12 +225,7 @@ export function BookScreen({
       <BookWatermark bookId={content.topic.id} />
       <header className="screen-header">
         <button className="plain" onClick={onBack}>
-          <img
-            className="icon-glyph"
-            src={`${import.meta.env.BASE_URL}art/icons/arrow_W.png`}
-            alt=""
-          />{" "}
-          Books
+          <Icon name="back" /> {t("Today")}
         </button>
         {onAsk !== undefined && (
           <button className="plain ask-button" onClick={onAsk}>
@@ -237,21 +234,16 @@ export function BookScreen({
               src={`${import.meta.env.BASE_URL}art/icons/beaver_chatting.png`}
               alt=""
             />{" "}
-            Ask
+            {t("Ask")}
           </button>
         )}
         {onEdit !== undefined && (
-          <button className="plain" onClick={onEdit}>
-            <img
-              className="icon-glyph"
-              src={`${import.meta.env.BASE_URL}art/icons/edit.png`}
-              alt=""
-            />{" "}
-            Edit
+          <button className="plain header-action" onClick={onEdit}>
+            <Icon name="edit" /> {t("Edit")}
           </button>
         )}
         {streak !== null && streak.length > 0 ? (
-          <span className="streak" title="Day streak">
+          <span className="streak" title={t("Day streak")}>
             <img
               className="icon-glyph"
               src={`${import.meta.env.BASE_URL}art/icons/fire.png`}
@@ -266,7 +258,7 @@ export function BookScreen({
         {edit !== null && (
           <RowActions
             onSettings={() => setBookSettingsOpen(true)}
-            settingsLabel="Book settings"
+            settingsLabel={t("Book settings")}
           />
         )}
       </header>
@@ -291,7 +283,7 @@ export function BookScreen({
                 <div className={diff?.className("topic", shown)}>
                   <h1>{content.topic.title}</h1>
                   {unpublishedChanges && diff === null && (
-                    <p className="status">unpublished changes</p>
+                    <p className="status">{t("unpublished changes")}</p>
                   )}
                   <p>{content.topic.description}</p>
                 </div>
@@ -316,9 +308,9 @@ export function BookScreen({
               13 gives a table cell — the title stays an `<h1>`, sized and
               weighted like the learner's own heading, not a labelled box. */}
           <h1 className="book-edit-card">
-            <input
-              type="text"
-              aria-label="Title"
+            <GrowingTextarea
+              singleLine
+              ariaLabel={t("Title")}
               value={content.topic.title}
               // Not `patchBook`: the title also names this Book's lexicon
               // (decision 11), and that is where the domain's own title
@@ -329,7 +321,7 @@ export function BookScreen({
           <ProblemMarker problems={edit.fieldProblems("topic", "title")} />
           <div className="book-edit-card">
             <GrowingTextarea
-              ariaLabel="Description"
+              ariaLabel={t("Description")}
               value={content.topic.description}
               onChange={(e) =>
                 edit.patchBook({ ...edit.rawBook, description: e.target.value })
@@ -362,20 +354,20 @@ export function BookScreen({
             <li className={"card" + (playDisabled ? "" : " primary")}>
               <button onClick={onPlay} disabled={playDisabled}>
                 <strong>
-                  <img
-                    className="icon-glyph"
-                    src={`${import.meta.env.BASE_URL}art/icons/${bookComplete ? "trophy" : "play"}.png`}
-                    alt=""
-                  />{" "}
-                  {bookComplete ? "Book complete" : "Continue learning"}
+                  {bookComplete ? (
+                    <img
+                      className="icon-glyph"
+                      src={`${import.meta.env.BASE_URL}art/icons/trophy.png`}
+                      alt=""
+                    />
+                  ) : (
+                    <Icon name="play" />
+                  )}{" "}
+                  {bookComplete ? t("Book complete") : t("Continue learning")}
                 </strong>
                 {dueCount !== null && dueCount > 0 ? (
                   <span className="due-chip">
-                    <img
-                      className="icon-glyph"
-                      src={`${import.meta.env.BASE_URL}art/icons/repeat.png`}
-                      alt=""
-                    />
+                    <Icon name="repeat" />
                     <span className="due-chip-count">{dueCount}</span>
                   </span>
                 ) : null}
@@ -430,13 +422,13 @@ export function BookScreen({
             return (
               <li
                 key={lesson.id}
-                className={`card book-edit-card${unlocked ? "" : " locked"}`}
+                className={`card padded book-edit-card${unlocked ? "" : " locked"}`}
               >
                 <strong>
                   {unlocked ? "" : "\u{1F512} "}
-                  <input
-                    type="text"
-                    aria-label="Lesson title"
+                  <GrowingTextarea
+                    singleLine
+                    ariaLabel={t("Lesson title")}
                     value={lesson.title}
                     onChange={(e) =>
                       edit.patchLesson({ ...raw, title: e.target.value })
@@ -447,7 +439,7 @@ export function BookScreen({
                   problems={edit.fieldProblems(lesson.id, "title")}
                 />
                 <GrowingTextarea
-                  ariaLabel="Goal"
+                  ariaLabel={t("Goal")}
                   value={lesson.goal}
                   onChange={(e) =>
                     edit.patchLesson({ ...raw, goal: e.target.value })
@@ -466,14 +458,14 @@ export function BookScreen({
                   onUp={() => edit.moveLesson(lesson.id, -1)}
                   onDown={() => edit.moveLesson(lesson.id, 1)}
                   onSettings={() => setOpenLessonSettingsId(lesson.id)}
-                  settingsLabel="Lesson settings"
+                  settingsLabel={t("Lesson settings")}
                   onRemove={() => setPendingDeleteId(lesson.id)}
                 />
                 <button
                   className="plain"
                   onClick={() => onSelectLesson(lesson.id)}
                 >
-                  Open &rsaquo;
+                  {t("Open ›")}
                 </button>
               </li>
             );
@@ -487,7 +479,7 @@ export function BookScreen({
             return (
               <Fragment key={lesson.id}>
                 {was !== undefined && (
-                  <li className="card diff-old">
+                  <li className="card padded diff-old">
                     <strong>{was.title}</strong>
                     <p>{was.goal}</p>
                   </li>
@@ -558,7 +550,7 @@ export function BookScreen({
               }
               const answers = new Map(
                 Object.entries(lastResult.answers),
-              ) as ReadonlyMap<string, ExamAnswer>;
+              ) as ReadonlyMap<string, QuestionAnswer>;
               const result = scoreExam(
                 exam,
                 buildExamQuestions(exam, content),
@@ -575,21 +567,31 @@ export function BookScreen({
                   : content.lessons.find(
                       (l) => l.id === readiness.weakestLessonId,
                     )?.title;
-              return `Last: ${Math.round(result.percentage)} %${
-                weakestTitle === undefined ? "" : ` · weakest: ${weakestTitle}`
-              }`;
+              const percent = Math.round(result.percentage);
+              return weakestTitle === undefined
+                ? t("Last: {percent}%", { percent })
+                : t("Last: {percent}% · weakest: {weakestTitle}", {
+                    percent,
+                    weakestTitle,
+                  });
             })();
             return (
               <li key={exam.id} className="card">
                 <button onClick={() => onSelectExam(exam.id)}>
                   <strong>{exam.title}</strong>
                   {examIsGenerated(exam, content) ? (
-                    <span className="badge-generated"> KI-generiert</span>
+                    <span className="badge-generated">
+                      {" "}
+                      {t("AI-generated")}
+                    </span>
                   ) : null}
                   <p className="card-description">{exam.description}</p>
                   <p className="status">
-                    {exam.questions.length} Fragen · {maxPoints} Punkte ·{" "}
-                    {exam.ruleset.timeLimitMinutes} Minuten
+                    {t("{n} questions · {points} points · {minutes} minutes", {
+                      n: exam.questions.length,
+                      points: maxPoints,
+                      minutes: exam.ruleset.timeLimitMinutes,
+                    })}
                   </p>
                   {lastLine !== null ? (
                     <p className="status">{lastLine}</p>
@@ -605,16 +607,16 @@ export function BookScreen({
               the usual one — belong beside the list they are about. */}
           <ProblemMarker problems={edit.fieldProblems("topic", "lessonIds")} />
           <button type="button" className="editor-add" onClick={edit.addLesson}>
-            + lesson
+            {t("+ lesson")}
           </button>
           {/* This Book's words, at the level that owns them (spec 0021-11
               §1). Both settings belong to the lexicon, so both are hidden
               — not disabled — when it is somebody else's (§7). */}
           {edit.canEditLexicon && (
             <>
-              <h2>Words</h2>
+              <h2>{t("Words")}</h2>
               <label className="field">
-                Read-aloud language
+                {t("Read-aloud language")}
                 <input
                   type="text"
                   placeholder="ky"
@@ -622,21 +624,23 @@ export function BookScreen({
                   onChange={(e) => edit.setReadAloudLang(e.target.value)}
                 />
                 <span className="status">
-                  A BCP-47 tag, like <code>ky</code> or <code>de-AT</code>.
-                  Leave it empty and this Book&rsquo;s words are never read
-                  aloud.
+                  {tx(
+                    "A BCP-47 tag, like {short} or {long}. Leave it empty and this Book’s words are never read aloud.",
+                    { short: <code>ky</code>, long: <code>de-AT</code> },
+                  )}
                 </span>
               </label>
-              <h3>Word families</h3>
+              <h3>{t("Word families")}</h3>
               <p className="status">
-                Groups of related words, shown together on the Vocabulary
-                screen.
+                {t(
+                  "Groups of related words, shown together when one of them is looked up.",
+                )}
               </p>
               <ul className="editor-list">
                 {edit.families.map((family) => (
                   <li key={family.id}>
                     <label className="field">
-                      Name
+                      {t("Name")}
                       <input
                         type="text"
                         value={
@@ -651,7 +655,7 @@ export function BookScreen({
                       problems={edit.fieldProblems(family.id, "name")}
                     />
                     <EntityPicker
-                      label="Words in this family"
+                      label={t("Words in this family")}
                       options={edit.entryOptions}
                       selected={
                         Array.isArray(family.entryIds)
@@ -673,7 +677,7 @@ export function BookScreen({
                 className="editor-add"
                 onClick={edit.addFamily}
               >
-                + word family
+                {t("+ word family")}
               </button>
             </>
           )}
@@ -682,10 +686,13 @@ export function BookScreen({
       {pendingDelete !== undefined && (
         <ConfirmSheet
           icon="lock_key"
-          title="Delete this lesson?"
-          body={`“${pendingDelete.title}” and everything under it will be removed from this Book.`}
-          cancelLabel="Keep it"
-          confirmLabel="Delete"
+          title={t("Delete this lesson?")}
+          body={t(
+            "“{title}” and everything under it will be removed from this Book.",
+            { title: pendingDelete.title },
+          )}
+          cancelLabel={t("Keep it")}
+          confirmLabel={t("Delete")}
           onCancel={() => setPendingDeleteId(null)}
           onConfirm={() => {
             setPendingDeleteId(null);
@@ -694,7 +701,7 @@ export function BookScreen({
             // book, not just the lesson.
             const bookBefore = session?.book;
             if (bookBefore !== undefined) {
-              capture("Lesson", () => session?.changeBook(bookBefore));
+              capture(t("Lesson"), () => session?.changeBook(bookBefore));
             }
             edit?.removeLesson(pendingDelete.id);
           }}
@@ -703,17 +710,27 @@ export function BookScreen({
       {pendingResource !== undefined && (
         <ConfirmSheet
           icon="lock_key"
-          title="Delete this source?"
+          title={t("Delete this source?")}
           // Not cascaded (§2a): the items keep pointing at it and say so at
           // publish. Silently rewriting somebody's `sourceRef` to a source
           // they did not choose is the worse outcome.
           body={
             resourceRefCount === 0
-              ? `“${pendingResourceTitle}” is not used by anything yet.`
-              : `${resourceRefCount} ${resourceRefCount === 1 ? "entry points" : "entries point"} at “${pendingResourceTitle}”. They will need a new source before this Book can be published.`
+              ? t("“{pendingResourceTitle}” is not used by anything yet.", {
+                  pendingResourceTitle,
+                })
+              : resourceRefCount === 1
+                ? t(
+                    "1 entry points at “{pendingResourceTitle}”. It will need a new source before this Book can be published.",
+                    { pendingResourceTitle },
+                  )
+                : t(
+                    "{resourceRefCount} entries point at “{pendingResourceTitle}”. They will need a new source before this Book can be published.",
+                    { resourceRefCount, pendingResourceTitle },
+                  )
           }
-          cancelLabel="Keep it"
-          confirmLabel="Delete"
+          cancelLabel={t("Keep it")}
+          confirmLabel={t("Delete")}
           onCancel={() => setPendingResourceId(null)}
           onConfirm={() => {
             setPendingResourceId(null);
@@ -724,14 +741,19 @@ export function BookScreen({
       {pendingLesson !== undefined && (
         <ConfirmSheet
           icon="lock_key"
-          title="Skip ahead?"
+          title={t("Skip ahead?")}
           body={
             blockingLesson !== undefined
-              ? `You haven’t finished “${blockingLesson.title}” yet. You can come back to it any time.`
-              : "You haven’t finished the lesson before this one yet. You can come back to it any time."
+              ? t(
+                  "You haven’t finished “{title}” yet. You can come back to it any time.",
+                  { title: blockingLesson.title },
+                )
+              : t(
+                  "You haven’t finished the lesson before this one yet. You can come back to it any time.",
+                )
           }
-          cancelLabel="Not yet"
-          confirmLabel="Start anyway"
+          cancelLabel={t("Not yet")}
+          confirmLabel={t("Start anyway")}
           onCancel={() => setPendingLessonId(null)}
           onConfirm={() => {
             setPendingLessonId(null);
@@ -744,11 +766,11 @@ export function BookScreen({
           which was the single largest block of form on the screen. */}
       {edit !== null && bookSettingsOpen && (
         <SettingsSheet
-          title="Book settings"
+          title={t("Book settings")}
           onDismiss={() => setBookSettingsOpen(false)}
         >
           <label className="field">
-            Icon
+            {t("Icon")}
             <select
               value={content.topic.icon ?? ""}
               onChange={(e) =>
@@ -757,7 +779,7 @@ export function BookScreen({
                 )
               }
             >
-              <option value="">(none)</option>
+              <option value="">{t("(none)")}</option>
               {BOOK_ICONS.map((icon) => (
                 <option key={icon} value={icon}>
                   {icon}
@@ -772,7 +794,7 @@ export function BookScreen({
               the same rationale the deleted form editor recorded. */}
           {!edit.isPrivate && (
             <label className="field">
-              Cover art
+              {t("Cover art")}
               <input
                 type="checkbox"
                 checked={content.topic.hasCoverArt === true}
@@ -796,7 +818,7 @@ export function BookScreen({
               slots there are — session length is word count times the
               learner's Progression preset either way. */}
           <label className="field">
-            Generated exercises
+            {t("Generated exercises")}
             <input
               type="checkbox"
               checked={content.topic.generatedExercises === true}
@@ -812,24 +834,25 @@ export function BookScreen({
             />
           </label>
           <p className="status">
-            Ask every word at every level its own content can build, not only
-            where an exercise was written by hand. Each unit&rsquo;s Exercises
-            page shows what that reaches.
+            {t(
+              "Ask every word at every level its own content can build, not only where an exercise was written by hand. Each unit’s Exercises page shows what that reaches.",
+            )}
           </p>
 
           {/* Sources (spec 0021-8 §2a). On the Book, not the Unit trail:
               `resources` is a field of the Book, shared across every unit.
               Edit-only — a resource is never shown to a learner. */}
-          <h3>Sources</h3>
+          <h3>{t("Sources")}</h3>
           <p className="status">
-            Where this Book&rsquo;s content comes from. Every word, concept and
-            example points at one.
+            {t(
+              "Where this Book’s content comes from. Every word, concept and example points at one.",
+            )}
           </p>
           <ul className="editor-list">
             {edit.resources.map((resource) => (
               <li key={resource.id}>
                 <label className="field">
-                  Title
+                  {t("Title")}
                   <input
                     type="text"
                     value={
@@ -844,7 +867,7 @@ export function BookScreen({
                   problems={edit.fieldProblems(resource.id, "title")}
                 />
                 <label className="field">
-                  Link
+                  {t("Link")}
                   <input
                     type="text"
                     value={
@@ -870,7 +893,7 @@ export function BookScreen({
             className="editor-add"
             onClick={edit.addResource}
           >
-            + source
+            {t("+ source")}
           </button>
         </SettingsSheet>
       )}
@@ -890,12 +913,14 @@ export function BookScreen({
           return (
             <SettingsSheet
               title={
-                openLesson.title.trim() === "" ? "New lesson" : openLesson.title
+                openLesson.title.trim() === ""
+                  ? t("New lesson")
+                  : openLesson.title
               }
               onDismiss={() => setOpenLessonSettingsId(null)}
             >
               <EntityPicker
-                label="Unlocks after"
+                label={t("Unlocks after")}
                 options={optionsFrom(
                   content.lessons.filter((l) => l.id !== openLesson.id),
                 )}

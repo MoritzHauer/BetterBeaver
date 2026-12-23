@@ -1,3 +1,4 @@
+import { Icon } from "../components/icons";
 import { useEffect, useRef, useState } from "react";
 import type { Question, QuestionOutcome, Streak } from "@betterbeaver/engine";
 import type { Quality, SelfGrade } from "@betterbeaver/srs";
@@ -11,7 +12,7 @@ import { getSupabase } from "../backend/supabase";
 import { BookWatermark } from "../components/BookWatermark";
 import { Sheet } from "../components/Sheet";
 import { SKIP_DAYS, getLearning, type SkipLength } from "../learning";
-import { SWIPE_THRESHOLD } from "./UnitScreen";
+import { useSwipe } from "../swipe";
 import { questionInstruction, renderInteraction } from "./session/interactions";
 import {
   useSessionQueue,
@@ -32,6 +33,7 @@ import {
   emptySummary,
   type SessionSummary,
 } from "./session/SummaryPanel";
+import { t } from "../i18n";
 
 export type { SessionSummary };
 
@@ -58,15 +60,15 @@ function SkipSheet({
   onSkip: (skip: SkipLength) => void;
 }) {
   return (
-    <Sheet label="Skip this card" onDismiss={onCancel}>
+    <Sheet label={t("Skip this card")} onDismiss={onCancel}>
       <div className="sheet-prompt">
         <img
           className="summary-icon"
           src={`${import.meta.env.BASE_URL}art/icons/pause.png`}
           alt=""
         />
-        <h2>Skip this card</h2>
-        <p>It comes back on its own — pick how long to rest it.</p>
+        <h2>{t("Skip this card")}</h2>
+        <p>{t("It comes back on its own — pick how long to rest it.")}</p>
         <div className="sheet-actions">
           {SKIP_SHEET_OPTIONS.map(({ skip, label }) => (
             <button key={skip} onClick={() => onSkip(skip)}>
@@ -80,9 +82,9 @@ function SkipSheet({
 }
 
 const SKIP_SHEET_OPTIONS: { skip: SkipLength; label: string }[] = [
-  { skip: "week", label: "1 week" },
-  { skip: "month", label: "1 month" },
-  { skip: "year", label: "1 year" },
+  { skip: "week", label: t("1 week") },
+  { skip: "month", label: t("1 month") },
+  { skip: "year", label: t("1 year") },
 ];
 
 /**
@@ -114,7 +116,7 @@ function SessionMenu({ children }: { children: React.ReactNode }) {
     <div className="session-menu" ref={ref}>
       <button
         className="plain session-menu-toggle"
-        aria-label="More options"
+        aria-label={t("More options")}
         aria-expanded={open}
         onClick={() => setOpen((value) => !value)}
       >
@@ -254,7 +256,6 @@ export function SessionScreen({
         },
   );
   const [skipSheetOpen, setSkipSheetOpen] = useState(false);
-  const touchStartX = useRef<number | null>(null);
 
   // The window is the scroller, and advancing only remounts the question
   // below — so a card taller than a phone screen, answered from its bottom,
@@ -337,20 +338,9 @@ export function SessionScreen({
     }
   }
 
-  function handleTouchStart(event: React.TouchEvent) {
-    touchStartX.current = event.touches[0]?.clientX ?? null;
-  }
-  function handleTouchEnd(event: React.TouchEvent) {
-    const startX = touchStartX.current;
-    touchStartX.current = null;
-    if (startX === null || done) {
-      return;
-    }
-    const endX = event.changedTouches[0]?.clientX ?? startX;
-    if (endX - startX > SWIPE_THRESHOLD) {
-      onSwipeBack?.();
-    }
-  }
+  const swipe = useSwipe(
+    done || onSwipeBack === undefined ? {} : { onSwipeRight: onSwipeBack },
+  );
 
   const currentTaskId = source === undefined ? undefined : taskIds?.[source];
   const feedback = source === undefined ? undefined : feedbackFor?.(source);
@@ -395,14 +385,10 @@ export function SessionScreen({
   }
 
   return (
-    <main
-      className="session"
-      onTouchStart={handleTouchStart}
-      onTouchEnd={handleTouchEnd}
-    >
+    <main className="session" {...swipe}>
       <BookWatermark bookId={bookId} />
       <header className="session-header">
-        <button className="plain exit" aria-label="Exit" onClick={onExit}>
+        <button className="plain exit" aria-label={t("Exit")} onClick={onExit}>
           &#10005;
         </button>
         <div
@@ -434,12 +420,7 @@ export function SessionScreen({
               setSkipSheetOpen(true);
             }}
           >
-            <img
-              className="icon-glyph"
-              src={`${import.meta.env.BASE_URL}art/icons/pause.png`}
-              alt=""
-            />{" "}
-            Skip
+            <Icon name="pause" /> {t("Skip")}
           </button>
         ) : null}
         {skipSheetOpen ? (
@@ -456,22 +437,12 @@ export function SessionScreen({
                 className="plain"
                 onClick={() => onTogglePin?.(currentUnitIds)}
               >
-                <img
-                  className="icon-glyph"
-                  src={`${import.meta.env.BASE_URL}art/icons/pin.png`}
-                  alt=""
-                />{" "}
-                {isPinned ? "Pinned" : "Pin"}
+                <Icon name="pin" /> {isPinned ? t("Pinned") : t("Pin")}
               </button>
             ) : null}
             {showEdit ? (
               <button className="plain" onClick={() => onEdit?.(source ?? 0)}>
-                <img
-                  className="icon-glyph"
-                  src={`${import.meta.env.BASE_URL}art/icons/edit.png`}
-                  alt=""
-                />{" "}
-                Edit
+                <Icon name="edit" /> {t("Edit")}
               </button>
             ) : null}
             {showFeedback ? (

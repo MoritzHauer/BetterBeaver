@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import { createPortal } from "react-dom";
+import { t } from "../i18n";
 
 /**
  * Modal bottom sheet, and the app's only dialog surface (plan-less dialog
@@ -121,7 +122,7 @@ export function NewBookSheet({
   const trimmed = title.trim();
 
   return (
-    <Sheet label="Name your Book" onDismiss={onCancel}>
+    <Sheet label={t("Name your Book")} onDismiss={onCancel}>
       <form
         className="sheet-prompt"
         onSubmit={(event) => {
@@ -134,24 +135,24 @@ export function NewBookSheet({
           src={`${import.meta.env.BASE_URL}art/icons/beaver_pencil.png`}
           alt=""
         />
-        <h2>Name your Book</h2>
+        <h2>{t("Name your Book")}</h2>
         <label className="field">
-          Title
+          {t("Title")}
           <input
             type="text"
             autoFocus
-            placeholder="Kyrgyz for travel"
+            placeholder={t("Kyrgyz for travel")}
             value={title}
             onChange={(event) => setTitle(event.target.value)}
           />
         </label>
-        <p className="status">You can rename it later in the editor.</p>
+        <p className="status">{t("You can rename it later in the editor.")}</p>
         <div className="sheet-actions">
           <button type="button" onClick={onCancel}>
-            Cancel
+            {t("Cancel")}
           </button>
           <button type="submit" className="primary" disabled={trimmed === ""}>
-            Create
+            {t("Create")}
           </button>
         </div>
       </form>

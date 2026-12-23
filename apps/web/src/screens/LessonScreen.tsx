@@ -1,3 +1,4 @@
+import { Icon } from "../components/icons";
 import { Fragment, useEffect, useState } from "react";
 import type { Content } from "@betterbeaver/schema";
 import type { ProgressStore, UnitProgress } from "@betterbeaver/engine";
@@ -23,6 +24,7 @@ import { lessonPracticeTargets } from "./BookScreen";
 // The multiline in-place control (spec 0021-13 §1): Goal on each unit card,
 // same as the Book screen reaches across for its own lesson cards.
 import { GrowingTextarea } from "./UnitScreen";
+import { t } from "../i18n";
 
 /**
  * A lesson's units (plan 0008): the navigation level between BookScreen's
@@ -97,14 +99,9 @@ export function LessonScreen({
     return (
       <main>
         <button onClick={onBack}>
-          <img
-            className="icon-glyph"
-            src={`${import.meta.env.BASE_URL}art/icons/arrow_W.png`}
-            alt=""
-          />{" "}
-          Back
+          <Icon name="back" /> {t("Back")}
         </button>
-        <p>Unknown lesson: {lessonId}</p>
+        <p>{t("Unknown lesson: {lessonId}", { lessonId })}</p>
       </main>
     );
   }
@@ -133,12 +130,7 @@ export function LessonScreen({
       <BookWatermark bookId={content.topic.id} />
       <header className="screen-header">
         <button className="plain" onClick={onBack}>
-          <img
-            className="icon-glyph"
-            src={`${import.meta.env.BASE_URL}art/icons/arrow_W.png`}
-            alt=""
-          />{" "}
-          {content.topic.title}
+          <Icon name="back" /> {content.topic.title}
         </button>
         {onAsk !== undefined && (
           <button className="plain ask-button" onClick={onAsk}>
@@ -147,17 +139,12 @@ export function LessonScreen({
               src={`${import.meta.env.BASE_URL}art/icons/beaver_chatting.png`}
               alt=""
             />{" "}
-            Ask
+            {t("Ask")}
           </button>
         )}
         {onEdit !== undefined && (
-          <button className="plain" onClick={onEdit}>
-            <img
-              className="icon-glyph"
-              src={`${import.meta.env.BASE_URL}art/icons/edit.png`}
-              alt=""
-            />{" "}
-            Edit
+          <button className="plain header-action" onClick={onEdit}>
+            <Icon name="edit" /> {t("Edit")}
           </button>
         )}
       </header>
@@ -200,9 +187,9 @@ export function LessonScreen({
               gives its own h1/description — the title stays an <h1>, not a
               labelled box. */}
           <h1 className="book-edit-card">
-            <input
-              type="text"
-              aria-label="Title"
+            <GrowingTextarea
+              singleLine
+              ariaLabel={t("Title")}
               value={lesson.title}
               onChange={(e) =>
                 edit.patchLesson({ ...edit.rawLesson, title: e.target.value })
@@ -212,7 +199,7 @@ export function LessonScreen({
           <ProblemMarker problems={edit.fieldProblems(lesson.id, "title")} />
           <div className="book-edit-card">
             <GrowingTextarea
-              ariaLabel="Goal"
+              ariaLabel={t("Goal")}
               value={lesson.goal}
               onChange={(e) =>
                 edit.patchLesson({ ...edit.rawLesson, goal: e.target.value })
@@ -228,7 +215,7 @@ export function LessonScreen({
               Book screen's lesson card already carries this same field —
               a second sheet for one control is what §3 rules out. */}
           <EntityPicker
-            label="Unlocks after"
+            label={t("Unlocks after")}
             options={optionsFrom(
               content.lessons.filter((l) => l.id !== lesson.id),
             )}
@@ -263,8 +250,10 @@ export function LessonScreen({
                 }
               }}
             >
-              <strong>Practice</strong>
-              <p className="status">A random task from your opened units</p>
+              <strong>{t("Practice")}</strong>
+              <p className="status">
+                {t("A random task from your opened units")}
+              </p>
             </button>
           </li>
         )}
@@ -283,13 +272,13 @@ export function LessonScreen({
             return (
               <li
                 key={unit.id}
-                className={`card book-edit-card${unlocked ? "" : " locked"}`}
+                className={`card padded book-edit-card${unlocked ? "" : " locked"}`}
               >
                 <strong>
                   {unlocked ? "" : "\u{1F512} "}
-                  <input
-                    type="text"
-                    aria-label="Unit title"
+                  <GrowingTextarea
+                    singleLine
+                    ariaLabel={t("Unit title")}
                     value={unit.title}
                     onChange={(e) =>
                       edit.patchUnit({ ...raw, title: e.target.value })
@@ -300,7 +289,7 @@ export function LessonScreen({
                   problems={edit.fieldProblems(unit.id, "title")}
                 />
                 <GrowingTextarea
-                  ariaLabel="Unit goal"
+                  ariaLabel={t("Unit goal")}
                   value={unit.goal}
                   onChange={(e) =>
                     edit.patchUnit({ ...raw, goal: e.target.value })
@@ -319,11 +308,11 @@ export function LessonScreen({
                   onUp={() => edit.moveUnit(unit.id, -1)}
                   onDown={() => edit.moveUnit(unit.id, 1)}
                   onSettings={() => setOpenUnitSettingsId(unit.id)}
-                  settingsLabel="Unit settings"
+                  settingsLabel={t("Unit settings")}
                   onRemove={() => setPendingDeleteId(unit.id)}
                 />
                 <button className="plain" onClick={() => onSelectUnit(unit.id)}>
-                  Open &rsaquo;
+                  {t("Open ›")}
                 </button>
               </li>
             );
@@ -335,7 +324,7 @@ export function LessonScreen({
             return (
               <Fragment key={unit.id}>
                 {was !== undefined && (
-                  <li className="card diff-old">
+                  <li className="card padded diff-old">
                     <strong>{was.title}</strong>
                     <p>{was.goal}</p>
                   </li>
@@ -379,17 +368,20 @@ export function LessonScreen({
         <>
           <ProblemMarker problems={edit.fieldProblems(lesson.id, "unitIds")} />
           <button type="button" className="editor-add" onClick={edit.addUnit}>
-            + unit
+            {t("+ unit")}
           </button>
         </>
       )}
       {pendingDelete !== undefined && (
         <ConfirmSheet
           icon="lock_key"
-          title="Delete this unit?"
-          body={`“${pendingDelete.title}” and everything in it will be removed from this Book.`}
-          cancelLabel="Keep it"
-          confirmLabel="Delete"
+          title={t("Delete this unit?")}
+          body={t(
+            "“{title}” and everything in it will be removed from this Book.",
+            { title: pendingDelete.title },
+          )}
+          cancelLabel={t("Keep it")}
+          confirmLabel={t("Delete")}
           onCancel={() => setPendingDeleteId(null)}
           onConfirm={() => {
             setPendingDeleteId(null);
@@ -398,7 +390,7 @@ export function LessonScreen({
             // the whole book, not just the unit.
             const bookBefore = session?.book;
             if (bookBefore !== undefined) {
-              capture("Unit", () => session?.changeBook(bookBefore));
+              capture(t("Unit"), () => session?.changeBook(bookBefore));
             }
             edit?.removeUnit(pendingDelete.id);
           }}
@@ -407,14 +399,19 @@ export function LessonScreen({
       {pendingUnit !== undefined && (
         <ConfirmSheet
           icon="lock_key"
-          title="Skip ahead?"
+          title={t("Skip ahead?")}
           body={
             blockingUnit !== undefined
-              ? `You haven’t finished “${blockingUnit.title}” yet. You can come back to it any time.`
-              : "You haven’t finished the unit before this one yet. You can come back to it any time."
+              ? t(
+                  "You haven’t finished “{title}” yet. You can come back to it any time.",
+                  { title: blockingUnit.title },
+                )
+              : t(
+                  "You haven’t finished the unit before this one yet. You can come back to it any time.",
+                )
           }
-          cancelLabel="Not yet"
-          confirmLabel="Start anyway"
+          cancelLabel={t("Not yet")}
+          confirmLabel={t("Start anyway")}
           onCancel={() => setPendingUnitId(null)}
           onConfirm={() => {
             setPendingUnitId(null);
@@ -434,11 +431,13 @@ export function LessonScreen({
           const raw = edit.rawUnit(openUnit.id) ?? { id: openUnit.id };
           return (
             <SettingsSheet
-              title={openUnit.title.trim() === "" ? "New unit" : openUnit.title}
+              title={
+                openUnit.title.trim() === "" ? t("New unit") : openUnit.title
+              }
               onDismiss={() => setOpenUnitSettingsId(null)}
             >
               <EntityPicker
-                label="Unlocks after"
+                label={t("Unlocks after")}
                 options={unitPoolOptionsGroupedByLesson(
                   content.topic.lessonIds.flatMap((id) => {
                     const l = content.lessons.find((x) => x.id === id);

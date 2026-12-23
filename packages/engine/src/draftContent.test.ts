@@ -496,6 +496,37 @@ describe("draftContent: plan 0027's additions", () => {
     }
   });
 
+  it("keeps a diagram question's own fields, and drops malformed ones", () => {
+    const diagram = "flowchart TD\n a --> b";
+    const book = bookWithItems([
+      {
+        id: "b-item-1",
+        kind: "question",
+        payload: { stem: "S", diagram, marks: ["a-->b", 3], ask: "guess" },
+        sourceRef: "b-resource-1",
+      },
+      {
+        id: "b-item-2",
+        kind: "question",
+        payload: {
+          stem: "S",
+          options: [{ text: "A", correct: true, diagram }],
+          ask: "sort",
+        },
+        sourceRef: "b-resource-1",
+      },
+    ]);
+    const { items } = draftContent(book, emptyDomain(), emptyAssets).content;
+    expect(items.map((item) => item.payload)).toEqual([
+      { stem: "S", options: [], diagram, marks: ["a-->b"] },
+      {
+        stem: "S",
+        options: [{ text: "A", correct: true, diagram }],
+        ask: "sort",
+      },
+    ]);
+  });
+
   it("keeps an exam entry's lessonId", () => {
     const book: BookDocument = {
       topic: { id: "b", code: "b", domainId: "d" },

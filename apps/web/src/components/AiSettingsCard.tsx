@@ -9,23 +9,33 @@ import { clearChats } from "../ai/chat-store";
 import { readCheck, saveCheck, useModels } from "../ai/choice";
 import { hasConsent, readConnection, turnOff } from "../ai/connection";
 import { online } from "../ai/online";
+import { formatNumber, t } from "../i18n";
 import { ExperimentalBadge } from "../screens/ChatScreen";
 
 function statusText(status: ModelStatus): string {
   switch (status.state) {
     case "ready":
-      return "Ready. Works offline.";
+      return t("Ready. Works offline.");
     case "download":
-      return "Not downloaded yet. Open “Ask” in a Book to get it.";
+      return t("Not downloaded yet. Open “Ask” in a Book to get it.");
     case "downloading":
-      return "Still downloading.";
+      return t("Still downloading.");
     case "unavailable":
       return status.reason;
   }
 }
 
 const checkText = (result: CheckResult): string =>
-  `${result.passed ? "Passed" : "Not passed"}: ${result.right} of ${CHECK_QUESTION_COUNT} right, ${Math.round(result.wordsPerSecond)} words a second, ${result.cleanStarts} of ${CHECK_PASS.cleanStarts} clean starts.`;
+  `${result.passed ? t("Passed") : t("Not passed")}: ${t(
+    "{right} of {questions} right, {words} words a second, {clean} of {starts} clean starts.",
+    {
+      right: result.right,
+      questions: CHECK_QUESTION_COUNT,
+      words: formatNumber(result.wordsPerSecond),
+      clean: result.cleanStarts,
+      starts: CHECK_PASS.cleanStarts,
+    },
+  )}`;
 
 /** Settings' "AI model" card (specs 0030-1 §5 and 0030-2). */
 export function AiSettingsCard({ onOnlineAi }: { onOnlineAi: () => void }) {
@@ -51,10 +61,10 @@ export function AiSettingsCard({ onOnlineAi }: { onOnlineAi: () => void }) {
   const connected = entries?.find(({ model }) => isOnline(model.id));
   return (
     <section className="card">
-      <h2>AI model</h2>
-      <p className="status">Answers your questions about a Book.</p>
-      <h3>On this device</h3>
-      <p className="status">Nothing you ask leaves this device.</p>
+      <h2>{t("AI model")}</h2>
+      <p className="status">{t("Answers your questions about a Book.")}</p>
+      <h3>{t("On this device")}</h3>
+      <p className="status">{t("Nothing you ask leaves this device.")}</p>
       {entries
         ?.filter(({ model }) => !isOnline(model.id))
         .map(({ model, status }) =>
@@ -65,15 +75,16 @@ export function AiSettingsCard({ onOnlineAi }: { onOnlineAi: () => void }) {
             `${model.about} ${statusText(status)}`,
           ),
         )}
-      <h3>Online</h3>
+      <h3>{t("Online")}</h3>
       {connection === null || connected === undefined ? (
         <>
           <p className="status">
-            Online AI is off. If you turn it on, questions leave this device and
-            you need internet.
+            {t(
+              "Online AI is off. If you turn it on, questions leave this device and you need internet.",
+            )}
           </p>
           <div className="grade-buttons">
-            <button onClick={onOnlineAi}>Turn on</button>
+            <button onClick={onOnlineAi}>{t("Turn on")}</button>
           </div>
         </>
       ) : (
@@ -85,11 +96,11 @@ export function AiSettingsCard({ onOnlineAi }: { onOnlineAi: () => void }) {
             connected.status.state === "unavailable"
               ? connected.status.reason
               : connected.model.place === "device"
-                ? `${connected.model.about} It runs on this device.`
-                : `${connected.model.about} Questions leave this device.`,
+                ? `${connected.model.about} ${t("It runs on this device.")}`
+                : `${connected.model.about} ${t("Questions leave this device.")}`,
           )}
           <div className="grade-buttons">
-            <button onClick={onOnlineAi}>Change service or model</button>
+            <button onClick={onOnlineAi}>{t("Change service or model")}</button>
             <button
               onClick={() => {
                 setFailed(false);
@@ -99,42 +110,42 @@ export function AiSettingsCard({ onOnlineAi }: { onOnlineAi: () => void }) {
                 );
               }}
             >
-              Turn off and forget key
+              {t("Turn off and forget key")}
             </button>
           </div>
           {failed && (
             <p className="error-text" role="alert">
-              The key couldn&rsquo;t be deleted. Try again.
+              {t("The key couldn’t be deleted. Try again.")}
             </p>
           )}
         </>
       )}
       {current?.status.state === "ready" && (
         <>
-          <h3>The picked model</h3>
+          <h3>{t("The picked model")}</h3>
           <ModelCheck
             key={`${current.model.id} ${current.model.name}`}
             model={current.model}
           />
         </>
       )}
-      <h3>Chats</h3>
+      <h3>{t("Chats")}</h3>
       <div className="grade-buttons">
         <button
           onClick={() => {
             if (
               window.confirm(
-                "Delete every AI chat on this device? Your progress stays.",
+                t("Delete every AI chat on this device? Your progress stays."),
               )
             ) {
               clearChats().then(
-                () => setDeleted("All chats are deleted."),
-                () => setDeleted("The chats couldn’t be deleted."),
+                () => setDeleted(t("All chats are deleted.")),
+                () => setDeleted(t("The chats couldn’t be deleted.")),
               );
             }
           }}
         >
-          Delete all chats
+          {t("Delete all chats")}
         </button>
       </div>
       <p className="status" role="status">
@@ -179,19 +190,33 @@ function ModelCheck({ model }: { model: AiModel }) {
     <>
       <div className="grade-buttons">
         {done === null ? (
-          <button onClick={() => void check()}>Check model</button>
+          <button onClick={() => void check()}>{t("Check model")}</button>
         ) : (
           <button onClick={() => controller.current?.abort()}>
-            Stop the check
+            {t("Stop the check")}
           </button>
         )}
       </div>
       <p className="status" role="status">
         {done !== null
-          ? `Question ${Math.min(done + 1, CHECK_QUESTION_COUNT)} of ${CHECK_QUESTION_COUNT}`
+          ? t("Question {n} of {total}", {
+              n: Math.min(done + 1, CHECK_QUESTION_COUNT),
+              total: CHECK_QUESTION_COUNT,
+            })
           : result !== null
             ? checkText(result)
-            : `Asks ${CHECK_QUESTION_COUNT} fixed questions, so you can compare models.${model.place === "online" ? ` That’s ${CHECK_QUESTION_COUNT} requests on your account.` : ""}`}
+            : [
+                t("Asks {n} fixed questions, so you can compare models.", {
+                  n: CHECK_QUESTION_COUNT,
+                }),
+                ...(model.place === "online"
+                  ? [
+                      t("That’s {n} requests on your account.", {
+                        n: CHECK_QUESTION_COUNT,
+                      }),
+                    ]
+                  : []),
+              ].join(" ")}
       </p>
       {error !== null && (
         <p className="error-text" role="alert">

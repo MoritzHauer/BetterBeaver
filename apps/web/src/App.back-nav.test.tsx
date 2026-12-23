@@ -34,6 +34,21 @@ describe("App history navigation", () => {
     await waitFor(() => expect(window.location.hash).toBe("#/"));
   });
 
+  it("opens on Today once the cover has been passed", async () => {
+    const contentInit = await initContentSource();
+    render(<App contentInit={contentInit} />);
+    (await screen.findByText("Get Started")).click();
+    await screen.findByRole("heading", { name: "Today" });
+    cleanup();
+
+    // A fresh launch: the address names no screen, the device remembers.
+    window.location.hash = "";
+    render(<App contentInit={contentInit} />);
+    await screen.findByRole("heading", { name: "Today" });
+    expect(screen.queryByText("Get Started")).toBeNull();
+    await waitFor(() => expect(window.location.hash).toBe("#/books"));
+  });
+
   it("adds an entry for each screen the learner opens", async () => {
     const contentInit = await initContentSource();
     render(<App contentInit={contentInit} />);
@@ -42,7 +57,7 @@ describe("App history navigation", () => {
     const atCover = window.history.length;
 
     screen.getByText("Get Started").click();
-    await screen.findByText("BetterBeaver");
+    await screen.findByRole("heading", { name: "Today" });
     await waitFor(() => expect(window.location.hash).toBe("#/books"));
 
     screen.getByRole("button", { name: "Settings" }).click();
@@ -57,12 +72,12 @@ describe("App history navigation", () => {
 
     await screen.findByText("Get Started");
     screen.getByText("Get Started").click();
-    await screen.findByText("BetterBeaver");
+    await screen.findByRole("heading", { name: "Today" });
     screen.getByRole("button", { name: "Settings" }).click();
     await screen.findByRole("heading", { name: "Settings" });
 
     await back();
-    await screen.findByText("BetterBeaver");
+    await screen.findByRole("heading", { name: "Today" });
 
     // ...and again, to the cover the learner started on.
     await back();
@@ -75,13 +90,13 @@ describe("App history navigation", () => {
 
     await screen.findByText("Get Started");
     screen.getByText("Get Started").click();
-    await screen.findByText("BetterBeaver");
+    await screen.findByRole("heading", { name: "Today" });
     screen.getByRole("button", { name: "Settings" }).click();
     await screen.findByRole("heading", { name: "Settings" });
     const deep = window.history.length;
 
     screen.getByRole("button", { name: "Back" }).click();
-    await screen.findByText("BetterBeaver");
+    await screen.findByRole("heading", { name: "Today" });
     await new Promise((resolve) => setTimeout(resolve, 30));
 
     // Tapping Back means "go back", so it consumes the entry rather than

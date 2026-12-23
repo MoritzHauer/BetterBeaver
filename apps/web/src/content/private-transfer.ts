@@ -2,6 +2,7 @@ import { CONTENT_SCHEMA_VERSION } from "@betterbeaver/schema";
 import type { BookDocument, DomainDocument } from "@betterbeaver/schema";
 import type { PrivateBookRecord } from "./private-store";
 import { migratePrivateDocuments } from "./private-migrations";
+import { t } from "../i18n";
 
 /**
  * Export/import of a single private Book as a standalone `.bbbook` file
@@ -32,11 +33,11 @@ export function checkImportFileShape(
   parsed: unknown,
 ): { ok: true; file: PrivateBookExportFile } | { ok: false; error: string } {
   if (typeof parsed !== "object" || parsed === null) {
-    return { ok: false, error: "this file is not a JSON object" };
+    return { ok: false, error: t("this file is not a JSON object") };
   }
   const p = parsed as Partial<PrivateBookExportFile>;
   if (p.kind !== PRIVATE_BOOK_KIND) {
-    return { ok: false, error: "not a BetterBeaver private Book file" };
+    return { ok: false, error: t("not a BetterBeaver private Book file") };
   }
   if (
     typeof p.schemaVersion !== "number" ||
@@ -45,7 +46,7 @@ export function checkImportFileShape(
     // Mirrors the existing catalog skew check's posture (backend/publishCheck.ts).
     return {
       ok: false,
-      error: "this Book needs a newer app — update the app first",
+      error: t("this Book needs a newer app — update the app first"),
     };
   }
   return { ok: true, file: p as PrivateBookExportFile };
@@ -154,7 +155,7 @@ export async function parsePrivateBookImport(file: File): Promise<
   try {
     parsed = JSON.parse(await file.text());
   } catch {
-    return { ok: false, error: "this file could not be read as JSON" };
+    return { ok: false, error: t("this file could not be read as JSON") };
   }
   return readPrivateBookFile(parsed);
 }
@@ -184,7 +185,7 @@ export async function readPrivateBookFile(parsed: unknown): Promise<
   if (bookId === "") {
     return {
       ok: false,
-      error: "this file has no Book id — it may be truncated or hand-edited",
+      error: t("this file has no Book id — it may be truncated or hand-edited"),
     };
   }
   const assetEntries = await Promise.all(

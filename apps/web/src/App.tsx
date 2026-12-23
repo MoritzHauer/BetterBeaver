@@ -1,3 +1,5 @@
+import { Icon } from "./components/icons";
+import { exerciseName } from "./exerciseNames";
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { ComponentProps, ReactElement } from "react";
 import type {
@@ -26,6 +28,7 @@ import {
   buildVisitQuestion,
   checkTaskIds,
   drillItemIds,
+  isAuthoredQuestion,
   nextVisit,
   shuffle,
   startDrill,
@@ -53,7 +56,6 @@ import { recallQuality, wordLevel } from "@betterbeaver/srs";
 import type { TapLookup } from "./components/TappableText";
 import { NewBookSheet } from "./components/Sheet";
 import type { ContentInit, ContentUpdate } from "./content/source";
-import { SKIP_COVER_KEY } from "./content/source";
 import { readCachedDocuments } from "./content/cache";
 import { readPrivateBooks } from "./content/private-store";
 import { readArchived } from "./content/myBooks";
@@ -72,6 +74,13 @@ import { repetitionsPerWord, schedulingConfig } from "./learning";
 import { isOffline } from "./offline";
 import { useStorageUnwritable } from "./storage-health";
 import { MyBooksScreen } from "./screens/MyBooksScreen";
+import type { BookStudy } from "./screens/today";
+import {
+  hasStarted,
+  readLastBook,
+  rememberLastBook,
+  rememberStarted,
+} from "./progress/resume";
 import { LibraryScreen } from "./screens/LibraryScreen";
 import { BookScreen } from "./screens/BookScreen";
 import { LessonScreen } from "./screens/LessonScreen";
@@ -116,6 +125,7 @@ import {
   lessonScopeChanged,
   unitScopeChanged,
 } from "./screens/edit/diffView";
+import { t } from "./i18n";
 
 type ContentSourceResult = { source: ContentSource } | { errors: string[] };
 
@@ -148,8 +158,7 @@ const userEntryStore = createLocalStorageUserEntryStore();
  * membership change, and every membership change ends in a full
  * `window.location.reload()` — that reload is what makes the new Book
  * resolvable at all, and it throws away any `setScreen` that follows it. So
- * the destination crosses the reload in sessionStorage, the same hand-off
- * `SKIP_COVER_KEY` already makes across the same reload. */
+ * the destination crosses the reload in sessionStorage. */
 const OPEN_EDITING_KEY = "bb.openEditing";
 
 /** `getNoteMarkdown` for one Book, the same function for the same Book: the
@@ -377,7 +386,7 @@ function TaskSession({
 
   return (
     <SessionScreen
-      title={task.instructions ?? `${task.type} practice`}
+      title={task.instructions ?? exerciseName(task.type)}
       questions={questions}
       bookId={content.topic.id}
       feedbackFor={bookFeedback(questions, content, () => task.id)}
@@ -437,7 +446,7 @@ function ExamPracticeSession({
   useEffect(() => {
     let live = true;
     const unitIds = questions.flatMap((q) =>
-      q.kind === "choice" || q.kind === "assign" ? [q.unitId] : [],
+      isAuthoredQuestion(q) ? [q.unitId] : [],
     );
     void freezeLevelZero(unitIds, progressStore).then((ids) => {
       if (live) {
@@ -466,14 +475,14 @@ function ExamPracticeSession({
   if (frozen === null) {
     return (
       <main>
-        <p>Loading…</p>
+        <p>{t("Loading…")}</p>
       </main>
     );
   }
 
   return (
     <SessionScreen
-      title="Falsche Fragen üben"
+      title={t("Practice the missed questions")}
       questions={questions}
       bookId={content.topic.id}
       feedbackFor={bookFeedback(questions, content, () => undefined)}
@@ -530,7 +539,7 @@ export function ExamReviewSession({
   }
   return (
     <SessionScreen
-      title={`Review: ${exam.title}`}
+      title={t("Review: {title}", { title: exam.title })}
       questions={questions}
       bookId={content.topic.id}
       feedbackFor={bookFeedback(questions, content, () => undefined)}
@@ -806,7 +815,7 @@ function UnitSession({
     return (
       <main>
         <h1>{unit.title}</h1>
-        <p>Loading…</p>
+        <p>{t("Loading…")}</p>
       </main>
     );
   }
@@ -821,7 +830,7 @@ function UnitSession({
   const effectiveNextAction =
     checkItemIds.length > 0 &&
     checkItemIds.some((id) => (levels.get(id) ?? 0) < 1)
-      ? { label: "Take the check", onClick: onTakeCheck }
+      ? { label: t("Take the check"), onClick: onTakeCheck }
       : nextAction;
 
   return (
@@ -887,7 +896,7 @@ function RecallSession({
 
   return (
     <SessionScreen
-      title={`Remember: ${linkedUnit.title}`}
+      title={t("Remember: {title}", { title: linkedUnit.title })}
       questions={questions}
       bookId={content.topic.id}
       feedbackFor={bookFeedback(questions, content, () => undefined)}
@@ -992,7 +1001,7 @@ export function CheckSession({
   const taskIdByUnitId = useMemo(() => {
     const map = new Map<string, string>();
     for (const { question, taskId } of questions) {
-      if (question.kind === "choice" || question.kind === "assign") {
+      if (isAuthoredQuestion(question)) {
         map.set(question.unitId, taskId);
       }
     }
@@ -1044,8 +1053,8 @@ export function CheckSession({
   if (frozen === null) {
     return (
       <main>
-        <h1>Check</h1>
-        <p>Loading…</p>
+        <h1>{t("Check")}</h1>
+        <p>{t("Loading…")}</p>
       </main>
     );
   }
@@ -1053,7 +1062,7 @@ export function CheckSession({
   return (
     <SessionScreen
       key={run}
-      title="Check"
+      title={t("Check")}
       questions={questions.map((q) => q.question)}
       bookId={content.topic.id}
       feedbackFor={bookFeedback(
@@ -1066,9 +1075,9 @@ export function CheckSession({
       onFinished={onDone}
       nextAction={
         missed.size > 0
-          ? { label: "Retry the missed ones", onClick: retryMissed }
+          ? { label: t("Retry the missed ones"), onClick: retryMissed }
           : drillOwed === true
-            ? { label: "Practice", onClick: onPractice }
+            ? { label: t("Practice"), onClick: onPractice }
             : nextAction
       }
       onExit={onDone}
@@ -1078,8 +1087,8 @@ export function CheckSession({
 }
 
 /**
- * Reads `checkLevels` for `UnitScreen`'s Check page (plan 0027 §12) and hands
- * it down as a resolved prop, the same "screen is a pure display, the reader
+ * Reads `itemLevels` for `UnitScreen`'s first page and its Check page (plan
+ * 0027 §12) and hands them down as a resolved prop, the same "screen is a pure display, the reader
  * lives beside it" split `isNotePinned` already uses. `store` is
  * `PREVIEW_STORE` for a Preview, so the Check page's "answered correctly"
  * count never touches real progress while inspecting a draft.
@@ -1088,34 +1097,30 @@ function UnitScreenWithCheck({
   store,
   onCheck,
   ...props
-}: Omit<ComponentProps<typeof UnitScreen>, "checkLevels" | "onCheck"> & {
+}: Omit<ComponentProps<typeof UnitScreen>, "itemLevels" | "onCheck"> & {
   store: ProgressStore;
   onCheck: () => void;
 }) {
   const { content, unitId } = props;
   const unit = content.units.find((u) => u.id === unitId);
-  const [checkLevels, setCheckLevels] = useState<Map<string, number> | null>(
+  const [itemLevels, setItemLevels] = useState<Map<string, number> | null>(
     null,
   );
   useEffect(() => {
     if (unit === undefined) {
-      setCheckLevels(null);
+      setItemLevels(null);
       return;
     }
     let live = true;
-    setCheckLevels(null);
-    const itemById = new Map(content.items.map((item) => [item.id, item]));
-    const checkItemIds = unit.itemIds.filter(
-      (id) => itemById.get(id)?.kind === "question",
-    );
+    setItemLevels(null);
     void Promise.all(
-      checkItemIds.map(async (id): Promise<[string, number]> => [
+      unit.itemIds.map(async (id): Promise<[string, number]> => [
         id,
         wordLevel(await store.getItemState(id), schedulingConfig().pace),
       ]),
     ).then((entries) => {
       if (live) {
-        setCheckLevels(new Map(entries));
+        setItemLevels(new Map(entries));
       }
     });
     return () => {
@@ -1123,7 +1128,7 @@ function UnitScreenWithCheck({
     };
   }, [unit?.id, content, store]);
 
-  return <UnitScreen {...props} onCheck={onCheck} checkLevels={checkLevels} />;
+  return <UnitScreen {...props} onCheck={onCheck} itemLevels={itemLevels} />;
 }
 
 /** Wires the engine's per-domain due-item queue and review-session building
@@ -1239,28 +1244,25 @@ function ReviewSession({
   }
 
   if (questions === null) {
-    return <p>Loading&hellip;</p>;
+    return <p>{t("Loading…")}</p>;
   }
 
   if (questions.length === 0) {
     return (
       <main>
+        <header className="screen-header">
+          <button className="plain" onClick={onDone}>
+            <Icon name="back" /> {t("Back")}
+          </button>
+        </header>
         <p className="empty-state">
           <img
             className="empty-state-icon"
             src={`${import.meta.env.BASE_URL}art/icons/beaver_sleeping_floating.png`}
             alt=""
           />
-          Nothing due right now.
+          {t("Nothing due right now.")}
         </p>
-        <button onClick={onDone}>
-          <img
-            className="icon-glyph"
-            src={`${import.meta.env.BASE_URL}art/icons/arrow_W.png`}
-            alt=""
-          />{" "}
-          Back
-        </button>
       </main>
     );
   }
@@ -1294,7 +1296,7 @@ function ReviewSession({
 
   return (
     <SessionScreen
-      title="Daily Review"
+      title={t("Daily Review")}
       questions={questions}
       bookId={bookId}
       feedbackFor={(index) =>
@@ -1520,30 +1522,14 @@ export function App({ contentInit }: { contentInit: ContentInit }) {
       ? "private"
       : editModeFor(documentId("topic", bookId));
   }
-  // ponytail: welcome cover shows on every load (plan 0009); persist a
-  // "seen" flag if the extra tap ever annoys. The one exception is a reload
-  // the app itself triggered from My Books (add/remove/archive/restore/
-  // update): the cover would read as having lost the tap, so those set
-  // `SKIP_COVER_KEY` first. Read in the initializer, cleared in an effect —
-  // not in the initializer itself, which StrictMode double-invokes.
-  // Both accesses are try/caught: a private-mode webview throws on
-  // sessionStorage rather than no-opping, and a throw out of the initializer
-  // would render nothing at all — the very failure this batch fixed.
-  const [started, setStarted] = useState(() => {
-    // `#/` is the cover; any other route implies it has been dismissed.
-    const fromUrl = viewFromUrl();
-    if (fromUrl !== null) {
-      return fromUrl.started;
-    }
-    try {
-      return sessionStorage.getItem(SKIP_COVER_KEY) !== null;
-    } catch {
-      return false;
-    }
-  });
+  // The welcome cover is for the first launch on a device (owner decision
+  // 2026-12-23); after that the app opens on Today. `#/` is the cover's URL,
+  // and any other route implies it has been dismissed.
+  const [started, setStarted] = useState(
+    () => (viewFromUrl()?.started ?? false) || hasStarted(),
+  );
   useEffect(() => {
     try {
-      sessionStorage.removeItem(SKIP_COVER_KEY);
       sessionStorage.removeItem(OPEN_EDITING_KEY);
     } catch {
       // Nothing was stored either, so nothing to clear.
@@ -1686,7 +1672,7 @@ export function App({ contentInit }: { contentInit: ContentInit }) {
         .filter((id) => !contentInit.broken.some((b) => b.bookId === id))
         .map((id) => ({
           bookId: id,
-          errors: ["This Book could not be loaded."],
+          errors: [t("This Book could not be loaded.")],
           title: cachedBookSummaries.get(id)?.title ?? id,
         })),
     ],
@@ -1783,8 +1769,10 @@ export function App({ contentInit }: { contentInit: ContentInit }) {
       return undefined;
     }
     return docId.startsWith("domain:")
-      ? "add the Book that uses these words to edit them"
-      : "add this Book to your books first — editing happens on the Book itself";
+      ? t("add the Book that uses these words to edit them")
+      : t(
+          "add this Book to your books first — editing happens on the Book itself",
+        );
   }
 
   /** Where a document id opens: its Book, in edit mode, or the Library —
@@ -1823,7 +1811,10 @@ export function App({ contentInit }: { contentInit: ContentInit }) {
       const published = await loadCatalogEntry(id);
       if (published === null) {
         throw new Error(
-          `${id} is not published yet — there is nothing to propose an edit against`,
+          t(
+            "{id} is not published yet — there is nothing to propose an edit against",
+            { id },
+          ),
         );
       }
       localStorage.setItem(
@@ -1847,7 +1838,9 @@ export function App({ contentInit }: { contentInit: ContentInit }) {
       // Book afterwards picks the import straight up.
       const reason = noEditorReason(first.id);
       if (reason !== undefined) {
-        throw new Error(`${first.id} was imported, but ${reason}`);
+        throw new Error(
+          t("{id} was imported, but {reason}", { id: first.id, reason }),
+        );
       }
       setScreen(editorRouteFor(first.id));
     }
@@ -1929,6 +1922,8 @@ export function App({ contentInit }: { contentInit: ContentInit }) {
   // dates are day-granular UTC, so finishing today's review empties the
   // queue and every later tap lands on a unit.
   async function playBook(bookId: string): Promise<void> {
+    // Here too, not only on the unit: a review is domain-wide and names no Book.
+    rememberLastBook(bookId);
     const bookContent = booksContentMap.get(bookId);
     if (bookContent === undefined) {
       goToBook(bookId);
@@ -1953,6 +1948,18 @@ export function App({ contentInit }: { contentInit: ContentInit }) {
       goToBook(bookId);
     }
   }
+
+  // The Book Today goes on with. Opening a Book or a lesson is browsing; a
+  // unit is where studying starts.
+  const studying =
+    "unitId" in screen && !("editing" in screen && screen.editing === true)
+      ? screen.bookId
+      : null;
+  useEffect(() => {
+    if (studying !== null) {
+      rememberLastBook(studying);
+    }
+  }, [studying]);
 
   // Hardware back / edge-swipe (`history-nav.ts`): the session history
   // mirrors this view, so back is an ordinary traversal rather than
@@ -2081,26 +2088,69 @@ export function App({ contentInit }: { contentInit: ContentInit }) {
     };
   }, [booksContentMap, progressEpoch]);
 
-  // Per-book lesson-completion counts (plan 0010), derived from
-  // `booksContentMap` + `unitProgress` via the same `isLessonComplete`
-  // BookScreen already uses.
-  const bookProgress = useMemo(() => {
-    const result = new Map<string, { completed: number; total: number }>();
+  // Today reads that progress whichever way the learner got back to it: a
+  // hardware back leaves a session without its `onDone`.
+  const atHome = screen.screen === "books";
+  useEffect(() => {
+    if (atHome) {
+      reloadUnitProgress();
+    }
+  }, [atHome]);
+
+  // What Today shows per Book, derived from the same unit progress and
+  // `isLessonComplete` BookScreen uses. Empty until that progress covers
+  // every unit: before it does, each Book would read as not begun.
+  const study = useMemo(() => {
+    const result = new Map<string, BookStudy>();
+    const covered = [...booksContentMap.values()].every(({ units }) =>
+      units.every((unit) => unitProgress.has(unit.id)),
+    );
+    if (!covered) {
+      return result;
+    }
     for (const [bookId, bookContent] of booksContentMap) {
-      const completed = bookContent.topic.lessonIds.filter((lessonId) => {
-        const lesson = bookContent.lessons.find((l) => l.id === lessonId);
-        return (
-          lesson !== undefined &&
-          isLessonComplete(lesson, bookContent.units, unitProgress)
-        );
-      }).length;
+      const progress = bookContent.units.flatMap(
+        (unit) => unitProgress.get(unit.id) ?? [],
+      );
+      const next = nextUnit(bookContent, unitProgress);
+      const titleIn = (
+        list: readonly { id: string; title: string }[],
+        id: string,
+      ) => list.find((entity) => entity.id === id)?.title ?? "";
       result.set(bookId, {
-        completed,
-        total: bookContent.topic.lessonIds.length,
+        percent:
+          progress.reduce((sum, { percent }) => sum + percent, 0) /
+          Math.max(1, progress.length),
+        started: progress.some(({ seenPercent }) => seenPercent > 0),
+        finished: bookContent.lessons.every((lesson) =>
+          isLessonComplete(lesson, bookContent.units, unitProgress),
+        ),
+        next:
+          next === null
+            ? null
+            : {
+                unit: titleIn(bookContent.units, next.unitId),
+                lesson: titleIn(bookContent.lessons, next.lessonId),
+              },
       });
     }
     return result;
   }, [booksContentMap, unitProgress]);
+
+  async function loadDue(): Promise<ReadonlyMap<string, number>> {
+    const now = new Date();
+    return new Map(
+      await Promise.all(
+        [...booksContentMap].map(
+          async ([bookId, bookContent]) =>
+            [
+              bookId,
+              (await dueUnits(bookContent, progressStore, now)).length,
+            ] as const,
+        ),
+      ),
+    );
+  }
 
   // Loads the active screen's book content and its domain content together
   // (plan 0013 goal 1): both resolve via one `Promise.all(...).then(...)`
@@ -2361,7 +2411,10 @@ export function App({ contentInit }: { contentInit: ContentInit }) {
   if (!started) {
     return (
       <StartScreen
-        onStart={() => setStarted(true)}
+        onStart={() => {
+          rememberStarted();
+          setStarted(true);
+        }}
         onAbout={() => setScreen({ screen: "about" })}
         onImpressum={() => setScreen({ screen: "impressum" })}
         onPrivacy={() => setScreen({ screen: "privacy" })}
@@ -2498,9 +2551,9 @@ export function App({ contentInit }: { contentInit: ContentInit }) {
         {storageWarning && (
           <div className="update-banner" role="status">
             <span>
-              Your progress can't be saved — this browser's storage is full or
-              unavailable. You can keep studying, but results won't be
-              remembered.
+              {t(
+                "Your progress can't be saved — this browser's storage is full or unavailable. You can keep studying, but results won't be remembered.",
+              )}
             </span>
           </div>
         )}
@@ -2511,8 +2564,10 @@ export function App({ contentInit }: { contentInit: ContentInit }) {
           <div className="update-banner" role="status">
             <span>
               {hasDownload
-                ? "A content update is available."
-                : "Update the app (reload the page) to receive the newest content."}
+                ? t("A content update is available.")
+                : t(
+                    "Update the app (reload the page) to receive the newest content.",
+                  )}
               {updateError !== null && (
                 <>
                   {" "}
@@ -2526,17 +2581,19 @@ export function App({ contentInit }: { contentInit: ContentInit }) {
                 disabled={updating}
                 onClick={() => void handleAcceptUpdate()}
               >
-                {updating ? "Updating…" : "Update now"}
+                {updating ? t("Updating…") : t("Update now")}
               </button>
             )}
             <button className="plain" onClick={() => setUpdate(null)}>
-              Later
+              {t("Later")}
             </button>
           </div>
         )}
         <MyBooksScreen
           books={books}
-          bookProgress={bookProgress}
+          study={study}
+          loadDue={loadDue}
+          lastBookId={readLastBook()}
           broken={brokenBooks}
           archivedBooks={archivedBooks}
           privateBookIds={contentInit.privateBookIds}
@@ -2637,7 +2694,7 @@ export function App({ contentInit }: { contentInit: ContentInit }) {
           : (routeSession?.content ?? sheetContentSession?.content ?? content);
     const shownLookup = domainContent ?? routeSession?.domainContent;
     if (shown === null || shownLookup === undefined || shownLookup === null) {
-      return <p>Loading&hellip;</p>;
+      return <p>{t("Loading…")}</p>;
     }
     const lookup: TapLookup = {
       domainContent: shownLookup,
@@ -2757,7 +2814,7 @@ export function App({ contentInit }: { contentInit: ContentInit }) {
         });
       };
       return {
-        label: finishesLesson ? "Lesson complete" : "Next unit",
+        label: finishesLesson ? t("Lesson complete") : t("Next unit"),
         onClick: () => void onNext(),
       };
     };
@@ -2837,7 +2894,7 @@ export function App({ contentInit }: { contentInit: ContentInit }) {
               : () => setScreen({ screen: "chat", bookId: screen.bookId })
           }
           onEdit={
-            canEdit(screen.bookId)
+            canEdit(screen.bookId) && screen.editing !== true
               ? () => setScreen({ ...screen, editing: true })
               : undefined
           }
@@ -2885,7 +2942,7 @@ export function App({ contentInit }: { contentInit: ContentInit }) {
                   })
           }
           onEdit={
-            canEdit(screen.bookId)
+            canEdit(screen.bookId) && screen.editing !== true
               ? () => setScreen({ ...screen, editing: true })
               : undefined
           }
@@ -2964,7 +3021,7 @@ export function App({ contentInit }: { contentInit: ContentInit }) {
               .then((state) => state !== null)
           }
           onEdit={
-            canEdit(screen.bookId)
+            canEdit(screen.bookId) && screen.editing !== true
               ? () => setScreen({ ...screen, editing: true })
               : undefined
           }
@@ -3037,7 +3094,7 @@ export function App({ contentInit }: { contentInit: ContentInit }) {
       if (unit === undefined) {
         return (
           <main>
-            <p>Unknown unit: {screen.unitId}</p>
+            <p>{t("Unknown unit: {unitId}", { unitId: screen.unitId })}</p>
           </main>
         );
       }
@@ -3059,7 +3116,7 @@ export function App({ contentInit }: { contentInit: ContentInit }) {
           atPage: "check",
           editing: screen.editing,
         });
-        return <p>Loading&hellip;</p>;
+        return <p>{t("Loading…")}</p>;
       }
       const onDone = () => {
         reloadUnitProgress();
@@ -3116,7 +3173,7 @@ export function App({ contentInit }: { contentInit: ContentInit }) {
       if (unit === undefined) {
         return (
           <main>
-            <p>Unknown unit: {screen.unitId}</p>
+            <p>{t("Unknown unit: {unitId}", { unitId: screen.unitId })}</p>
           </main>
         );
       }
@@ -3175,7 +3232,7 @@ export function App({ contentInit }: { contentInit: ContentInit }) {
       if (exam === undefined) {
         return (
           <main>
-            <p>Unknown exam: {screen.examId}</p>
+            <p>{t("Unknown exam: {examId}", { examId: screen.examId })}</p>
           </main>
         );
       }
@@ -3211,7 +3268,7 @@ export function App({ contentInit }: { contentInit: ContentInit }) {
         if (known.length === 0) {
           return (
             <main>
-              <p>Those questions are no longer in this Book.</p>
+              <p>{t("Those questions are no longer in this Book.")}</p>
             </main>
           );
         }
@@ -3254,7 +3311,11 @@ export function App({ contentInit }: { contentInit: ContentInit }) {
       if (linkedUnit === undefined) {
         return (
           <main>
-            <p>Unknown unit: {screen.recallUnitId}</p>
+            <p>
+              {t("Unknown unit: {recallUnitId}", {
+                recallUnitId: screen.recallUnitId,
+              })}
+            </p>
           </main>
         );
       }
@@ -3281,7 +3342,7 @@ export function App({ contentInit }: { contentInit: ContentInit }) {
     if (task === undefined) {
       return (
         <main>
-          <p>Unknown task: {screen.taskId}</p>
+          <p>{t("Unknown task: {taskId}", { taskId: screen.taskId })}</p>
         </main>
       );
     }
@@ -3309,7 +3370,7 @@ export function App({ contentInit }: { contentInit: ContentInit }) {
 
   // screen.screen is "review" — the only domain-scoped screen left.
   if (domainContent === null || domainBooksContent.length === 0) {
-    return <p>Loading&hellip;</p>;
+    return <p>{t("Loading…")}</p>;
   }
   const lookup: TapLookup = {
     domainContent,

@@ -3,6 +3,7 @@ import { type BookDocument, type DomainDocument } from "@betterbeaver/schema";
 import { noteImageStems } from "@betterbeaver/engine";
 import { noteTitle } from "../../content/noteTitle";
 import { type Entity } from "./types";
+import { t } from "../../i18n";
 
 /** Kind label for display, from the blob's MIME type — same "image vs.
  * audio" split `content/private-assets.ts`'s runtime overlay uses. Exported
@@ -146,7 +147,11 @@ export function AssetsManager({
     }
     if (file.size > MAX_ASSET_BYTES) {
       setError(
-        `"${file.name}" is too large: ${formatBytes(file.size)} (max ${formatBytes(MAX_ASSET_BYTES)}).`,
+        t("“{name}” is too large: {size} (max {max}).", {
+          name: file.name,
+          size: formatBytes(file.size),
+          max: formatBytes(MAX_ASSET_BYTES),
+        }),
       );
       return;
     }
@@ -164,7 +169,7 @@ export function AssetsManager({
       setError(
         deleteBlockedBy !== undefined && e instanceof Error
           ? e.message
-          : "failed to save the asset — storage may be full",
+          : t("failed to save the asset — storage may be full"),
       );
     }
   }
@@ -174,20 +179,27 @@ export function AssetsManager({
       const blockedBy = deleteBlockedBy(stem);
       if (blockedBy.length > 0) {
         setError(
-          `✗ Published content references this: ${blockedBy.join(", ")}. Remove the references and publish first, then delete.`,
+          t(
+            "✗ Published content references this: {names}. Remove the references and publish first, then delete.",
+            { names: blockedBy.join(", ") },
+          ),
         );
         return;
       }
-      if (!window.confirm(`Delete asset "${stem}"?`)) {
+      if (!window.confirm(t('Delete asset "{stem}"?', { stem }))) {
         return;
       }
     } else {
       const refs = assetReferences(book, domain, stem);
       const warning =
         refs.length > 0
-          ? `Still referenced by: ${refs.join(", ")}. Deleting it will make this Book invalid until those references are fixed.\n\n`
+          ? `${t("Still referenced by: {names}. Deleting it will make this Book invalid until those references are fixed.", { names: refs.join(", ") })}
+
+`
           : "";
-      if (!window.confirm(`${warning}Delete asset "${stem}"?`)) {
+      if (
+        !window.confirm(t('{warning}Delete asset "{stem}"?', { warning, stem }))
+      ) {
         return;
       }
     }
@@ -195,16 +207,16 @@ export function AssetsManager({
     try {
       await onDelete(stem);
     } catch {
-      setError("failed to delete the asset — storage may be full");
+      setError(t("failed to delete the asset — storage may be full"));
     }
   }
 
   return (
     <section>
-      <h2>Assets</h2>
+      <h2>{t("Assets")}</h2>
       {error !== null && <p className="error-text">{error}</p>}
       <label className="field">
-        Add audio or image
+        {t("Add audio or image")}
         <input
           type="file"
           accept="audio/*,image/*"
@@ -212,14 +224,15 @@ export function AssetsManager({
         />
       </label>
       {assets.length === 0 ? (
-        <p className="status">No assets yet.</p>
+        <p className="status">{t("No assets yet.")}</p>
       ) : (
         <ul className="card-list asset-list">
           {assets.map((asset) => (
             <li key={asset.stem} className="card">
               <h3>{asset.name}</h3>
               <p className="status">
-                {asset.kind} · {formatBytes(asset.size)}
+                {asset.kind === "image" ? t("Image") : t("Audio")} ·{" "}
+                {formatBytes(asset.size)}
               </p>
               {asset.url !== "" &&
                 (asset.kind === "image" ? (
@@ -228,7 +241,7 @@ export function AssetsManager({
                   <audio controls src={asset.url} />
                 ))}
               <label className="field">
-                Stem (copy into an audioRef/imageRef field)
+                {t("Stem (copy into an audioRef/imageRef field)")}
                 <input
                   type="text"
                   readOnly
@@ -240,7 +253,7 @@ export function AssetsManager({
                 className="plain danger"
                 onClick={() => void handleDelete(asset.stem)}
               >
-                Delete
+                {t("Delete")}
               </button>
             </li>
           ))}

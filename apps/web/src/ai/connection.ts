@@ -7,13 +7,14 @@ import {
 } from "../content/idb";
 import { isPrivateBookId } from "../content/private-store";
 import { isOffline } from "../offline";
-import { isCreator } from "./creator";
+import { t } from "../i18n";
+import { audience, mayUse } from "./audience";
 import type { ServiceId } from "./services";
 import {
   SERVICES,
-  isForCreators,
   isLocal,
   listedService,
+  modelFor,
   recipient,
 } from "./services";
 
@@ -154,43 +155,63 @@ export async function authorise(
   const { service, base, model } = target;
   const to = recipient(service, base);
   if (isOffline()) {
-    throw blocked("Offline mode is on, so nothing is sent.");
+    throw blocked(t("Offline mode is on, so nothing is sent."));
   }
   if (!hasConsent()) {
-    throw blocked("Online AI is off.");
+    throw blocked(t("Online AI is off."));
   }
   const listed = service === "custom" ? listedService(base) : undefined;
-  if (listed !== undefined) {
-    throw blocked(`Pick “${listed.name}” instead of typing its address.`);
-  }
-  if (
-    (SERVICES[service].creatorsOnly ||
-      (service === "openrouter" &&
-        model !== undefined &&
-        isForCreators(model))) &&
-    !(await isCreator())
-  ) {
+  const { for: needed, company } = listed ?? SERVICES[service];
+  const who = await audience();
+  if (!mayUse(who, needed)) {
     throw blocked(
-      service === "openrouter"
-        ? "This model is only for content creators. Sign in as one or pick another model."
-        : `${to} is only for content creators. Sign in as one or connect another service.`,
+      needed === "creator"
+        ? t(
+            "{service} is only for content creators. Sign in as one or connect another service.",
+            { service: company },
+          )
+        : t("This app can’t use {service}. Connect another service.", {
+            service: company,
+          }),
     );
+  }
+  if (listed !== undefined) {
+    throw blocked(
+      t("Pick “{service}” instead of typing its address.", {
+        service: listed.name,
+      }),
+    );
+  }
+  if (service === "openrouter" && model !== undefined) {
+    const allowed = modelFor(model);
+    if (!mayUse(who, allowed)) {
+      throw blocked(
+        allowed === "creator"
+          ? t(
+              "This model is only for content creators. Sign in as one or pick another model.",
+            )
+          : t("This app can’t use this model. Pick another one."),
+      );
+    }
   }
   if (
     bookId !== null &&
     !isBookAllowed(bookId) &&
     (await isPrivateBookId(bookId))
   ) {
-    throw blocked("Online AI isn’t allowed for this private Book.");
+    throw blocked(t("Online AI isn’t allowed for this private Book."));
   }
   const key = typedKey ?? (await readKey(base))?.key;
   if (key === undefined && service !== "custom") {
     throw blocked(
-      `Your ${to} key is gone, because it was only kept until you closed the app. Enter it again.`,
+      t(
+        "Your {service} key is gone, because it was only kept until you closed the app. Enter it again.",
+        { service: to },
+      ),
     );
   }
   if (!navigator.onLine && !isLocal(base)) {
-    throw new AiError("no-connection", "Online AI needs internet.");
+    throw new AiError("no-connection", t("Online AI needs internet."));
   }
   return key;
 }

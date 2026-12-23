@@ -19,13 +19,14 @@ import { readAddress } from "./services";
  * `OnlineAi.e2e.test.ts`, where there is a real database.
  */
 
-const { creator, isPrivate, sent } = vi.hoisted(() => ({
-  creator: { value: false },
+const { user, isPrivate, sent } = vi.hoisted(() => ({
+  user: { is: "learner" },
   isPrivate: vi.fn<(id: string) => Promise<boolean>>(),
   sent: vi.fn<typeof fetch>(),
 }));
-vi.mock("./creator", () => ({
-  isCreator: () => Promise.resolve(creator.value),
+vi.mock("./audience", async (original) => ({
+  ...(await original<typeof import("./audience")>()),
+  audience: () => Promise.resolve(user.is),
 }));
 vi.mock("../content/private-store", () => ({ isPrivateBookId: isPrivate }));
 vi.mock("../content/idb", () => ({
@@ -125,7 +126,7 @@ const call = (index: number) => {
 
 beforeEach(async () => {
   localStorage.clear();
-  creator.value = false;
+  user.is = "learner";
   isPrivate.mockReset().mockResolvedValue(false);
   sent
     .mockReset()
@@ -171,7 +172,30 @@ describe("what stops a request before anything is sent", () => {
       connection,
       /needs internet/,
     ],
-    ["Google for a learner", () => {}, google, /only for content creators/],
+    [
+      "Google in the published app, for a creator too",
+      () => {
+        user.is = "creator";
+      },
+      google,
+      /can’t use Google/,
+    ],
+    [
+      "Google typed in as an address",
+      () => {
+        user.is = "creator";
+      },
+      custom(google.base),
+      /can’t use Google/,
+    ],
+    [
+      "Google through OpenRouter",
+      () => {
+        user.is = "creator";
+      },
+      { ...connection, model: "google/gemini-1" },
+      /can’t use this model/,
+    ],
     ["Claude for a learner", () => {}, anthropic, /only for content creators/],
     [
       "Claude through OpenRouter for a learner",
@@ -182,7 +206,7 @@ describe("what stops a request before anything is sent", () => {
     [
       "a listed service typed in as an address",
       () => {
-        creator.value = true;
+        user.is = "creator";
       },
       custom("https://api.anthropic.com/v1"),
       /Pick “Anthropic/,
@@ -250,10 +274,22 @@ describe("what is sent", () => {
     expect(await send(custom("http://localhost:11434/v1"))).toBe("OK");
   });
 
-  it("Google's and Anthropic's models for a creator", async () => {
-    creator.value = true;
+  it("Anthropic's models for a creator, but not by way of Google", async () => {
+    user.is = "creator";
     await send({ ...connection, model: "anthropic/claude-1" });
-    expect(call(0).body?.provider).toEqual({ data_collection: "deny" });
+    expect(call(0).body?.provider).toEqual({
+      data_collection: "deny",
+      ignore: ["google-ai-studio", "google-vertex"],
+    });
+  });
+
+  it("Google's models for a developer", async () => {
+    user.is = "developer";
+    await send({ ...connection, model: "google/gemini-1" });
+    expect(call(0).body?.provider).toEqual({
+      data_collection: "deny",
+      ignore: [],
+    });
     await saveKey(google.base, KEY, false);
     await send({ ...google, lowEffort: true });
     expect(call(1).body).toMatchObject({ reasoning_effort: "low" });
@@ -404,7 +440,7 @@ describe("Claude, through its own package", () => {
       event("message_stop", {}),
     );
   beforeEach(async () => {
-    creator.value = true;
+    user.is = "creator";
     await saveKey(anthropic.base, KEY, false);
   });
 
@@ -529,13 +565,20 @@ describe("the list of models", () => {
     );
   });
 
-  it("leaves out what a learner may not use", async () => {
+  it("leaves out what the user may not use", async () => {
     expect(await ids(connection)).toEqual([
       "x/y:free",
       "x/y",
       "openrouter/free",
     ]);
-    creator.value = true;
+    user.is = "creator";
+    expect(await ids(connection)).toEqual([
+      "x/y:free",
+      "x/y",
+      "anthropic/claude-1",
+      "openrouter/free",
+    ]);
+    user.is = "developer";
     expect(await ids(connection)).toEqual([
       "x/y:free",
       "x/y",
@@ -553,7 +596,7 @@ describe("the list of models", () => {
       new AbortController().signal,
     );
     expect(free).toMatchObject({ free: true, price: "Free" });
-    expect(paid?.price).toBe("$1 per million tokens read, $2.50 written");
+    expect(paid?.price).toBe("$1.00 per million tokens read, $2.50 written");
   });
 
   it("tests the key first, because OpenRouter's list is public", async () => {
@@ -564,7 +607,7 @@ describe("the list of models", () => {
   });
 
   it("keeps only Google's chat models", async () => {
-    creator.value = true;
+    user.is = "developer";
     await saveKey(google.base, KEY, false);
     sent.mockResolvedValue(
       json({

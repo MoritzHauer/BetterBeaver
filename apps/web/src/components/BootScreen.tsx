@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { recordNav } from "../nav-diary";
+import { t } from "../i18n";
 
 /** How long a boot may take before the wait gets a voice. Long enough that a
  * cold start on a slow phone never sees it; short enough that nobody sits in
@@ -39,19 +40,20 @@ export function BootScreen() {
       {stalled ? (
         <>
           <p className="start-tagline">
-            This is taking longer than it should. Your Books and progress are
-            safe — the app just cannot open its content store right now.
+            {t(
+              "This is taking longer than it should. Your Books and progress are safe — the app just cannot open its content store right now.",
+            )}
           </p>
           <button
             type="button"
             className="primary start-button"
             onClick={() => location.reload()}
           >
-            Reload
+            {t("Reload")}
           </button>
         </>
       ) : (
-        <p className="start-tagline">Starting…</p>
+        <p className="start-tagline">{t("Starting…")}</p>
       )}
     </div>
   );

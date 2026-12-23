@@ -1,4 +1,5 @@
 import type { AiModel, AiRequest, ModelStatus } from "@betterbeaver/engine";
+import { t } from "../i18n";
 
 /**
  * The model a browser brings along, through the Prompt API
@@ -71,7 +72,7 @@ async function openSession(
   const api = promptApi();
   const found = api === undefined ? undefined : await best(api);
   if (api === undefined || found?.availability !== "available") {
-    throw new Error("The browser’s AI model isn’t ready.");
+    throw new Error(t("The browser’s AI model isn’t ready."));
   }
   return api.create({ ...found.languages, signal, initialPrompts });
 }
@@ -81,8 +82,9 @@ async function status(): Promise<ModelStatus> {
   if (api === undefined) {
     return {
       state: "unavailable",
-      reason:
+      reason: t(
         "This browser has no AI model of its own. Chrome on a computer has one.",
+      ),
     };
   }
   switch ((await best(api)).availability) {
@@ -95,16 +97,17 @@ async function status(): Promise<ModelStatus> {
     case "unavailable":
       return {
         state: "unavailable",
-        reason:
+        reason: t(
           "This browser can’t run its AI model on this device. Chrome needs a computer with 22 GB of free disk space and either more than 4 GB of graphics memory or 16 GB of RAM.",
+        ),
       };
   }
 }
 
 export const chromeBuiltIn: AiModel = {
   id: "chrome-built-in",
-  name: "Built into the browser",
-  about: "In Chrome on a computer, this is Google’s Gemini Nano.",
+  name: t("Built into the browser"),
+  about: t("In Chrome on a computer, this is Google’s Gemini Nano."),
   place: "device",
   status,
 
@@ -120,7 +123,7 @@ export const chromeBuiltIn: AiModel = {
   async prepare(onProgress, signal) {
     const api = promptApi();
     if (api === undefined) {
-      throw new Error("This browser has no AI model of its own.");
+      throw new Error(t("This browser has no AI model of its own."));
     }
     const { languages } = await best(api);
     const session = await api.create({

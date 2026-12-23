@@ -39,9 +39,23 @@ Since plan 0012 the backend is the content truth and `content/` is the frozen se
    - **The affirmative label goes first.** For `assign`, `correct: true` means "belongs to `labels[0]`". Where one label is the affirmative one — Richtig/Falsch, Geeignet/Nicht geeignet — it goes first, and the payload then reads the way the question does. Where the pair is genuinely symmetric (Blackbox/Whitebox, enge/lose Kopplung) the order is simply your choice, and `correct: true` still means the first one.
    - **`generated: true` on anything a model wrote.** Same honesty as `lexemePayload.exampleGenerated`: it marks a question that was model-written and has had no expert review, and it is what the "KI-generiert" badge is derived from. Set it on the item, never on the exam — a generated question in a Unit, outside any exam, needs the mark just as much.
 
+   **Diagrams** (plan 0029). A note may contain a fenced `mermaid` block, and a question may carry a `diagram`: a string in the same subset of Mermaid ([§1](../../../docs/plans/0029-diagrams-and-diagram-tasks.md) lists it; anything outside it is a content error, class (ai)). You always draw the **finished** diagram; the task hides one aspect of it:
+
+   | Task                                | Payload                                                                    | Type      |
+   | ----------------------------------- | -------------------------------------------------------------------------- | --------- |
+   | Missing box                         | `diagram` with one box labelled `?`, plus `options`                        | `choice`  |
+   | Name what it shows                  | `diagram`, plus `options`                                                  | `choice`  |
+   | Pick the right diagram              | `options`, each with its own `diagram`; `text` says in words what it shows | `choice`  |
+   | Find the mistake / what is affected | `diagram` and `marks`: arrow keys (`"a-->b"`) or box ids; no `options`     | `choice`  |
+   | Sort into groups                    | `diagram` with a `subgraph` per group, `ask: "sort"`                       | `assign`  |
+   | Put in order                        | a `sequenceDiagram`, `ask: "order"`                                        | `order`   |
+   | Draw the arrows                     | `diagram`, `ask: "connect"`                                                | `connect` |
+
+   `%% <box or arrow>: text` lines say why, per part: under a tapped box in a note, after grading in a question. `:::given` highlights a box the question is about and takes it out of the answers. When to use which: `docs/content-practices.md` §5.
+
    A `choice` question needs at least one correct **and** one incorrect option; an all-correct one has nothing to discriminate and is rejected. Two questions may share a stem — they are excluded from the duplicate-display-text check, exactly as `pair` items are.
 
-   **Exams** (plan 0027 §3) are lesson-level siblings under the Book: a fixed, ordered, complete list of `{ taskId, points }` plus a ruleset (`passPercent`, `timeLimitMinutes`, `partialCredit`, `negativeMarking`), listed in `topic.json`'s `examIds` and stored in the book document's `exams`. An exam never samples from a pool. Every task it lists must be a `choice`/`assign` task holding **exactly one** item — points belong to the exam entry, so a two-item task would make them ambiguous. A unit's own practice task may still hold several question items. There is no editor for any of this yet (plan 0027 Non-goals): author it as JSON here, the way `unlocksAfterUnitId` and `recallUnitIds` are authored.
+   **Exams** (plan 0027 §3) are lesson-level siblings under the Book: a fixed, ordered, complete list of `{ taskId, points }` plus a ruleset (`passPercent`, `timeLimitMinutes`, `partialCredit`, `negativeMarking`), listed in `topic.json`'s `examIds` and stored in the book document's `exams`. An exam never samples from a pool. Every task it lists must be a question task (`choice`, `assign`, `order`, `connect`) holding **exactly one** item — points belong to the exam entry, so a two-item task would make them ambiguous. A unit's own practice task may still hold several question items. There is no editor for any of this yet (plan 0027 Non-goals): author it as JSON here, the way `unlocksAfterUnitId` and `recallUnitIds` are authored.
 
    Where a source's licence requires attribution, it is a **licence condition, not a courtesy**: put it in the Book description _and_ the exam's `description`, where a learner sees it — not only in a repo comment.
 

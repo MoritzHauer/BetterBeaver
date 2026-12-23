@@ -3,10 +3,14 @@ import type { Exam, ExamRuleset } from "@betterbeaver/schema";
 import {
   scoreExam,
   readinessByLesson,
-  type ExamAnswer,
   type ExamQuestionResult,
 } from "./exam.js";
-import type { AssignQuestion, ChoiceQuestion } from "./session.js";
+import type {
+  AssignQuestion,
+  AuthoredQuestion,
+  ChoiceQuestion,
+  QuestionAnswer,
+} from "./question.js";
 
 /** The iSAQB CPSA-F record (plan 0027 §3) — one ruleset value, not a code path. */
 const iSAQB: ExamRuleset = {
@@ -64,8 +68,8 @@ const map = <T>(entries: [string, T][]): Map<string, T> => new Map(entries);
 /** The mixed map `scoreExam` actually takes — inference over a literal list
  * would otherwise fix it to whichever kind came first. */
 const questionMap = (
-  entries: [string, ChoiceQuestion | AssignQuestion][],
-): Map<string, ChoiceQuestion | AssignQuestion> => new Map(entries);
+  entries: [string, AuthoredQuestion][],
+): Map<string, AuthoredQuestion> => new Map(entries);
 
 describe("scoreExam (plan 0027 §4)", () => {
   it("scores a wrong single-answer question 0, not −1", () => {
@@ -74,7 +78,7 @@ describe("scoreExam (plan 0027 §4)", () => {
     const result = scoreExam(
       exam([{ taskId: "t-task-1", points: 1 }]),
       map([["t-task-1", choice("q1", 1, 4)]]),
-      map<ExamAnswer>([["t-task-1", { kind: "choice", selected: [2] }]]),
+      map<QuestionAnswer>([["t-task-1", { kind: "choice", selected: [2] }]]),
     );
     expect(result.questions[0]?.scored).toBe(0);
     expect(result.total).toBe(0);
@@ -84,7 +88,7 @@ describe("scoreExam (plan 0027 §4)", () => {
     const result = scoreExam(
       exam([{ taskId: "t-task-1", points: 1 }]),
       map([["t-task-1", choice("q1", 1, 4)]]),
-      map<ExamAnswer>([["t-task-1", { kind: "choice", selected: [0] }]]),
+      map<QuestionAnswer>([["t-task-1", { kind: "choice", selected: [0] }]]),
     );
     expect(result.questions[0]?.scored).toBe(1);
   });
@@ -94,7 +98,9 @@ describe("scoreExam (plan 0027 §4)", () => {
     const result = scoreExam(
       exam([{ taskId: "t-task-1", points: 2 }]),
       map([["t-task-1", choice("q1", 3, 5)]]),
-      map<ExamAnswer>([["t-task-1", { kind: "choice", selected: [0, 1, 4] }]]),
+      map<QuestionAnswer>([
+        ["t-task-1", { kind: "choice", selected: [0, 1, 4] }],
+      ]),
     );
     expect(result.questions[0]?.scored).toBeCloseTo((2 * (2 - 1)) / 3, 10);
   });
@@ -103,7 +109,7 @@ describe("scoreExam (plan 0027 §4)", () => {
     const result = scoreExam(
       exam([{ taskId: "t-task-1", points: 3 }]),
       map([["t-task-1", assign("q1", [0, 1, 0])]]),
-      map<ExamAnswer>([
+      map<QuestionAnswer>([
         ["t-task-1", { kind: "assign", chosen: [null, null, null] }],
       ]),
     );
@@ -120,7 +126,9 @@ describe("scoreExam (plan 0027 §4)", () => {
     const result = scoreExam(
       exam([{ taskId: "t-task-1", points: 3 }]),
       map([["t-task-1", assign("q1", [0, 1, 0])]]),
-      map<ExamAnswer>([["t-task-1", { kind: "assign", chosen: [0, 1, null] }]]),
+      map<QuestionAnswer>([
+        ["t-task-1", { kind: "assign", chosen: [0, 1, null] }],
+      ]),
     );
     expect(result.questions[0]?.scored).toBeCloseTo(2, 10);
   });
@@ -129,7 +137,9 @@ describe("scoreExam (plan 0027 §4)", () => {
     const result = scoreExam(
       exam([{ taskId: "t-task-1", points: 3 }]),
       map([["t-task-1", assign("q1", [0, 1, 0])]]),
-      map<ExamAnswer>([["t-task-1", { kind: "assign", chosen: [0, 1, 1] }]]),
+      map<QuestionAnswer>([
+        ["t-task-1", { kind: "assign", chosen: [0, 1, 1] }],
+      ]),
     );
     expect(result.questions[0]?.scored).toBeCloseTo(1, 10);
   });
@@ -141,7 +151,9 @@ describe("scoreExam (plan 0027 §4)", () => {
         negativeMarking: false,
       }),
       map([["t-task-1", assign("q1", [0, 1, 0])]]),
-      map<ExamAnswer>([["t-task-1", { kind: "assign", chosen: [0, 1, 1] }]]),
+      map<QuestionAnswer>([
+        ["t-task-1", { kind: "assign", chosen: [0, 1, 1] }],
+      ]),
     );
     expect(result.questions[0]?.scored).toBeCloseTo(2, 10);
   });
@@ -151,14 +163,16 @@ describe("scoreExam (plan 0027 §4)", () => {
     const almost = scoreExam(
       exam([{ taskId: "t-task-1", points: 2 }], ruleset),
       map([["t-task-1", choice("q1", 3, 5)]]),
-      map<ExamAnswer>([["t-task-1", { kind: "choice", selected: [0, 1] }]]),
+      map<QuestionAnswer>([["t-task-1", { kind: "choice", selected: [0, 1] }]]),
     );
     expect(almost.questions[0]?.scored).toBe(0);
 
     const exact = scoreExam(
       exam([{ taskId: "t-task-1", points: 2 }], ruleset),
       map([["t-task-1", choice("q1", 3, 5)]]),
-      map<ExamAnswer>([["t-task-1", { kind: "choice", selected: [0, 1, 2] }]]),
+      map<QuestionAnswer>([
+        ["t-task-1", { kind: "choice", selected: [0, 1, 2] }],
+      ]),
     );
     expect(exact.questions[0]?.scored).toBe(2);
   });
@@ -167,7 +181,7 @@ describe("scoreExam (plan 0027 §4)", () => {
     const result = scoreExam(
       exam([{ taskId: "t-task-1", points: 2 }]),
       map([["t-task-1", choice("q1", 2, 4)]]),
-      map<ExamAnswer>([]),
+      map<QuestionAnswer>([]),
     );
     expect(result.questions[0]?.scored).toBe(0);
   });
@@ -183,7 +197,7 @@ describe("scoreExam (plan 0027 §4)", () => {
         ["t-task-1", choice("q1", 1, 4)],
         ["t-task-2", choice("q2", 1, 4)],
       ]),
-      map<ExamAnswer>([
+      map<QuestionAnswer>([
         ["t-task-1", { kind: "choice", selected: [0] }],
         ["t-task-2", { kind: "choice", selected: [1] }],
       ]),
@@ -204,7 +218,7 @@ describe("scoreExam (plan 0027 §4)", () => {
         ["t-task-1", choice("q1", 1, 4)],
         ["t-task-2", choice("q2", 1, 4)],
       ]),
-      map<ExamAnswer>([
+      map<QuestionAnswer>([
         ["t-task-1", { kind: "choice", selected: [0] }],
         ["t-task-2", { kind: "choice", selected: [1] }],
       ]),
@@ -227,7 +241,7 @@ describe("scoreExam (plan 0027 §4)", () => {
         ["t-task-p", choice("qp", 3, 5)],
         ["t-task-k", assign("qk", [0, 1, 0])],
       ]),
-      map<ExamAnswer>([
+      map<QuestionAnswer>([
         ["t-task-a", { kind: "choice", selected: [0] }],
         ["t-task-p", { kind: "choice", selected: [0, 1, 4] }],
         ["t-task-k", { kind: "assign", chosen: [0, 1, 0] }],
@@ -243,7 +257,7 @@ describe("scoreExam (plan 0027 §4)", () => {
     const result = scoreExam(
       exam([{ taskId: "t-task-gone", points: 2 }]),
       map([]),
-      map<ExamAnswer>([]),
+      map<QuestionAnswer>([]),
     );
     expect(result.total).toBe(0);
     expect(result.maxPoints).toBe(2);

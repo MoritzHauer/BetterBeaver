@@ -67,6 +67,17 @@ Authored questions are where a Book stops testing labels and starts testing unde
 - **Aim for 3–5 rows** in an `assign` question. Each row is judged on its own, so a long list is a long quiz, not a harder one.
 - **Mark provenance**: `generated: true` when a model wrote the question, `explanationGenerated: true` when only the explanation is ours on a transcribed question.
 
+### Diagrams
+
+A note can hold a diagram, and a question can show one or be answered on one ([0029](plans/0029-diagrams-and-diagram-tasks.md); the fields are in `/ingest` step 4).
+
+- **Draw what is drawn in real life**: structures, dependencies, message flows. A definition in a box is still a definition.
+- **Pick the task by what the learner should be able to do.** Recognise a pattern → options under a diagram. Judge a design → mark the wrong arrow, or everything a change reaches. Rebuild it from memory → sort, order or connect; these are the hardest, so ask them once the note has shown the picture.
+- **Small.** Up to seven boxes and three side by side stay readable on a phone. Two small diagrams beat one large one. `LR` only for a chain of up to three boxes; a longer one makes the learner scroll sideways.
+- **The rule goes into the stem** ("Each layer may only use the layer right below"), or a "wrong" arrow is a matter of opinion.
+- **Every diagram is our own.** Redrawing a figure from a book copies its selection and arrangement; draw the idea with an example of your own.
+- **Write the `%%` texts.** In a note they are what a tapped box says. In a question they are the reasons shown once it is graded.
+
 ## 6. Sessions the learner actually gets
 
 Worth knowing while authoring, because it decides how much is enough:

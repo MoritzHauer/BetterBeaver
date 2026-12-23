@@ -47,6 +47,33 @@ function previousDay(day: string): string {
   return localDay(new Date(year, month - 1, date - 1));
 }
 
+/** Every day the per-domain streaks prove active: each is one unbroken run. */
+export function activeDays(streaks: readonly Streak[]): Set<string> {
+  const days = new Set<string>();
+  for (const streak of streaks) {
+    let day = streak.lastActiveDay;
+    for (let i = 0; i < streak.length; i++) {
+      days.add(day);
+      day = previousDay(day);
+    }
+  }
+  return days;
+}
+
+/** The seven local days, Monday first, of the week `now` falls in. */
+export function weekOf(now: Date): string[] {
+  const sinceMonday = (now.getDay() + 6) % 7;
+  return Array.from({ length: 7 }, (_, i) =>
+    localDay(
+      new Date(
+        now.getFullYear(),
+        now.getMonth(),
+        now.getDate() - sinceMonday + i,
+      ),
+    ),
+  );
+}
+
 /**
  * A single "daily streak" across all per-domain streaks (plan 0006 keeps
  * streaks per domain): the number of consecutive calendar days — ending
@@ -57,25 +84,18 @@ function previousDay(day: string): string {
  * is passed in (like `advanceStreak`'s `now`) to stay pure/testable.
  */
 export function combinedStreak(streaks: Streak[], today: string): number {
-  const activeDays = new Set<string>();
-  for (const streak of streaks) {
-    let day = streak.lastActiveDay;
-    for (let i = 0; i < streak.length; i++) {
-      activeDays.add(day);
-      day = previousDay(day);
-    }
-  }
+  const active = activeDays(streaks);
   // The streak is still "alive" (and shown) while the most recent active day
   // is today or yesterday; a 2+ day gap is a broken streak (zero).
   let anchor = today;
-  if (!activeDays.has(anchor)) {
+  if (!active.has(anchor)) {
     anchor = previousDay(today);
-    if (!activeDays.has(anchor)) {
+    if (!active.has(anchor)) {
       return 0;
     }
   }
   let length = 0;
-  while (activeDays.has(anchor)) {
+  while (active.has(anchor)) {
     length++;
     anchor = previousDay(anchor);
   }

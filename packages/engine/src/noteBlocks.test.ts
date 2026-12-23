@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
+import { noteDiagramSources } from "@betterbeaver/schema";
 import {
   type NoteBlock,
   noteImageStems,
@@ -20,6 +21,59 @@ const MAKE_YOUR_OWN = fileURLToPath(
 function roundTrips(md: string): void {
   expect(serializeNoteBlocks(parseNoteBlocks(md))).toBe(md);
 }
+
+describe("diagram blocks (plan 0029 §6)", () => {
+  const DIAGRAM = "```mermaid\nflowchart TD\n\n  # a[A] --> b[B]\n  - x\n```\n";
+
+  it("keeps the source verbatim: nothing inside a fence is markdown", () => {
+    const md = `# T\n\nText.\n${DIAGRAM}\nMore.\n`;
+    const blocks = parseNoteBlocks(md);
+    expect(blocks.map((block) => block.kind)).toEqual([
+      "title",
+      "paragraph",
+      "diagram",
+      "paragraph",
+    ]);
+    expect(blocks[2]).toMatchObject({
+      source: "flowchart TD\n\n  # a[A] --> b[B]\n  - x",
+    });
+    roundTrips(md);
+    roundTrips(`\n\n${DIAGRAM}${DIAGRAM}right after\n`);
+  });
+
+  it("reads a fence nobody closed as ordinary text", () => {
+    const md = "# T\n\n```mermaid\nflowchart TD\n";
+    expect(parseNoteBlocks(md).map((block) => block.kind)).toEqual([
+      "title",
+      "paragraph",
+    ]);
+    roundTrips(md);
+  });
+
+  it("renders back to the block it was parsed from", () => {
+    for (const source of ["flowchart TD\n  a --> b", ""]) {
+      const block: NoteBlock = { kind: "diagram", source, raw: "" };
+      expect(parseNoteBlocks(renderNoteBlock(block))).toEqual([
+        { ...block, raw: renderNoteBlock(block) },
+      ]);
+    }
+  });
+
+  it("agrees with the validator's scan on what is a diagram", () => {
+    for (const md of [
+      `${DIAGRAM}\n- item\n${DIAGRAM}`,
+      "```mermaid\n```\n```mermaid\nopen",
+      "```js\n```mermaid\nflowchart TD\n a\n```\n",
+      "  ```mermaid  \r\nflowchart TD\r\n  a\r\n```\r\n",
+    ]) {
+      expect(noteDiagramSources(md)).toEqual(
+        parseNoteBlocks(md).flatMap((block) =>
+          block.kind === "diagram" ? [block.source] : [],
+        ),
+      );
+    }
+  });
+});
 
 describe("parseNoteBlocks / serializeNoteBlocks round-trip", () => {
   it("round-trips how-to-study.md", () => {
@@ -231,7 +285,9 @@ describe("move regression (a real note, not a fixture ending in \\n\\n)", () => 
           ? JSON.stringify(b.rows)
           : b.kind === "figure"
             ? `${b.stem}|${b.caption}`
-            : b.text,
+            : b.kind === "diagram"
+              ? b.source
+              : b.text,
     );
     const originalTexts = blocks.map((b) =>
       b.kind === "list"
@@ -240,7 +296,9 @@ describe("move regression (a real note, not a fixture ending in \\n\\n)", () => 
           ? JSON.stringify(b.rows)
           : b.kind === "figure"
             ? `${b.stem}|${b.caption}`
-            : b.text,
+            : b.kind === "diagram"
+              ? b.source
+              : b.text,
     );
     expect(new Set(reparsedTexts)).toEqual(new Set(originalTexts));
   });

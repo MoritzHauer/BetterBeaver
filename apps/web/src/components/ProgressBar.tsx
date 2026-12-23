@@ -1,3 +1,4 @@
+import { t } from "../i18n";
 /** Graphical progress bar (plan 0010): the same `.progress-track`/
  * `.progress-fill` treatment `SessionScreen` already uses for in-session
  * progress, reused for per-row progress on Lesson/Book/MyBooks screens. */
@@ -68,14 +69,17 @@ export function LockableProgress({
   due?: number;
 }) {
   if (!unlocked) {
-    return <p className="status">locked</p>;
+    return <p className="status">{t("locked")}</p>;
   }
   return (
     <>
       <ProgressBar value={percent} max={100} seen={seenPercent} />
       <p className="status">
-        {seenPercent}% seen · {percent}% learned
-        {due !== undefined && due > 0 ? ` · ${due} due` : ""}
+        {[
+          t("{seenPercent}% seen", { seenPercent }),
+          t("{percent}% learned", { percent }),
+          ...(due !== undefined && due > 0 ? [t("{due} due", { due })] : []),
+        ].join(" · ")}
       </p>
     </>
   );

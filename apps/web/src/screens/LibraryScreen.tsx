@@ -1,6 +1,8 @@
+import { Icon } from "../components/icons";
 import { useEffect, useState } from "react";
 import { fetchLibrary, type LibraryBook } from "../content/library";
 import { showsCoverArt } from "../components/BookWatermark";
+import { t } from "../i18n";
 
 /**
  * The Library (plan 0015): browse the full catalog and Add a Book into My
@@ -55,26 +57,21 @@ export function LibraryScreen({
     <main>
       <header className="screen-header">
         <button className="plain" onClick={onBack}>
-          <img
-            className="icon-glyph"
-            src={`${import.meta.env.BASE_URL}art/icons/arrow_W.png`}
-            alt=""
-          />{" "}
-          My Books
+          <Icon name="back" /> {t("Today")}
         </button>
-        <h1>Library</h1>
+        <h1>{t("Library")}</h1>
       </header>
 
       {error !== null && (
         <div className="card">
           <p className="error-text">{error}</p>
           <button className="plain" onClick={load}>
-            Retry
+            {t("Retry")}
           </button>
         </div>
       )}
 
-      {books === null && error === null && <p>Loading&hellip;</p>}
+      {books === null && error === null && <p>{t("Loading…")}</p>}
 
       {books !== null && (
         <ul className="card-list">
@@ -110,18 +107,8 @@ export function LibraryScreen({
                   <p className="card-description">{book.description}</p>
                   {showRating && (
                     <p className="status">
-                      <img
-                        className="icon-glyph"
-                        src={`${import.meta.env.BASE_URL}art/icons/thumbs_up.png`}
-                        alt=""
-                      />{" "}
-                      {book.upvotes} ·{" "}
-                      <img
-                        className="icon-glyph"
-                        src={`${import.meta.env.BASE_URL}art/icons/thumbs_down.png`}
-                        alt=""
-                      />{" "}
-                      {book.downvotes}
+                      <Icon name="thumbs-up" /> {book.upvotes} ·{" "}
+                      <Icon name="thumbs-down" /> {book.downvotes}
                     </p>
                   )}
                   {addError !== undefined && (
@@ -129,14 +116,14 @@ export function LibraryScreen({
                   )}
                   {isMember ? (
                     <button className="plain" disabled>
-                      Added
+                      {t("Added")}
                     </button>
                   ) : (
                     <button
                       disabled={busy}
                       onClick={() => void handleAdd(book)}
                     >
-                      {busy ? "Adding…" : "Add"}
+                      {busy ? t("Adding…") : t("Add")}
                     </button>
                   )}
                 </div>

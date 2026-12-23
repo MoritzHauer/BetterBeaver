@@ -117,7 +117,10 @@ describe("online AI", () => {
     await tap("Test and pick a model");
     await page.getByLabel(/Y \(free\)/).check();
     await tap("Test and use");
-    await page.getByRole("radio", { name: /Y \(free\)/ }).waitFor();
+    // Only Settings has it, and only once the key is saved.
+    await page
+      .getByRole("button", { name: "Turn off and forget key" })
+      .waitFor();
     expect(questions()).toBe(1);
     expect(await secrets()).toEqual([
       { id: "key", base: "https://openrouter.ai/api/v1", key: KEY },

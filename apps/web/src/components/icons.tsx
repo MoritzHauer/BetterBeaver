@@ -1,6 +1,6 @@
 import { useId } from "react";
 
-/** Flat brand icons in the mascot palette (plan 0009; colors sampled from
+/** The app's icons: its line-drawn controls, and flat brand icons in the mascot palette (plan 0009; colors sampled from
  * `docs/plans/assets/0009-mascot-canonical.png`). The two log bars are live
  * progress components, not static art — a raster image can't render a
  * varying fill. */
@@ -112,6 +112,51 @@ export function GearIcon({ size = 24 }: { size?: number }) {
           transform={`rotate(${deg} 12 12)`}
         />
       ))}
+    </svg>
+  );
+}
+
+/** Line drawings for the app's controls (owner decision 2026-12-23): the
+ * painted art in `public/art/icons/` blurs at text size, so it is kept for
+ * pictures and rewards. Everything here is stroked; `play` and `star` fill. */
+const CONTROL_PATHS = {
+  back: "M15 5 L8 12 L15 19",
+  next: "M9 5 L16 12 L9 19",
+  edit: "M4 20 L5 15.5 L16 4.5 L19.5 8 L8.5 19 Z M13.5 7 L17 10.5",
+  play: "M8 5.5 V18.5 L18.5 12 Z",
+  pause: "M8.5 5.5 V18.5 M15.5 5.5 V18.5",
+  repeat:
+    "M5 12 A7 7 0 0 1 17.5 7.7 M17.5 3.8 V7.7 H13.6 M19 12 A7 7 0 0 1 6.5 16.3 M6.5 20.2 V16.3 H10.4",
+  stats: "M5 20 V13 M12 20 V5 M19 20 V10",
+  library: "M5 4.5 V19.5 M10 4.5 V19.5 M14 5.3 L18.8 19.2 M3 19.5 H21",
+  pin: "M9 4 H15 M10 4 V10 L7 14 H17 L14 10 V4 M12 14 V20.5",
+  star: "M12 4 L14.5 9.3 L20.2 10 L16 14 L17.1 19.7 L12 16.9 L6.9 19.7 L8 14 L3.8 10 L9.5 9.3 Z",
+  "thumbs-up":
+    "M7.5 11 L11 4 C13 4 13.7 5.3 13.3 7 L12.7 9.7 H18 C19.4 9.7 20.2 10.9 19.8 12.2 L18.2 17.8 C17.9 18.9 17.1 19.5 16 19.5 H7.5 Z M7.5 11 H4 V19.5 H7.5",
+  "thumbs-down":
+    "M16.5 13 L13 20 C11 20 10.3 18.7 10.7 17 L11.3 14.3 H6 C4.6 14.3 3.8 13.1 4.2 11.8 L5.8 6.2 C6.1 5.1 6.9 4.5 8 4.5 H16.5 Z M16.5 13 H20 V4.5 H16.5",
+  flag: "M5.5 20.5 V4 M5.5 4.8 H18 L15 9 L18 13.2 H5.5",
+} as const;
+
+export type ControlIcon = keyof typeof CONTROL_PATHS;
+
+/** Sized by the text beside it. `label` names a button that has no words of
+ * its own; without one the icon is decoration. */
+export function Icon({ name, label }: { name: ControlIcon; label?: string }) {
+  return (
+    <svg
+      className={`icon icon-${name}`}
+      viewBox="0 0 24 24"
+      fill={name === "play" || name === "star" ? "currentColor" : "none"}
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      {...(label === undefined
+        ? { "aria-hidden": true }
+        : { role: "img", "aria-label": label })}
+    >
+      <path d={CONTROL_PATHS[name]} />
     </svg>
   );
 }

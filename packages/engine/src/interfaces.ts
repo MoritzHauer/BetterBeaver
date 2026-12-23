@@ -20,9 +20,9 @@ export interface BookSummary {
   description: string;
   /** The domain this book belongs to (plan 0006), for grouping the home screen. */
   domainId: string;
-  /** Library/My Books card icon (plan 0015 decision 6); absent means no icon, no default. */
+  /** The Book's icon in the Library and on Today (plan 0015 decision 6); absent means no icon, no default. */
   icon?: string;
-  /** Whether to render the My Books card cover-art watermark (UI polish batch, 2026-07-25); absent/false means no watermark. */
+  /** Whether to render the cover-art watermark, on the Library card and behind the Book's own screens (UI polish batch, 2026-07-25); absent/false means no watermark. */
   hasCoverArt?: boolean;
 }
 

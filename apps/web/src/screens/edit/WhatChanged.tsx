@@ -1,6 +1,8 @@
 import type { Content } from "@betterbeaver/schema";
 import type { ContentDiff, DiffStatus } from "@betterbeaver/engine";
 import { noteTitle } from "../../content/noteTitle";
+import { exerciseName } from "../../exerciseNames";
+import { t } from "../../i18n";
 
 /**
  * Every touched entity in one Book, grouped by lesson (spec 0021-9 §4).
@@ -36,9 +38,9 @@ interface Row {
 }
 
 const WORD: Record<DiffStatus, string> = {
-  added: "added",
-  removed: "removed",
-  changed: "changed",
+  added: t("added"),
+  removed: t("removed"),
+  changed: t("changed"),
   unchanged: "",
 };
 
@@ -104,17 +106,17 @@ function rowsOf(
     }
   };
 
-  push("topic", content.topic.title || "This Book", "Book", {});
+  push("topic", content.topic.title || t("This Book"), t("Book"), {});
   // The lexicon publishes with the Book (slice 5 §1d) and is edited through
   // `[⋮] → Words`, so a change to it belongs in this list — under the Book,
   // since it has no screen of its own. The word "domain" appears nowhere.
-  push("domain", "The words this Book uses", "Lexicon", {});
+  push("domain", t("The words this Book uses"), t("Lexicon"), {});
   for (const resource of content.resources) {
     // No screen of its own: Sources lives on the Book (spec 0021-8 §2a).
-    push(resource.id, resource.title || "Untitled source", "Source", {});
+    push(resource.id, resource.title || t("Untitled source"), t("Source"), {});
   }
   for (const lesson of content.lessons) {
-    push(lesson.id, lesson.title || "Untitled lesson", "Lesson", {
+    push(lesson.id, lesson.title || t("Untitled lesson"), t("Lesson"), {
       lessonId: lesson.id,
     });
   }
@@ -125,7 +127,7 @@ function rowsOf(
         : {}),
       unitId: unit.id,
     };
-    push(unit.id, unit.title || "Untitled unit", "Unit", target);
+    push(unit.id, unit.title || t("Untitled unit"), t("Unit"), target);
   }
   const unitTarget = (id: string): ChangedTarget => {
     const unitId = unitOfEntity.get(id);
@@ -136,14 +138,14 @@ function rowsOf(
     return { ...(lessonId !== undefined ? { lessonId } : {}), unitId };
   };
   for (const item of content.items) {
-    push(item.id, itemTitle(item), "Word", {
+    push(item.id, itemTitle(item), t("Word"), {
       ...unitTarget(item.id),
       page: pageForKind(item.kind),
     });
   }
   for (const task of content.tasks) {
     // Exercises group under their unit and link to slice 8's page.
-    push(task.id, `${task.type} exercise`, "Exercise", {
+    push(task.id, exerciseName(task.type), t("Exercise"), {
       ...unitTarget(task.id),
       page: "exercises",
     });
@@ -157,7 +159,7 @@ function rowsOf(
       String(
         (diff.before.get(note.stem) as { markdown?: unknown })?.markdown ?? "",
       );
-    push(note.stem, noteTitle(markdown, "Untitled note"), "Note", {
+    push(note.stem, noteTitle(markdown, t("Untitled note")), t("Note"), {
       ...unitTarget(note.stem),
       page: "theory",
     });
@@ -254,15 +256,17 @@ export function WhatChanged({
   if (rows.length === 0) {
     return (
       <>
-        <h2>What changed</h2>
-        <p className="status">Nothing yet — this draft matches what is live.</p>
+        <h2>{t("What changed")}</h2>
+        <p className="status">
+          {t("Nothing yet — this draft matches what is live.")}
+        </p>
       </>
     );
   }
   const lessonTitle = new Map(
     diff.content.lessons.map((lesson) => [
       lesson.id,
-      lesson.title || "Untitled lesson",
+      lesson.title || t("Untitled lesson"),
     ]),
   );
   // Grouped by lesson, with everything Book-level first. No collapsing until
@@ -275,10 +279,12 @@ export function WhatChanged({
 
   return (
     <>
-      <h2>What changed</h2>
+      <h2>{t("What changed")}</h2>
       {[...groups].map(([lessonId, groupRows]) => (
         <section key={lessonId || "book"}>
-          <h3>{lessonId === "" ? "This Book" : lessonTitle.get(lessonId)}</h3>
+          <h3>
+            {lessonId === "" ? t("This Book") : lessonTitle.get(lessonId)}
+          </h3>
           <ul className="card-list">
             {groupRows.map((row) => (
               <li key={row.key} className={`card diff-row ${row.status}`}>

@@ -1,5 +1,9 @@
 import type { Content, Item, Unit } from "@betterbeaver/schema";
-import { stripClozeMarkup } from "@betterbeaver/schema";
+import {
+  describeDiagram,
+  parseDiagram,
+  stripClozeMarkup,
+} from "@betterbeaver/schema";
 import type { AiMessage, AiRequest } from "./aiModel.js";
 import { estimateTokens } from "./aiModel.js";
 import type { DomainContent } from "./domain.js";
@@ -34,9 +38,64 @@ export interface Passage {
   page: "overview" | "theory" | "concepts" | "examples" | "check";
 }
 
+/** The words the app adds around the Book's own, in the reader's language. */
+export interface PassageWords {
+  unit: string;
+  example: string;
+  question: string;
+  diagram: string;
+  right: string;
+  wrong: string;
+  /** A note without a title. */
+  note: string;
+  arrow: (from: string, to: string) => string;
+}
+const ENGLISH: PassageWords = {
+  unit: "Unit",
+  example: "Example",
+  question: "Question",
+  diagram: "Diagram",
+  right: "right",
+  wrong: "wrong",
+  note: "Note",
+  arrow: (from, to) => `${from} to ${to}`,
+};
+
+/** A diagram in words, or nothing when it is still being written. `marks` are
+ * the parts that answer a question about it. */
+function diagramText(
+  source: string | undefined,
+  words: PassageWords,
+  marks: readonly string[] = [],
+): string {
+  const parsed = source === undefined ? undefined : parseDiagram(source);
+  if (parsed === undefined || "error" in parsed) {
+    return "";
+  }
+  const { diagram } = parsed;
+  const label = (id: string): string =>
+    (diagram.kind === "flow"
+      ? diagram.nodes.find((node) => node.id === id)?.label
+      : undefined) ?? id;
+  return [
+    `${words.diagram}: ${describeDiagram(diagram, words.arrow)}`,
+    ...(marks.length === 0
+      ? []
+      : [
+          `${words.right}: ${marks
+            .map((mark) => {
+              const [from = "", to] = mark.split("-->").map(label);
+              return to === undefined ? from : words.arrow(from, to);
+            })
+            .join(", ")}`,
+        ]),
+  ].join("\n");
+}
+
 /** Marks what a passage's text is, for the model and in the source sheet. */
 function itemPassage(
   item: Item,
+  words: PassageWords = ENGLISH,
 ): Pick<Passage, "kind" | "title" | "text" | "page"> {
   switch (item.kind) {
     case "lexeme": {
@@ -49,7 +108,8 @@ function itemPassage(
         text: [
           `${script} (${transliteration}): ${gloss}`,
           usageNote,
-          example && `Example: ${example.text} (${example.translation})`,
+          example &&
+            `${words.example}: ${example.text} (${example.translation})`,
         ]
           .filter(Boolean)
           .join("\n"),
@@ -61,7 +121,10 @@ function itemPassage(
         kind: "card",
         page: "concepts",
         title: term,
-        text: [`${term}: ${definition}`, example && `Example: ${example}`]
+        text: [
+          `${term}: ${definition}`,
+          example && `${words.example}: ${example}`,
+        ]
           .filter(Boolean)
           .join("\n"),
       };
@@ -85,14 +148,16 @@ function itemPassage(
       };
     }
     case "question": {
-      const { stem, options, labels, explanation } = item.payload;
-      const [yes, no] = labels ?? ["right", "wrong"];
+      const { stem, diagram, marks, options, labels, explanation } =
+        item.payload;
+      const [yes, no] = labels ?? [words.right, words.wrong];
       return {
         kind: "question",
         page: "check",
         title: stem,
         text: [
-          `Question: ${stem}`,
+          `${words.question}: ${stem}`,
+          diagramText(diagram, words, marks),
           ...options.map(
             ({ text, correct, why }) =>
               `- ${text} (${correct ? yes : no}${why === undefined ? "" : `: ${why}`})`,
@@ -114,7 +179,7 @@ function plain(text: string): string {
     .trim();
 }
 
-function blockText(block: NoteBlock): string {
+function blockText(block: NoteBlock, words: PassageWords): string {
   switch (block.kind) {
     case "title":
     case "heading":
@@ -128,24 +193,33 @@ function blockText(block: NoteBlock): string {
       return plain([block.title, block.text].filter(Boolean).join(": "));
     case "figure":
       return plain(block.caption);
+    case "diagram":
+      return diagramText(block.source, words);
   }
 }
 
 /** A note split at its headings, so an answer can point at one part of it. */
-function noteSections(markdown: string): { title: string; text: string }[] {
+function noteSections(
+  markdown: string,
+  words: PassageWords,
+): { title: string; text: string }[] {
   const blocks = parseNoteBlocks(markdown);
   const noteTitle = blocks.find((block) => block.kind === "title");
-  const title = noteTitle === undefined ? "Note" : blockText(noteTitle);
+  const title =
+    noteTitle === undefined ? words.note : blockText(noteTitle, words);
   const sections = [{ title, lines: [] as string[] }];
   for (const block of blocks) {
     if (block.kind === "title") {
       continue;
     }
     if (block.kind === "heading") {
-      sections.push({ title: `${title}: ${blockText(block)}`, lines: [] });
+      sections.push({
+        title: `${title}: ${blockText(block, words)}`,
+        lines: [],
+      });
       continue;
     }
-    sections[sections.length - 1]?.lines.push(blockText(block));
+    sections[sections.length - 1]?.lines.push(blockText(block, words));
   }
   return sections
     .map(({ title: name, lines }) => ({
@@ -203,6 +277,7 @@ export function buildPassages(
   content: Content,
   scope: ChatScope,
   noteMarkdown: (stem: string) => string | undefined,
+  words: PassageWords = ENGLISH,
 ): Passage[] {
   const hidden = examItemIds(content);
   const items = new Map(content.items.map((item) => [item.id, item]));
@@ -216,7 +291,7 @@ export function buildPassages(
       kind: "unit",
       page: "overview",
       title: unit.title,
-      text: `Unit "${unit.title}": ${unit.goal}`,
+      text: `${words.unit} "${unit.title}": ${unit.goal}`,
     });
     for (const noteId of unit.noteIds) {
       const stem = content.notes.find((note) => note.id === noteId)?.stem;
@@ -225,7 +300,7 @@ export function buildPassages(
         continue;
       }
       seen.add(noteId);
-      noteSections(markdown).forEach((section, index) => {
+      noteSections(markdown, words).forEach((section, index) => {
         passages.push({
           ...place,
           ...section,
@@ -241,7 +316,7 @@ export function buildPassages(
         continue;
       }
       seen.add(itemId);
-      passages.push({ ...place, id: itemId, ...itemPassage(item) });
+      passages.push({ ...place, id: itemId, ...itemPassage(item, words) });
     }
   }
   return passages;
@@ -329,24 +404,29 @@ export function selectPassages(
 
 const CITATION = /\s*\[(\d+(?:\s*,\s*\d+)*)\]/g;
 
-/** Kept as an exact sentence so the model check can recognise it. */
+/** Kept as an exact sentence so that the app can recognise it. */
 export const NOT_COVERED = "The Book doesn't say.";
 
-export function languageName(tag: string): string {
+export function languageName(tag: string, locale = "en"): string {
   try {
-    return new Intl.DisplayNames(["en"], { type: "language" }).of(tag) ?? tag;
+    return new Intl.DisplayNames([locale], { type: "language" }).of(tag) ?? tag;
   } catch {
     return tag;
   }
 }
 
 /** The name of a language Book's language, or `undefined` for other Books. */
-export function bookLanguage(domain: DomainContent): string | undefined {
+export function bookLanguage(
+  domain: DomainContent,
+  locale = "en",
+): string | undefined {
   if (domain.domain.kind !== "language") {
     return undefined;
   }
   const { readAloudLang, title } = domain.domain;
-  return readAloudLang === undefined ? title : languageName(readAloudLang);
+  return readAloudLang === undefined
+    ? title
+    : languageName(readAloudLang, locale);
 }
 
 /** How much of a request the parts may use, as shares of the model's total. */
@@ -362,6 +442,8 @@ export interface AnswerInput {
   question: string;
   domain: DomainContent;
   contextTokens: number;
+  /** What to say when the passages don't answer the question. */
+  notCovered?: string;
 }
 
 /** What is sent to the model, and the passages its numbers stand for. */
@@ -370,6 +452,7 @@ export function buildAnswerRequest(input: AnswerInput): {
   passages: Passage[];
 } {
   const { title, history, question, domain, contextTokens } = input;
+  const { notCovered = NOT_COVERED } = input;
   // "Is that why they gnaw?" only finds its cards through the question
   // before it.
   const previous = history.filter((message) => message.role === "user").at(-1);
@@ -382,7 +465,7 @@ export function buildAnswerRequest(input: AnswerInput): {
   const system = [
     `You help a learner who is reading "${title}".`,
     `Answer only from the numbered passages below. After each statement, give the number of the passage it comes from in square brackets, like [2].`,
-    `If the passages don't answer the question, reply "${NOT_COVERED}" and add nothing from elsewhere.`,
+    `If the passages don't answer the question, reply "${notCovered}" and add nothing from elsewhere.`,
     `Reply in the language of the question, in at most four short sentences and without headings.`,
     `If the learner asks to be quizzed, ask one question that the passages answer, wait for the reply, and check it against the passages.`,
     ...(language === undefined

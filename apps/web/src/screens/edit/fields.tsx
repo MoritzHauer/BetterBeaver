@@ -13,6 +13,7 @@ import {
   visiblePickerRows,
 } from "../entityPicker";
 import type { AssetView } from "./AssetsManager";
+import { t } from "../../i18n";
 
 /**
  * The editing controls the in-place surfaces share. What is left of the form
@@ -26,11 +27,11 @@ import type { AssetView } from "./AssetsManager";
 export function RowActions({
   onUp,
   onDown,
-  upLabel = "Move up",
-  downLabel = "Move down",
+  upLabel = t("Move up"),
+  downLabel = t("Move down"),
   onOpen,
   onRemove,
-  removeLabel = "Delete",
+  removeLabel = t("Delete"),
   onSettings,
   settingsLabel,
 }: {
@@ -68,13 +69,13 @@ export function RowActions({
       )}
       {onOpen !== undefined && (
         <button className="plain" onClick={onOpen}>
-          Edit
+          {t("Edit")}
         </button>
       )}
       {onSettings !== undefined && (
         <button
           className="plain"
-          aria-label={settingsLabel ?? "Settings"}
+          aria-label={settingsLabel ?? t("Settings")}
           onClick={onSettings}
         >
           <GearIcon />
@@ -130,7 +131,9 @@ export function AssetRefPicker({
       <select value={selected} onChange={(e) => onChange(e.target.value)}>
         {/* Kept even when required and unset: dropping it would silently
             select the first asset for a row the author never touched. */}
-        {(!required || selected === "") && <option value="">(none)</option>}
+        {(!required || selected === "") && (
+          <option value="">{t("(none)")}</option>
+        )}
         {assets.map((asset) => (
           <option key={asset.stem} value={asset.stem}>
             {asset.name}
@@ -141,7 +144,9 @@ export function AssetRefPicker({
             otherwise render as "(none)" and be silently overwritten on the
             next change. */}
         {selected !== "" && chosen === undefined && (
-          <option value={selected}>{selected} · not in this pool</option>
+          <option value={selected}>
+            {t("{selected} · not in this pool", { selected })}
+          </option>
         )}
       </select>
       {chosen?.kind === "image" && chosen.url !== "" && (
@@ -150,14 +155,16 @@ export function AssetRefPicker({
       {assets.length === 0 && (
         <span className="status">
           {onUpload !== undefined
-            ? "Nothing uploaded yet."
-            : "This lexicon has no assets — they are uploaded where it is maintained."}
+            ? t("Nothing uploaded yet.")
+            : t(
+                "This lexicon has no assets — they are uploaded where it is maintained.",
+              )}
         </span>
       )}
       {onUpload !== undefined && (
         <input
           type="file"
-          aria-label={`Upload ${label}`}
+          aria-label={t("Upload {label}", { label })}
           onChange={(e) => {
             const file = e.target.files?.[0];
             e.target.value = "";
@@ -262,7 +269,7 @@ export function EntityPicker({
               <li key={id}>
                 <span>
                   {option?.title ?? id}
-                  {option === undefined && " · unresolved"}
+                  {option === undefined && ` ${t("· unresolved")}`}
                   {option?.kind !== undefined && ` · ${option.kind}`}
                 </span>
                 <RowActions
@@ -305,8 +312,8 @@ export function EntityPicker({
       )}
       <input
         type="text"
-        aria-label={`Search ${label}`}
-        placeholder="Search…"
+        aria-label={t("Search {label}", { label })}
+        placeholder={t("Search…")}
         value={search}
         onChange={(e) => setSearch(e.target.value)}
       />
@@ -315,7 +322,7 @@ export function EntityPicker({
           <Fragment key={groupIndex}>
             {groupBy && (
               <li className="entity-picker-group-header">
-                {group ?? "(no lesson)"}
+                {group ?? t("(no lesson)")}
               </li>
             )}
             {groupRows
@@ -341,7 +348,7 @@ export function EntityPicker({
                           })}
                     />
                     {row.title}
-                    {row.unresolved && " · unresolved"}
+                    {row.unresolved && ` ${t("· unresolved")}`}
                     {row.kind !== undefined && ` · ${row.kind}`}
                   </label>
                 </li>

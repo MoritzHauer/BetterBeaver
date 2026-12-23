@@ -1,5 +1,7 @@
 import type { FormEvent, ReactNode } from "react";
 import { useEffect, useRef, useState } from "react";
+import type { Audience } from "../ai/audience";
+import { audience, mayUse } from "../ai/audience";
 import { connect } from "../ai/choice";
 import {
   giveConsent,
@@ -8,11 +10,11 @@ import {
   readKey,
   saveKey,
 } from "../ai/connection";
-import { isCreator } from "../ai/creator";
 import type { OnlineModel } from "../ai/online";
 import { listOnlineModels, sendOnline } from "../ai/online";
 import type { ServiceId } from "../ai/services";
 import { SERVICES, isLocal, readAddress } from "../ai/services";
+import { t } from "../i18n";
 
 /** More than anybody reads; the search field finds the rest. */
 const MOST_SHOWN = 40;
@@ -36,7 +38,7 @@ export function OnlineAiScreen({
   return (
     <main className="online-ai">
       <header className="screen-header">
-        <button className="plain exit" aria-label="Back" onClick={onBack}>
+        <button className="plain exit" aria-label={t("Back")} onClick={onBack}>
           <img
             className="icon-glyph"
             src={`${import.meta.env.BASE_URL}art/icons/arrow_W.png`}
@@ -62,15 +64,15 @@ export function OnlineAiScreen({
 
 /** Change one of these lists, and `CONSENT_VERSION` has to go up. */
 const LEAVES = [
-  "Your question and this chat",
-  "The cards and notes picked to answer it",
-  "Your IP address, as with any website",
+  t("Your question and this chat"),
+  t("The cards and notes picked to answer it"),
+  t("Your IP address, as with any website"),
 ];
 const NEVER_SENT = [
-  "Your name, email or learning progress",
-  "Exams, or Books you didn’t ask about",
-  "Private Books, unless you allow it for that Book",
-  "Source files you may only use yourself",
+  t("Your name, email or learning progress"),
+  t("Exams, or Books you didn’t ask about"),
+  t("Private Books, unless you allow it for that Book"),
+  t("Source files you may only use yourself"),
 ];
 
 function Consent({
@@ -85,31 +87,33 @@ function Consent({
   const [understood, setUnderstood] = useState(false);
   return (
     <>
-      <h1>Turn on online AI?</h1>
+      <h1>{t("Turn on online AI?")}</h1>
       <p>
-        Answers then come from the servers of a company you choose, not from
-        this device.
+        {t(
+          "Answers then come from the servers of a company you choose, not from this device.",
+        )}
       </p>
-      <h2>Leaves this device</h2>
+      <h2>{t("Leaves this device")}</h2>
       <ul className="consent-list leaves">
         {LEAVES.map((text) => (
           <li key={text}>{text}</li>
         ))}
       </ul>
-      <h2>The app never sends</h2>
+      <h2>{t("The app never sends")}</h2>
       <ul className="consent-list stays">
         {NEVER_SENT.map((text) => (
           <li key={text}>{text}</li>
         ))}
       </ul>
-      <h2>You need internet</h2>
+      <h2>{t("You need internet")}</h2>
       <p className="status">
-        Without it, only a model on this device can answer.
+        {t("Without it, only a model on this device can answer.")}
       </p>
-      <h2>The company&rsquo;s terms apply</h2>
+      <h2>{t("The company’s terms apply")}</h2>
       <p className="status">
-        They decide how long it keeps your text and what it costs you. You can
-        turn online AI off in Settings at any time.{" "}
+        {t(
+          "They decide how long it keeps your text and what it costs you. You can turn online AI off in Settings at any time.",
+        )}{" "}
         <button className="plain link-button" onClick={onPrivacy}>
           Datenschutz
         </button>
@@ -120,14 +124,14 @@ function Consent({
           checked={understood}
           onChange={(event) => setUnderstood(event.target.checked)}
         />
-        <strong>I understand that my questions leave this device</strong>
+        <strong>{t("I understand that my questions leave this device")}</strong>
       </label>
       <div className="grade-buttons">
         <button className="plain" onClick={onCancel}>
-          Cancel
+          {t("Cancel")}
         </button>
         <button className="primary" disabled={!understood} onClick={onAgree}>
-          Choose service
+          {t("Choose service")}
         </button>
       </div>
     </>
@@ -142,7 +146,7 @@ function Connect({
   onSignIn: () => void;
 }) {
   const [before] = useState(readConnection);
-  const [creator, setCreator] = useState<boolean | null>(null);
+  const [who, setWho] = useState<Audience | null>(null);
   const [id, setId] = useState<ServiceId>(before?.service ?? "openrouter");
   const [address, setAddress] = useState(
     before?.service === "custom" ? before.base : "",
@@ -165,7 +169,7 @@ function Connect({
 
   useEffect(() => {
     let live = true;
-    void isCreator().then((found) => live && setCreator(found));
+    void audience().then((found) => live && setWho(found));
     return () => {
       live = false;
       controller.current?.abort();
@@ -208,7 +212,9 @@ function Connect({
     event.preventDefault();
     if (base === null) {
       setError(
-        "Enter the whole address. It has to start with https://, or with http:// if the model runs on this computer.",
+        t(
+          "Enter the whole address. It has to start with https://, or with http:// if the model runs on this computer.",
+        ),
       );
       return;
     }
@@ -246,7 +252,7 @@ function Connect({
         typedKey,
       );
       if (reply.trim() === "") {
-        throw new Error("This model gave no answer. Pick another one.");
+        throw new Error(t("This model gave no answer. Pick another one."));
       }
       const held = typedKey ?? (await readKey(base))?.key;
       await saveKey(base, held, remember);
@@ -273,12 +279,12 @@ function Connect({
     );
   }
 
-  const offered = Object.values(SERVICES).filter(
-    (entry) => !entry.creatorsOnly || creator === true,
+  const offered = Object.values(SERVICES).filter((entry) =>
+    mayUse(who ?? "learner", entry.for),
   );
   return (
     <form onSubmit={findModels}>
-      <h1>Choose a service</h1>
+      <h1>{t("Choose a service")}</h1>
       {offered.map((entry) => (
         <label key={entry.id} className="ai-model">
           <input
@@ -302,24 +308,28 @@ function Connect({
           </span>
         </label>
       ))}
-      {creator === false && (
+      {who === "learner" && (
         <p className="status">
-          Google (Gemini) and Anthropic (Claude) are only for content creators,
-          because their terms rule out private use.{" "}
+          {t(
+            "{service} is only for content creators, because its terms rule out private use.",
+            { service: SERVICES.anthropic.name },
+          )}{" "}
           <button
             type="button"
             className="plain link-button"
             onClick={onSignIn}
           >
-            Sign in as a creator
+            {t("Sign in as a creator")}
           </button>
         </p>
       )}
 
       {id === "custom" && (
         <Field
-          label="Address"
-          hint="A program like Ollama on your own computer has one too. Then your questions go no further than that program."
+          label={t("Address")}
+          hint={t(
+            "A program like Ollama on your own computer has one too. Then your questions go no further than that program.",
+          )}
         >
           <input
             type="url"
@@ -332,15 +342,21 @@ function Connect({
         </Field>
       )}
       <Field
-        label={`Your ${id === "custom" ? "" : `${service.company} `}key`}
+        label={
+          id === "custom"
+            ? t("Your key")
+            : t("Your {service} key", { service: service.company })
+        }
         hint={
           <>
             {service.keyHint}{" "}
             {service.keyPage !== undefined && (
               <>
-                Make a key only for this app and give it a spending limit.{" "}
+                {t(
+                  "Make a key only for this app and give it a spending limit.",
+                )}{" "}
                 <a href={service.keyPage} target="_blank" rel="noreferrer">
-                  Get a key
+                  {t("Get a key")}
                 </a>
               </>
             )}
@@ -353,8 +369,8 @@ function Connect({
           spellCheck={false}
           placeholder={
             saved !== null
-              ? "Saved. Paste a new one to replace it"
-              : "Paste your key"
+              ? t("Saved. Paste a new one to replace it")
+              : t("Paste your key")
           }
           value={key}
           onChange={(event) => setKey(event.target.value)}
@@ -367,10 +383,11 @@ function Connect({
           onChange={(event) => setWanted(event.target.checked)}
         />
         <span>
-          Remember it on this device
+          {t("Remember it on this device")}{" "}
           <span className="status">
-            Otherwise it&rsquo;s gone when you close the app. It&rsquo;s never
-            part of an export.
+            {t(
+              "Otherwise it’s gone when you close the app. It’s never part of an export.",
+            )}
           </span>
         </span>
       </label>
@@ -384,15 +401,17 @@ function Connect({
           <span>
             {service.confirm}{" "}
             <a href={service.terms} target="_blank" rel="noreferrer">
-              Its terms
+              {t("Its terms")}
             </a>
           </span>
         </label>
       )}
       {!(id === "custom" && base !== null && isLocal(base)) && (
         <p className="card">
-          <strong>Your account, your bill.</strong> The app talks to the service
-          directly. BetterBeaver never sees your key or your questions.
+          <strong>{t("Your account, your bill.")}</strong>{" "}
+          {t(
+            "The app talks to the service directly. BetterBeaver never sees your key or your questions.",
+          )}
         </p>
       )}
       {error !== null && (
@@ -411,10 +430,12 @@ function Connect({
             (service.confirm !== undefined && !confirmed)
           }
         >
-          {busy ? "Testing…" : "Test and pick a model"}
+          {busy ? t("Testing…") : t("Test and pick a model")}
         </button>
       </div>
-      <p className="setting-hint">The list of models comes from the service.</p>
+      <p className="setting-hint">
+        {t("The list of models comes from the service.")}
+      </p>
     </form>
   );
 }
@@ -474,7 +495,7 @@ function PickModel({
         }
       }}
     >
-      <h1>Pick a model</h1>
+      <h1>{t("Pick a model")}</h1>
       {hasFree && (
         <label className="ai-model">
           <input
@@ -483,10 +504,11 @@ function PickModel({
             onChange={(event) => setFreeOnly(event.target.checked)}
           />
           <span>
-            Free models only
+            {t("Free models only")}{" "}
             <span className="status">
-              OpenRouter allows 50 free requests a day, or 1,000 once you have
-              bought 10 credits. Each question is one request.
+              {t(
+                "OpenRouter allows 50 free requests a day, or 1,000 once you have bought 10 credits. Each question is one request.",
+              )}
             </span>
           </span>
         </label>
@@ -494,7 +516,7 @@ function PickModel({
       {models.length > 8 && (
         <div className="online-field">
           <label>
-            <strong>Search</strong>
+            <strong>{t("Search")}</strong>
             <input
               type="search"
               value={search}
@@ -521,9 +543,11 @@ function PickModel({
       ))}
       <p className="status" role="status">
         {found.length === 0
-          ? "No model matches."
+          ? t("No model matches.")
           : found.length > shown.length
-            ? `${found.length - shown.length} more. Search to find them.`
+            ? t("{n} more. Search to find them.", {
+                n: found.length - shown.length,
+              })
             : null}
       </p>
       {error !== null && (
@@ -533,16 +557,16 @@ function PickModel({
       )}
       <div className="grade-buttons online-pick">
         <button type="button" className="plain" onClick={onOther}>
-          Other service
+          {t("Other service")}
         </button>
         <button className="primary" disabled={busy || choice === null}>
-          {busy ? "Testing…" : "Test and use"}
+          {busy ? t("Testing…") : t("Test and use")}
         </button>
       </div>
       <p className="setting-hint">
-        The test sends one short sentence and nothing from a Book.
+        {t("The test sends one short sentence and nothing from a Book.")}
         {service === "openrouter" &&
-          " OpenRouter is told to use only providers that don’t keep your text to train on, so some models may not answer."}
+          ` ${t("OpenRouter is told to use only providers that don’t keep your text to train on, so some models may not answer.")}`}
       </p>
     </form>
   );

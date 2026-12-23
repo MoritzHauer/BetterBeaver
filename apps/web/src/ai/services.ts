@@ -1,3 +1,6 @@
+import { t } from "../i18n";
+import type { Audience } from "./audience";
+
 /**
  * The online AI services the app can talk to (plan 0030 decision 8). **This
  * list is the only place that knows them.** A service in the OpenAI format is
@@ -18,8 +21,10 @@ export interface Service {
   terms?: string;
   /** What its terms ask of the user, as a sentence to agree to. */
   confirm?: string;
-  /** Its terms rule out private use, so learners don't get it. */
-  creatorsOnly: boolean;
+  /** Who its terms let use it. Anthropic's rule out private use. Google's also
+   * rule out any app that people under 18 are likely to use, so the published
+   * app doesn't have it at all (owner decision 2026-12-23). */
+  for: Audience;
 }
 
 export const SERVICES: Record<ServiceId, Service> = {
@@ -27,12 +32,12 @@ export const SERVICES: Record<ServiceId, Service> = {
     id: "openrouter",
     name: "OpenRouter",
     company: "OpenRouter",
-    about: "Many models with one key, some of them free",
+    about: t("Many models with one key, some of them free"),
     base: "https://openrouter.ai/api/v1",
     keyPage: "https://openrouter.ai/settings/keys",
     terms: "https://openrouter.ai/terms",
-    confirm: "I’m 18 or older. OpenRouter requires that.",
-    creatorsOnly: false,
+    confirm: t("I’m 18 or older. OpenRouter requires that."),
+    for: "learner",
   },
   google: {
     id: "google",
@@ -40,12 +45,14 @@ export const SERVICES: Record<ServiceId, Service> = {
     company: "Google",
     base: "https://generativelanguage.googleapis.com/v1beta/openai",
     keyPage: "https://aistudio.google.com/apikey",
-    keyHint:
+    keyHint: t(
       "Take the key from a project with billing turned on. In the EU, Google’s terms allow only that.",
+    ),
     terms: "https://aistudio.google.com/docs/terms",
-    confirm:
-      "I’m 18 or older and use this key to make content, not for private learning. Google’s terms require that.",
-    creatorsOnly: true,
+    confirm: t(
+      "I’m 18 or older and use this key to develop this app, not for private learning. Google’s terms require that.",
+    ),
+    for: "developer",
   },
   anthropic: {
     id: "anthropic",
@@ -53,21 +60,23 @@ export const SERVICES: Record<ServiceId, Service> = {
     company: "Anthropic",
     base: "https://api.anthropic.com",
     keyPage: "https://platform.claude.com/settings/keys",
-    keyHint:
+    keyHint: t(
       "The Claude plans Max, Ultra and Team include monthly API credits. Claim them there, then make a key. Signing in with the plan itself isn’t possible in other apps.",
+    ),
     terms: "https://www.anthropic.com/legal/commercial-terms",
-    confirm:
+    confirm: t(
       "I use this key to make content, not for private learning. Anthropic’s terms require that.",
-    creatorsOnly: true,
+    ),
+    for: "creator",
   },
   custom: {
     id: "custom",
-    name: "Another address",
+    name: t("Another address"),
     company: "",
-    about: "Any service in the OpenAI format, also one on your own computer",
+    about: t("Any service in the OpenAI format, also one on your own computer"),
     base: "",
-    keyHint: "Only needed if the service asks for one.",
-    creatorsOnly: false,
+    keyHint: t("Only needed if the service asks for one."),
+    for: "learner",
   },
 };
 
@@ -119,14 +128,16 @@ export function recipient(id: ServiceId, base: string): string {
 }
 
 /**
- * Models of OpenRouter that only creators are offered: OpenRouter's terms pass
- * on those of a model's maker, and Google's and Anthropic's rule out private
- * use. Google also runs the free Gemma models itself. The routers go too,
- * because they may pick any of these.
+ * Who may use a model of OpenRouter's. Its terms pass on those of a model's
+ * maker, so the same rules hold as for the maker itself. Google also runs the
+ * free Gemma models, and the routers may pick any of these.
  */
-export function isForCreators(model: string): boolean {
-  return (
-    /^~?(anthropic\/|google\/gemini|google\/.*:free$)/.test(model) ||
+export function modelFor(model: string): Audience {
+  if (
+    /^~?google\/(gemini|.*:free$)/.test(model) ||
     (model.startsWith("openrouter/") && model !== "openrouter/free")
-  );
+  ) {
+    return "developer";
+  }
+  return /^~?anthropic\//.test(model) ? "creator" : "learner";
 }

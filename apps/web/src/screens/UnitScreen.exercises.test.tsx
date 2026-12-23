@@ -219,7 +219,7 @@ function renderUnit(session: EditSessionValue | null, book: BookDocument) {
       lookup={lookup}
       onPractice={() => {}}
       onCheck={() => {}}
-      checkLevels={null}
+      itemLevels={null}
       onRecall={() => {}}
       onPinNote={() => {}}
       isNotePinned={async () => false}
@@ -428,7 +428,7 @@ describe("the Exercises page", () => {
     fireEvent.click(screen.getByText("+ add an exercise"));
     // Greyed rows explain themselves rather than being hidden.
     expect(
-      screen.getByText(/Minimal-pair — no pairs in this unit/),
+      screen.getByText(/Minimal pair — no pairs in this unit/),
     ).toBeTruthy();
 
     fireEvent.click(screen.getByText("+ Recognize · 4 words"));

@@ -28,6 +28,8 @@ The criteria below follow from this, so keep it in mind:
 - **sentence with cloze** (`{{c1::…}}`): the learner sees the gapped sentence and its translation and fills the gap.
 - **question** (`choice` / `assign`): the learner sees a stem and options, answers once on the unit's Check page, and Daily Review spaces it after that. After grading they see the `explanation`, plus a `why` under each option.
 
+  A question may carry a `diagram` (Mermaid text, drawn by the app) and be answered on it instead of by options (plan 0029): `marks` are the boxes or arrows to tap; `ask` is `sort` (into the diagram's groups), `order` (its messages) or `connect` (draw its arrows). The learner sees the finished diagram only after grading, and its `%%` lines, the reasons per part, only then too. Judge whether the stem and the note decide the answer, and whether a second diagram would be just as right.
+
 ## Read first
 
 1. `docs/content-practices.md` — the rules these cards were written against. Cite its sections; don't re-derive them.

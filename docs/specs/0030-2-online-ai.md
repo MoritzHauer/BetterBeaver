@@ -26,7 +26,7 @@ Rules for Anthropic: list models with `client.models.list()` and never hard-code
 
 Rules for OpenRouter: always send `provider: { data_collection: "deny" }`. Offer a "Free models only" filter that keeps ids ending in `:free` and `openrouter/free`. Show the limit of 50 requests a day next to it.
 
-Rule for Google: the key field says "from a project with billing", because Google's terms allow only paid use in apps offered in the EEA. Link the terms.
+Google is only there for developers who run the app from its source (decision 14). Its key field says "from a project with billing", because Google's terms allow only paid use in apps offered in the EEA. Link the terms.
 
 ## 2. Consent
 

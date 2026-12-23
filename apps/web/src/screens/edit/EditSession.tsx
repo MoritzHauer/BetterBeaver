@@ -1,3 +1,4 @@
+import { Icon } from "../../components/icons";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import {
@@ -74,6 +75,7 @@ import {
   proposalKey,
   rawPrivateDomainId,
 } from "./types";
+import { t } from "../../i18n";
 
 /** Stand-ins for a document that has not loaded. `emptyDocFor` is the one
  * copy of these literals (see `ProposalReview`); the cast narrows its union
@@ -280,7 +282,7 @@ function useServerSlot(
           return;
         }
         if (loaded === null) {
-          setLoadError("this document isn't published/listed");
+          setLoadError(t("this document isn't published/listed"));
           return;
         }
         setEntry(loaded);
@@ -543,7 +545,7 @@ function usePrivateDocs(bookId: string, enabled: boolean): PrivateDocs {
         return;
       }
       if (record === undefined) {
-        setLoadError("this private book no longer exists on this device");
+        setLoadError(t("this private book no longer exists on this device"));
         return;
       }
       setBook(record.book);
@@ -1031,7 +1033,7 @@ export function useEditSessionState(args: {
     const domainChanged =
       domainDocId !== "" && differs(domainSlot.doc, domainSlot.published);
     if (!bookChanged && !domainChanged) {
-      setPublishState({ s: "errors", errors: ["Nothing has changed yet."] });
+      setPublishState({ s: "errors", errors: [t("Nothing has changed yet.")] });
       return;
     }
     const targets = [
@@ -1103,12 +1105,16 @@ export function useEditSessionState(args: {
 
   function publishMessage(wordChanges: number): string {
     if (mode === "propose") {
-      return "Suggested — the maintainer will review it.";
+      return t("Suggested — the maintainer will review it.");
     }
     if (domainMode === "propose" && wordChanges > 0) {
-      return `Published. ${wordChanges} word change${wordChanges === 1 ? "" : "s"} ${wordChanges === 1 ? "was" : "were"} sent for review.`;
+      return wordChanges === 1
+        ? t("Published. 1 word change was sent for review.")
+        : t("Published. {wordChanges} word changes were sent for review.", {
+            wordChanges,
+          });
     }
-    return "Published — learners will be offered it.";
+    return t("Published — learners will be offered it.");
   }
 
   /** Accepting a proposal writes `documents.draft` server-side (plan 0012 §5
@@ -1244,7 +1250,7 @@ export function EditSession({
     return (
       <main>
         <p className="error-text">{session.loadError}</p>
-        <button onClick={onExit}>Back</button>
+        <button onClick={onExit}>{t("Back")}</button>
       </main>
     );
   }
@@ -1255,37 +1261,41 @@ export function EditSession({
     return (
       <main>
         <header className="screen-header">
-          <button className="plain" onClick={onExit} title="Back to learning">
-            <img
-              className="icon-glyph"
-              src={`${import.meta.env.BASE_URL}art/icons/arrow_W.png`}
-              alt="Back to learning"
-            />
+          <button
+            className="plain"
+            onClick={onExit}
+            title={t("Back to learning")}
+          >
+            <Icon name="back" label={t("Back to learning")} />
           </button>
-          <h1>Your saved suggestion</h1>
+          <h1>{t("Your saved suggestion")}</h1>
         </header>
         {localChoice.s === "offer-resume" ? (
           <div className="card">
-            <p>You have a saved suggestion for the current version.</p>
+            <p>{t("You have a saved suggestion for the current version.")}</p>
             <button
               className="primary"
               onClick={() => session.resumeLocal(localChoice.local)}
             >
-              Resume your suggestion
+              {t("Resume your suggestion")}
             </button>
             <button className="plain danger" onClick={session.startOver}>
-              Start over
+              {t("Start over")}
             </button>
           </div>
         ) : (
           <div className="card">
             <p>
-              Your saved suggestion was based on version{" "}
-              {localChoice.localBaseVersion}; the current version is{" "}
-              {bookSlot.publishedVersion}.
+              {t(
+                "Your saved suggestion was based on version {localBaseVersion}; the current version is {publishedVersion}.",
+                {
+                  localBaseVersion: localChoice.localBaseVersion,
+                  publishedVersion: bookSlot.publishedVersion,
+                },
+              )}
             </p>
             <button className="plain danger" onClick={session.startOver}>
-              Start over
+              {t("Start over")}
             </button>
           </div>
         )}
@@ -1305,9 +1315,11 @@ export function EditSession({
     if (value.preview === null) {
       body = (
         <main className="editor">
-          <h2>Preview</h2>
+          <h2>{t("Preview")}</h2>
           <p className="status">
-            This draft does not build yet, so there is nothing to preview.
+            {t(
+              "This draft does not build yet, so there is nothing to preview.",
+            )}
           </p>
           <ul className="error-text">
             {value.previewErrors.slice(0, 20).map((error) => (
@@ -1391,12 +1403,12 @@ export function EditSession({
           <ul className="card-list">
             {(session.proposals ?? []).map((proposal) => (
               <li key={proposal.id} className="card">
-                <p>{proposal.note ?? "(no note)"}</p>
+                <p>{proposal.note ?? t("(no note)")}</p>
                 <button
                   className="plain"
                   onClick={() => setReviewing(proposal.id)}
                 >
-                  Review
+                  {t("Review")}
                 </button>
               </li>
             ))}

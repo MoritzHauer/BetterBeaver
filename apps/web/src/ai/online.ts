@@ -2,10 +2,12 @@ import type { AiModel, AiRequest, ModelStatus } from "@betterbeaver/engine";
 import { AiError } from "@betterbeaver/engine";
 import type { Connection } from "./connection";
 import { authorise, readConnection } from "./connection";
-import { isCreator } from "./creator";
+import { t } from "../i18n";
+import type { Audience } from "./audience";
+import { audience, mayUse } from "./audience";
 import * as openaiFormat from "./openaiFormat";
 import type { ServiceId } from "./services";
-import { isForCreators, isLocal, recipient } from "./services";
+import { isLocal, modelFor, recipient } from "./services";
 
 /** One entry of a service's own model list. */
 export interface OnlineModel {
@@ -25,8 +27,8 @@ export interface Target {
   key: string | undefined;
   /** For messages to the user. */
   to: string;
-  /** Leave out providers whose terms rule out private use. */
-  learner: boolean;
+  /** Decides which providers and models are left out. */
+  who: Audience;
 }
 
 /** What each API format has to be able to do. */
@@ -58,7 +60,7 @@ async function open(
       base,
       key,
       to: recipient(service, base),
-      learner: !(await isCreator()),
+      who: await audience(),
     },
     format: await formatOf(service),
   };
@@ -88,11 +90,14 @@ export async function listOnlineModels(
   const { target, format } = await open(connection, null, typedKey);
   const models = await format.listModels(target, signal);
   const usable =
-    target.learner && target.service === "openrouter"
-      ? models.filter(({ id }) => !isForCreators(id))
+    target.service === "openrouter"
+      ? models.filter(({ id }) => mayUse(target.who, modelFor(id)))
       : models;
   if (usable.length === 0) {
-    throw new AiError("failed", `${target.to} has no model for this key.`);
+    throw new AiError(
+      "failed",
+      t("{service} has no model for this key.", { service: target.to }),
+    );
   }
   return usable;
 }
@@ -108,10 +113,12 @@ const FALLBACK_TOKENS = 4000;
 export const online: AiModel = {
   id: "online",
   get name() {
-    return readConnection()?.modelName ?? "Online AI";
+    return readConnection()?.modelName ?? t("Online AI");
   },
   get about() {
-    return this.to === undefined ? "" : `From ${this.to}.`;
+    return this.to === undefined
+      ? ""
+      : t("From {company}.", { company: this.to });
   },
   get place() {
     const connection = readConnection();
@@ -140,7 +147,7 @@ export const online: AiModel = {
   async status(): Promise<ModelStatus> {
     const connection = readConnection();
     if (connection === null) {
-      return { state: "unavailable", reason: "Online AI is off." };
+      return { state: "unavailable", reason: t("Online AI is off.") };
     }
     try {
       await authorise(connection, null);
@@ -161,7 +168,7 @@ export const online: AiModel = {
   answer(request, onText, signal) {
     const connection = readConnection();
     if (connection === null) {
-      return Promise.reject(new AiError("blocked", "Online AI is off."));
+      return Promise.reject(new AiError("blocked", t("Online AI is off.")));
     }
     return sendOnline(connection, request, onText, signal);
   },

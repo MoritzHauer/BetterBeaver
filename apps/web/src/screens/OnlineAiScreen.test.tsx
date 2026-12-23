@@ -13,15 +13,16 @@ import { OnlineAiScreen } from "./OnlineAiScreen";
 /** Consent and connecting (spec 0030-2 §2). What a request does is tested in
  * `ai/online.test.ts`, and the whole way in `OnlineAi.e2e.test.ts`. */
 
-const { creator, list, send, saveKey, readKey } = vi.hoisted(() => ({
-  creator: { value: false },
+const { user, list, send, saveKey, readKey } = vi.hoisted(() => ({
+  user: { is: "learner" },
   list: vi.fn<() => Promise<OnlineModel[]>>(),
   send: vi.fn<() => Promise<string>>(),
   saveKey: vi.fn(() => Promise.resolve()),
   readKey: vi.fn<() => Promise<{ key: string; remembered: boolean } | null>>(),
 }));
-vi.mock("../ai/creator", () => ({
-  isCreator: () => Promise.resolve(creator.value),
+vi.mock("../ai/audience", async (original) => ({
+  ...(await original<typeof import("../ai/audience")>()),
+  audience: () => Promise.resolve(user.is),
 }));
 vi.mock("../ai/online", async (original) => ({
   ...(await original<typeof import("../ai/online")>()),
@@ -66,7 +67,7 @@ function agree(): void {
 
 beforeEach(() => {
   localStorage.clear();
-  creator.value = false;
+  user.is = "learner";
   list.mockReset().mockResolvedValue([model("paid", false), model("f", true)]);
   send.mockReset().mockResolvedValue("OK");
   saveKey.mockClear();
@@ -97,8 +98,8 @@ describe("turning on online AI", () => {
     expect(screen.queryByRole("radio", { name: /Google|Claude/ })).toBeNull();
   });
 
-  it("offers a creator Google and Claude too, with their conditions", async () => {
-    creator.value = true;
+  it("offers a creator Claude too, with its condition", async () => {
+    user.is = "creator";
     open();
     agree();
     fireEvent.click(await screen.findByRole("radio", { name: /Claude/ }));
@@ -109,8 +110,9 @@ describe("turning on online AI", () => {
     expect(button("Test and pick a model").disabled).toBe(true);
     tick(/to make content, not for private learning/);
     expect(button("Test and pick a model").disabled).toBe(false);
+    expect(screen.queryByRole("radio", { name: /Google/ })).toBeNull();
     // A yes to one service is not a yes to the next.
-    fireEvent.click(screen.getByRole("radio", { name: /Google/ }));
+    fireEvent.click(screen.getByRole("radio", { name: /OpenRouter/ }));
     expect(
       screen.getByRole<HTMLInputElement>("checkbox", { name: /18 or older/ })
         .checked,
