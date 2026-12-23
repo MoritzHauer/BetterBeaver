@@ -147,7 +147,7 @@ export function EditMenu({
         )}
         <span className="status">
           {view === "preview"
-            ? "Preview · nothing you do here is recorded"
+            ? "Nothing you do here is recorded"
             : view === "diff"
               ? "What publishing would change"
               : `Editing · ${status}`}

@@ -44,6 +44,7 @@ import { type DiffView, diffView } from "./edit/diffView";
 import { unitPoolOptionsGroupedByLesson } from "./entityPicker";
 import { getLexiconAssetUrl } from "../content/bundled";
 import { getNoteMarkdown } from "../content/source";
+import { useSwipe } from "../swipe";
 import { SpeakerButton } from "../tts";
 import { FeedbackWidget } from "../components/FeedbackWidget";
 import { BookWatermark } from "../components/BookWatermark";
@@ -51,11 +52,6 @@ import { BookWatermark } from "../components/BookWatermark";
 type LexemeItem = Extract<Item, { kind: "lexeme" }>;
 type ConceptItem = Extract<Item, { kind: "concept" }>;
 type ExampleItem = Extract<Item, { kind: "sentence" | "pair" }>;
-
-/** Swipe gesture threshold, in px (plan 0010: plain touchstart/touchend
- * delta check, no swipe library). Exported so `SessionScreen`'s back-swipe
- * out of the unit's practice session feels the same as the trail's. */
-export const SWIPE_THRESHOLD = 40;
 
 /** A loosely-typed value as display text. The diff renders base-side
  * entities, which arrive as `unknown` off a stored document. */
@@ -346,9 +342,9 @@ function ConceptCard({
     return (
       <>
         {was !== undefined && (
-          <li className="card diff-old">{body(was.payload ?? {})}</li>
+          <li className="card padded diff-old">{body(was.payload ?? {})}</li>
         )}
-        <li className={`card ${diff.className(item.id, shown) ?? ""}`}>
+        <li className={`card padded ${diff.className(item.id, shown) ?? ""}`}>
           {body(item.payload)}
         </li>
       </>
@@ -393,7 +389,7 @@ function ConceptCard({
       </>
     );
     return (
-      <li className="card unit-row-card">
+      <li className="card padded unit-row-card">
         {field("Term", "term", false)}
         {field("Definition", "definition", true)}
         {/* Open when there is something to see, so an author is never
@@ -499,9 +495,9 @@ function ExampleCard({
     return (
       <>
         {was !== undefined && (
-          <li className="card diff-old">{body(was.payload)}</li>
+          <li className="card padded diff-old">{body(was.payload)}</li>
         )}
-        <li className={`card ${diff.className(item.id, shown) ?? ""}`}>
+        <li className={`card padded ${diff.className(item.id, shown) ?? ""}`}>
           {body(item.payload)}
         </li>
       </>
@@ -551,7 +547,7 @@ function ExampleCard({
       </>
     );
     return (
-      <li className="card unit-row-card">
+      <li className="card padded unit-row-card">
         {item.kind === "sentence" ? (
           <>
             {field("Text", ["text"], true)}
@@ -580,7 +576,7 @@ function ExampleCard({
 
   if (item.kind === "sentence") {
     return (
-      <li className="card">
+      <li className="card padded">
         <p>
           <TappableText
             text={stripClozeMarkup(item.payload.text)}
@@ -592,7 +588,7 @@ function ExampleCard({
         ) : (
           <button
             type="button"
-            className="plain tappable-token"
+            className="plain text-action"
             onClick={() => setShowTranslation(true)}
           >
             Show translation
@@ -607,7 +603,7 @@ function ExampleCard({
     );
   }
   return (
-    <li className="card">
+    <li className="card padded">
       <strong>
         <TappableText text={item.payload.a.script} lookup={lookup} /> /{" "}
         <TappableText text={item.payload.b.script} lookup={lookup} />
@@ -799,7 +795,7 @@ export function ExerciseCard({
   const allowed = TASK_ALLOWED_ITEM_KINDS[type];
   const label = exerciseLabel(type, items);
   return (
-    <li className="card">
+    <li className="card padded">
       <strong>{label}</strong>
       <EntityPicker
         label="Items"
@@ -1030,8 +1026,6 @@ export function UnitScreen({
   // guessed.
   const startedAtPageRef = useRef(startAtPage);
 
-  const touchStartX = useRef<number | null>(null);
-
   const unit = content.units.find((u) => u.id === unitId);
 
   const itemById = new Map(content.items.map((item) => [item.id, item]));
@@ -1196,23 +1190,13 @@ export function UnitScreen({
     // UnitScreen unkeyed, so switching units reuses this instance).
   }, [pages.length, page, onPractice, checkOnly]);
 
-  function handleTouchStart(event: React.TouchEvent) {
-    touchStartX.current = event.touches[0]?.clientX ?? null;
-  }
-  function handleTouchEnd(event: React.TouchEvent) {
-    const startX = touchStartX.current;
-    touchStartX.current = null;
-    if (startX === null) {
-      return;
-    }
-    const endX = event.changedTouches[0]?.clientX ?? startX;
-    const delta = endX - startX;
-    if (delta > SWIPE_THRESHOLD) {
-      goPrev();
-    } else if (delta < -SWIPE_THRESHOLD) {
-      goNext();
-    }
-  }
+  const swipe = useSwipe({ onSwipeLeft: goNext, onSwipeRight: goPrev });
+
+  // Every page opens at its top. The window is the scroller, so without this
+  // a page reached from the bottom of a long one opened part-way down.
+  useEffect(() => {
+    window.scrollTo(0, 0);
+  }, [pageIndex]);
 
   if (unit === undefined) {
     return (
@@ -1252,11 +1236,7 @@ export function UnitScreen({
         );
 
   return (
-    <main
-      className="unit-screen"
-      onTouchStart={handleTouchStart}
-      onTouchEnd={handleTouchEnd}
-    >
+    <main className="unit-screen" {...swipe}>
       <BookWatermark bookId={content.topic.id} />
       <header className="screen-header">
         <button className="plain exit" aria-label="Back" onClick={onBack}>
@@ -1895,7 +1875,7 @@ export function UnitScreen({
               return (
                 <li
                   key={taskId}
-                  className={`card ${diff.className(taskId) ?? ""}`}
+                  className={`card padded ${diff.className(taskId) ?? ""}`}
                 >
                   <strong>
                     {task === undefined

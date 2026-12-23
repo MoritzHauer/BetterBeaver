@@ -11,7 +11,7 @@ import { getSupabase } from "../backend/supabase";
 import { BookWatermark } from "../components/BookWatermark";
 import { Sheet } from "../components/Sheet";
 import { SKIP_DAYS, getLearning, type SkipLength } from "../learning";
-import { SWIPE_THRESHOLD } from "./UnitScreen";
+import { useSwipe } from "../swipe";
 import { questionInstruction, renderInteraction } from "./session/interactions";
 import {
   useSessionQueue,
@@ -254,7 +254,6 @@ export function SessionScreen({
         },
   );
   const [skipSheetOpen, setSkipSheetOpen] = useState(false);
-  const touchStartX = useRef<number | null>(null);
 
   // The window is the scroller, and advancing only remounts the question
   // below — so a card taller than a phone screen, answered from its bottom,
@@ -337,20 +336,9 @@ export function SessionScreen({
     }
   }
 
-  function handleTouchStart(event: React.TouchEvent) {
-    touchStartX.current = event.touches[0]?.clientX ?? null;
-  }
-  function handleTouchEnd(event: React.TouchEvent) {
-    const startX = touchStartX.current;
-    touchStartX.current = null;
-    if (startX === null || done) {
-      return;
-    }
-    const endX = event.changedTouches[0]?.clientX ?? startX;
-    if (endX - startX > SWIPE_THRESHOLD) {
-      onSwipeBack?.();
-    }
-  }
+  const swipe = useSwipe(
+    done || onSwipeBack === undefined ? {} : { onSwipeRight: onSwipeBack },
+  );
 
   const currentTaskId = source === undefined ? undefined : taskIds?.[source];
   const feedback = source === undefined ? undefined : feedbackFor?.(source);
@@ -395,11 +383,7 @@ export function SessionScreen({
   }
 
   return (
-    <main
-      className="session"
-      onTouchStart={handleTouchStart}
-      onTouchEnd={handleTouchEnd}
-    >
+    <main className="session" {...swipe}>
       <BookWatermark bookId={bookId} />
       <header className="session-header">
         <button className="plain exit" aria-label="Exit" onClick={onExit}>

@@ -284,7 +284,7 @@ function HintReveal({ text }: { text: string }) {
   ) : (
     <button
       type="button"
-      className="plain tappable-token"
+      className="plain text-action"
       onClick={() => setRevealed(true)}
     >
       Hint

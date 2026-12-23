@@ -110,7 +110,7 @@ export function StatsScreen({
           </p>
         )}
         {stats.domainStreaks.length > 1 && (
-          <ul>
+          <ul className="stat-list">
             {stats.domainStreaks.map((ds) => (
               <li key={ds.domainId}>
                 {domains.find((d) => d.id === ds.domainId)?.title ??
@@ -129,7 +129,7 @@ export function StatsScreen({
 
       <section className="card">
         <h2>Activity</h2>
-        <ul>
+        <ul className="stat-list">
           <li>
             <span aria-hidden="true">🎯</span> {stats.reps} answers given
           </li>
@@ -164,7 +164,7 @@ export function StatsScreen({
         <section className="card">
           <h2>Creator</h2>
           <p>Live — signed-in authors only</p>
-          <ul>
+          <ul className="stat-list">
             <li>{creator.booksMaintained} books maintained</li>
             <li>{creator.listed} listed</li>
             <li>
@@ -181,7 +181,7 @@ export function StatsScreen({
 
       <section className="card">
         <h2>Badges</h2>
-        <ul>
+        <ul className="stat-list">
           <li>
             {stats.streak >= 7 ? "✓" : "–"}{" "}
             <img

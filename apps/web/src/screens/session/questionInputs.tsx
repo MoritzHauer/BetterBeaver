@@ -159,8 +159,10 @@ export function ChoiceBoard({
                 disabled={disabled}
                 onClick={() => toggle(index)}
               >
-                <span className="option-mark">{isSelected ? "✓" : ""}</span>
-                {choice}
+                <span className="option-row">
+                  <span className="option-mark">{isSelected ? "✓" : ""}</span>
+                  <span>{choice}</span>
+                </span>
               </button>
               {reveal && why !== undefined ? (
                 <p className="option-why">{why}</p>

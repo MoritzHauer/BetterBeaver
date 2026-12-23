@@ -270,7 +270,7 @@ export function LessonScreen({
             return (
               <li
                 key={unit.id}
-                className={`card book-edit-card${unlocked ? "" : " locked"}`}
+                className={`card padded book-edit-card${unlocked ? "" : " locked"}`}
               >
                 <strong>
                   {unlocked ? "" : "\u{1F512} "}
@@ -322,7 +322,7 @@ export function LessonScreen({
             return (
               <Fragment key={unit.id}>
                 {was !== undefined && (
-                  <li className="card diff-old">
+                  <li className="card padded diff-old">
                     <strong>{was.title}</strong>
                     <p>{was.goal}</p>
                   </li>

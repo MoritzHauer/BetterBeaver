@@ -156,6 +156,11 @@ body {
   margin: 0;
   background: var(--bg);
   color: var(--fg);
+  /* One word longer than the screen (a German compound in a unit title) must
+   * break, not widen the page: a phone answers a too-wide page by zooming
+   * the whole screen out. `break-word`, not `anywhere`, so table columns
+   * still size to their longest word. */
+  overflow-wrap: break-word;
   font-family:
     "Manrope",
     system-ui,
@@ -177,6 +182,13 @@ h1,
 h2 {
   line-height: 1.2;
   font-weight: 800;
+}
+
+/* The browser's 2em fits about 18 letters on a 360px phone, so ordinary
+ * German titles ("Prüfungsvorbereitung") broke mid-word. Full size again
+ * from ~460px. */
+h1 {
+  font-size: clamp(1.5rem, 7vw, 2rem);
 }
 
 p {
@@ -290,10 +302,36 @@ button.plain {
   padding: 1rem;
 }
 
-/* section.card now pads itself (below) — its direct-child divs
- * (.grade-buttons) don't need a second inset on top. */
-section.card > div {
+/* The two paddings above belong to a card whose one child fills it. A
+ * `section.card` (Settings, Stats) and a `.card.padded` (a card holding loose
+ * text and fields: Examples, the edit-mode rows, a diff's old half) pad
+ * themselves instead, so their direct-child divs take no second inset. */
+section.card > div,
+.card.padded > div {
   padding: 0;
+}
+
+.card.padded {
+  padding: 1rem;
+}
+
+/* The padding is the whole inset: a paragraph's or heading's own outer
+ * margin on top of it leaves the text sitting high or low in its box. */
+section.card > :first-child,
+.card.padded > :first-child {
+  margin-top: 0;
+}
+
+/* "Open ›" on an edit-mode card: same alignment as a header back button. */
+.card.padded > button.plain:not(.text-action) {
+  margin-left: -1rem;
+}
+
+section.card > :last-child,
+.card.padded > :last-child,
+.card > button > :last-child,
+.note-callout > :last-child {
+  margin-bottom: 0;
 }
 
 /* Cards that ARE a p/form (AuthorScreen sign-in, empty states) pad
@@ -339,6 +377,11 @@ section.card {
   border-left: 3px solid var(--primary);
   padding-left: 1rem;
   margin: 1.5rem 0;
+}
+
+/* "Pin for review" lines up with the note's text, not with its own padding. */
+.note > button.plain {
+  margin-left: -1rem;
 }
 
 /* A note table can be wider than a phone (a two-column dialogue of long
@@ -536,6 +579,14 @@ tr.diff-new > td {
   color: var(--primary);
 }
 
+/* No room to hold the Diff slot open on the narrowest phones: the status
+ * beside it would wrap to four lines in a two-line bar. */
+@media (max-width: 340px) {
+  .edit-view-tabs .edit-view-diff-slot {
+    min-width: 0;
+  }
+}
+
 .edit-view-diff-slot {
   display: inline-flex;
   justify-content: center;
@@ -577,7 +628,9 @@ tr.diff-new > td {
 
 .grade-buttons button {
   flex: 1;
-  padding: 0.75rem;
+  /* Narrow sides, so "keep my place" stays on one line at 360px and the three
+   * grades keep one baseline. */
+  padding: 0.75rem 0.25rem;
 }
 
 /* Self-grade sublabels (plan 0022 §9): what the button does to the card,
@@ -598,8 +651,8 @@ tr.diff-new > td {
  * exactly their height (--book-chip-row) and both boxes start at the card
  * button's own 1rem padding edge. Equal top, equal height ⇒ their centres
  * coincide by construction, with no fudge offset, and the description below
- * clears the chips instead of being overlapped by them. `padding: 0`
- * overrides `.card > div`: this is corner chrome, not a content block, and
+ * clears the chips instead of being overlapped by them. Selected as
+ * `.card > .book-actions` so its `padding: 0` beats `.card > div`: this is corner chrome, not a content block, and
  * that inherited 1rem inset is what pushed the chips down onto the text. */
 :root {
   --book-chip-row: 2.25rem;
@@ -608,10 +661,10 @@ tr.diff-new > td {
   --edit-bar-height: 2.75rem;
 }
 
-.book-actions {
+.card > .book-actions {
   position: absolute;
   top: 1rem;
-  right: 0.75rem;
+  right: 1rem;
   height: var(--book-chip-row);
   align-items: center;
   padding: 0;
@@ -646,12 +699,12 @@ tr.diff-new > td {
 }
 
 /* Horizontal space the .book-actions cluster occupies, measured from the
- * title row's own right edge. Measured in-browser at three chips, not
- * derived: the row spans 153.5px and sits 4px past the title row's right
- * edge, so the gap to close is 149.5px. Grow this if a fourth chip is ever
- * added — .book-actions is absolutely positioned, so nothing computes it. */
+ * title row's own right edge: the one Play chip plus a gap. .book-actions is
+ * absolutely positioned, so nothing computes it — grow this if a second chip
+ * is ever added (it was 9.5rem for the three chips cards had until
+ * 2026-09-18, which left titles a third of the card). */
 :root {
-  --book-chip-zone: 9.5rem;
+  --book-chip-zone: 2.75rem;
 }
 
 .book-title-row {
@@ -660,11 +713,8 @@ tr.diff-new > td {
   gap: 0.4rem;
   /* Reserves the chips' height — see .book-actions above. */
   min-height: var(--book-chip-row);
-  /* ...and their width. Without this the title runs *under* the absolutely
-   * positioned chips: at three chips the collision threshold moved from
-   * ~356px to ~400px viewport, i.e. into the 360/375/390 mainstream band
-   * (measured 2026-07-28: 23.7px of occlusion at 375px). A long title now
-   * wraps instead, which the card already has room for. */
+  /* ...and their width, so a long title wraps instead of running under the
+   * absolutely positioned chip. */
   padding-right: var(--book-chip-zone);
 }
 /* A flex item's `min-width: auto` floors it at min-content — one long word
@@ -765,7 +815,13 @@ tr.diff-new > td {
  * action zone, thin top progress bar with an ✕ exit beside it, and a
  * slide-in on question advance (the key={index} remount). */
 main.session {
-  padding-bottom: 9rem;
+  /* Room for the bar plus a gap. `ActionBar` publishes its own height: the
+   * bar grows with the answer it shows, and a fixed 9rem left the last
+   * options (and the reasons under them) behind a long one. */
+  padding-bottom: calc(var(--action-bar-height, 8rem) + 1rem);
+  /* The question slides in from the right; `clip` keeps that from making the
+   * page wider while it does. */
+  overflow-x: clip;
 }
 
 .session-header {
@@ -874,17 +930,22 @@ main.session {
 }
 
 .question {
+  position: relative;
+  margin-top: 1rem;
   animation: slide-in 250ms ease;
 }
 
+/* `left`, not `transform`: a transformed element becomes the containing block
+ * of its `position: fixed` descendants, and the action bar is one — it would
+ * hang mid-screen under the question until the slide finished. */
 @keyframes slide-in {
   from {
     opacity: 0;
-    transform: translateX(2rem);
+    left: 2rem;
   }
   to {
     opacity: 1;
-    transform: none;
+    left: 0;
   }
 }
 
@@ -1009,6 +1070,32 @@ input[type="text"] {
   gap: 0.75rem;
 }
 
+/* The first control's label lines up with the text below it; its padding
+ * hangs into the page margin, where it is still tap target. */
+.screen-header > button.plain:first-child {
+  margin-left: -1rem;
+}
+
+.screen-header > button.exit:first-child,
+.session-header > .exit {
+  margin-left: -0.6rem;
+}
+
+/* A back button names the level above, which can be a whole Book title: one
+ * line with an ellipsis, never a centred three-line block that squeezes the
+ * controls beside it. */
+.screen-header > button.plain {
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+
+.screen-header > button.plain:first-child {
+  flex-shrink: 1;
+  min-width: 44px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
 .streak {
   margin-left: auto;
   font-weight: 800;
@@ -1081,6 +1168,10 @@ input[type="text"] {
   width: 96px;
   height: auto;
   margin: 0 auto;
+}
+
+.summary-icon + :is(h1, h2) {
+  text-align: center;
 }
 
 .stat-tiles {
@@ -1398,13 +1489,20 @@ main.unit-screen {
   border-color: transparent;
 }
 
+/* Label centred like every other full-width button; the count sits right
+ * without pushing it off centre. */
 .unit-practice-button {
-  display: flex;
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
   align-items: center;
-  justify-content: space-between;
+}
+
+.unit-practice-button > :first-child {
+  grid-column: 2;
 }
 
 .unit-practice-count {
+  justify-self: end;
   font-size: 0.85rem;
   opacity: 0.85; /* ≥0.82 keeps AA on --primary (F4) */
 }
@@ -1448,6 +1546,16 @@ main.unit-screen {
   color: inherit;
   resize: none;
   overflow: hidden;
+}
+
+/* Outside a table the field's padding hangs into the card's (or page's) own,
+ * so its text lines up with the label above it and the controls below. */
+.unit-row-card input[type="text"],
+.unit-row-card textarea,
+.book-edit-card input[type="text"],
+.book-edit-card textarea {
+  width: calc(100% + 1rem);
+  margin-inline: -0.5rem;
 }
 
 .unit-row-table input[type="text"]:hover,
@@ -1508,7 +1616,10 @@ main.unit-screen {
 .tappable-token {
   display: inline;
   min-height: 0;
+  /* The negative margin gives the padding back, so a line or cell that starts
+   * with a tappable word starts where its neighbours do. */
   padding: 0 0.1rem;
+  margin: 0 -0.1rem;
   border: none;
   border-radius: 0.25rem;
   background: none;
@@ -1532,6 +1643,16 @@ main.unit-screen {
   font: inherit;
   font-weight: inherit;
   color: inherit;
+  text-decoration: underline dotted;
+  text-underline-offset: 0.15em;
+}
+
+/* A text-only control on a line of its own ("Hint", "Show translation"):
+ * reads like a tappable word, but is a full-height tap target. */
+button.text-action {
+  display: block;
+  padding: 0;
+  font-weight: inherit;
   text-decoration: underline dotted;
   text-underline-offset: 0.15em;
 }
@@ -1699,13 +1820,19 @@ body.bb-editing .action-bar {
   bottom: var(--edit-bar-height);
 }
 
+/* Margin, on top of the screen's own bottom padding: Preview shows the edit
+ * bar *and* the Practice or answer bar, so it needs room for both. */
 body.bb-editing main {
-  padding-bottom: var(--edit-bar-height);
+  margin-bottom: var(--edit-bar-height);
 }
 
+/* Two lines is what the bar's pinned height holds. */
 .edit-bar .status {
   flex: 1;
+  min-width: 0;
   margin: 0;
+  letter-spacing: 0;
+  line-height: 1.2;
 }
 
 .edit-bar-menu {
@@ -1765,7 +1892,7 @@ body.bb-editing main {
  * learner experience. */
 input[type="email"],
 .editor textarea,
-.editor select {
+select {
   font: inherit;
   color: inherit;
   width: 100%;
@@ -1868,6 +1995,10 @@ input[type="email"],
 }
 
 .editor-row-actions .plain {
+  /* Centres the bare icon, which otherwise sits on the text baseline. */
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   min-height: 44px; /* repo-wide tap-target norm (ui-review W3) */
   min-width: 44px; /* same norm, width axis — an icon-only button (spec
     0021-12 §1) has no text to pad it out the way "Delete row" once did */
@@ -1943,6 +2074,27 @@ input[type="email"],
   .note-editor-block > .editor-row-actions {
     visibility: visible;
   }
+}
+
+/* On a phone the rail goes under its block: beside it, four 44px buttons
+ * left a paragraph a third of the screen and list and table fields no width
+ * at all. */
+@media (max-width: 600px) {
+  .editor-list > .note-editor-block {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .note-editor-block > .editor-row-actions {
+    justify-content: flex-end;
+  }
+}
+
+/* The Theory page already draws the note's rule around the editor. */
+.note > .note-editor {
+  border-left: none;
+  padding-left: 0;
+  margin: 0;
 }
 
 .note-editor-list-block {
@@ -2179,6 +2331,7 @@ button.danger {
   display: flex;
   align-items: center;
   gap: 0.75rem;
+  margin-bottom: 0.75rem;
 }
 .home-bar h1 {
   margin: 0;
@@ -2217,6 +2370,14 @@ button.danger {
   font-size: 2rem;
   font-weight: 800;
   color: var(--accent);
+}
+.stat-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
 }
 .stat-row {
   display: flex;
@@ -2304,7 +2465,7 @@ textarea {
   grid-template-columns: 1fr auto 1fr;
   align-items: center;
   gap: 0.5rem;
-  padding: 0 0.75rem 0.5rem;
+  padding: 0 0.75rem 0.5rem 1rem;
 }
 
 .card-footer .status {
@@ -2490,11 +2651,18 @@ textarea {
  * the exam runner. A `choice` board is an ordinary `.card-list` whose rows
  * toggle, so it needs only the tick column; an `assign` board is a row of
  * text plus its two label buttons, which is the one genuinely new shape. */
+.option-row {
+  display: flex;
+}
+
+/* Lets one long word break instead of pushing out of the option. */
+.option-row > :last-child {
+  min-width: 0;
+}
+
 .option-mark {
-  display: inline-block;
-  min-width: 1.25rem;
-  color: var(--primary);
-  font-weight: 600;
+  flex: 0 0 1.5rem;
+  color: var(--accent);
 }
 
 .assign-row > div {
@@ -2521,12 +2689,13 @@ textarea {
   border-radius: 0.5rem;
   background: none;
   padding: 0.5rem;
+  font-weight: 500;
 }
 
 .assign-label.chosen {
   border-color: var(--primary);
-  background: var(--card-bg-translucent);
-  font-weight: 600;
+  background: var(--primary-wash);
+  font-weight: 800;
 }
 
 /* Post-grade feedback (plan 0027 §5): a per-option reason sits quietly under
@@ -2536,6 +2705,12 @@ textarea {
   color: var(--locked-fg);
   font-size: 0.8rem;
   margin: 0.35rem 0 0;
+}
+
+/* Under a `choice` option the reason is the card's own child, so it takes the
+ * card's inset, indented to the option's text rather than its tick. */
+.card > .option-why {
+  margin: -0.5rem 1rem 1rem 2.5rem;
 }
 
 .question-feedback {
@@ -2589,6 +2764,7 @@ main.exam {
 }
 
 .exam-back {
+  margin-left: -1rem;
   flex: 0 0 auto;
 }
 
