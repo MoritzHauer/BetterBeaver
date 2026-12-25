@@ -1,13 +1,20 @@
-import { useEffect, useRef, useState } from "react";
-import type { AiModel, CheckResult, ModelStatus } from "@betterbeaver/engine";
+import { Fragment, useEffect, useRef, useState } from "react";
+import type {
+  AiModel,
+  CheckResult,
+  ModelOnDevice,
+  ModelStatus,
+} from "@betterbeaver/engine";
 import {
   CHECK_PASS,
   CHECK_QUESTION_COUNT,
   runModelCheck,
 } from "@betterbeaver/engine";
 import { clearChats } from "../ai/chat-store";
-import { readCheck, saveCheck, useModels } from "../ai/choice";
+import { readCheck, saveCheck } from "../ai/check";
+import { useModels } from "../ai/choice";
 import { hasConsent, readConnection, turnOff } from "../ai/connection";
+import { gigabytes } from "../ai/litert";
 import { online } from "../ai/online";
 import { formatNumber, t } from "../i18n";
 import { ExperimentalBadge } from "../screens/ChatCards";
@@ -15,7 +22,9 @@ import { ExperimentalBadge } from "../screens/ChatCards";
 function statusText(status: ModelStatus): string {
   switch (status.state) {
     case "ready":
-      return t("Ready. Works offline.");
+      return [t("Ready. Works offline."), status.warning]
+        .filter((part) => part !== undefined)
+        .join(" ");
     case "download":
       return t("Not downloaded yet. Open “Ask” in a Book to get it.");
     case "downloading":
@@ -39,7 +48,7 @@ const checkText = (result: CheckResult): string =>
 
 /** Settings' "AI model" card (specs 0030-1 §5 and 0030-2). */
 export function AiSettingsCard({ onOnlineAi }: { onOnlineAi: () => void }) {
-  const { entries, current, choose } = useModels();
+  const { entries, current, choose, refresh } = useModels();
   const [deleted, setDeleted] = useState<string | null>(null);
   const [failed, setFailed] = useState(false);
   const isOnline = (id: string): boolean => id === online.id;
@@ -67,14 +76,19 @@ export function AiSettingsCard({ onOnlineAi }: { onOnlineAi: () => void }) {
       <p className="status">{t("Nothing you ask leaves this device.")}</p>
       {entries
         ?.filter(({ model }) => !isOnline(model.id))
-        .map(({ model, status }) =>
-          radio(
-            model.id,
-            model.name,
-            true,
-            `${model.about} ${statusText(status)}`,
-          ),
-        )}
+        .map(({ model, status }) => (
+          <Fragment key={model.id}>
+            {radio(
+              model.id,
+              model.name,
+              true,
+              `${model.about} ${statusText(status)}`,
+            )}
+            {model.onDevice !== undefined && (
+              <RemoveModel onDevice={model.onDevice} onRemoved={refresh} />
+            )}
+          </Fragment>
+        ))}
       <h3>{t("Online")}</h3>
       {connection === null || connected === undefined ? (
         <>
@@ -152,6 +166,70 @@ export function AiSettingsCard({ onOnlineAi }: { onOnlineAi: () => void }) {
         {deleted}
       </p>
     </section>
+  );
+}
+
+/** There as soon as a part of the file is, so that a download somebody gave
+ * up on can go as well. */
+function RemoveModel({
+  onDevice,
+  onRemoved,
+}: {
+  onDevice: ModelOnDevice;
+  onRemoved: () => void;
+}) {
+  const [stored, setStored] = useState(0);
+  const [failed, setFailed] = useState(false);
+  useEffect(() => {
+    let live = true;
+    void onDevice.stored().then((bytes) => {
+      if (live) {
+        setStored(bytes);
+      }
+    });
+    return () => {
+      live = false;
+    };
+  }, [onDevice]);
+  if (stored === 0) {
+    return null;
+  }
+  const size = gigabytes(stored);
+  return (
+    <>
+      <div className="grade-buttons">
+        <button
+          onClick={() => {
+            if (
+              stored < onDevice.bytes ||
+              window.confirm(
+                t(
+                  "Remove the AI model from this device? You can download it again.",
+                ),
+              )
+            ) {
+              setFailed(false);
+              onDevice.remove().then(
+                () => {
+                  setStored(0);
+                  onRemoved();
+                },
+                () => setFailed(true),
+              );
+            }
+          }}
+        >
+          {stored < onDevice.bytes
+            ? t("Delete the unfinished download ({size} GB)", { size })
+            : t("Remove model ({size} GB)", { size })}
+        </button>
+      </div>
+      {failed && (
+        <p className="error-text" role="alert">
+          {t("The model couldn’t be removed. Try again.")}
+        </p>
+      )}
+    </>
   );
 }
 

@@ -47,7 +47,7 @@ export function PrivacyScreen({ onBack }: { onBack: () => void }) {
         </p>
         <p>
           {t(
-            "The model comes from the maker of your browser: Chrome downloads it from Google when you tap Download, and Google sees your IP address while it does. We get no data from this. If you copy a question to another AI app instead, what you paste there goes to that app’s provider under its own rules.",
+            "Nothing is downloaded before you tap Download. The model built into Chrome then comes from Google. A model that this app keeps itself comes from Hugging Face, a company in the USA. Hugging Face sees your IP address and that you use this app, and Google sees your IP address. We get no data from this. You can remove the model in Settings. If you copy a question to another AI app instead, what you paste there goes to that app’s provider under its own rules.",
           )}
         </p>
 

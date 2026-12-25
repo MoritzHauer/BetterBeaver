@@ -1,5 +1,6 @@
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
+import { tidyModels } from "./ai/models";
 import { App } from "./App";
 import { ErrorBoundary } from "./components/ErrorBoundary";
 import { BootScreen } from "./components/BootScreen";
@@ -17,6 +18,9 @@ if (navigator.storage?.persist !== undefined) {
 
 // Must run before any screen reads the new per-domain keys (plan 0006).
 runStorageMigrations(bundledBookDomainIds(), bundledDomainIds());
+
+// Nobody waits for this one.
+tidyModels().catch(() => {});
 
 const rootElement = document.getElementById("root");
 if (!rootElement) {

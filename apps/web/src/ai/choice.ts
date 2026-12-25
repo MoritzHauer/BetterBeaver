@@ -1,15 +1,15 @@
 import { useCallback, useEffect, useState } from "react";
-import type { AiModel, CheckResult, ModelStatus } from "@betterbeaver/engine";
+import type { AiModel, ModelStatus } from "@betterbeaver/engine";
 import { t } from "../i18n";
 import { isOffline } from "../offline";
+import { forgetCheck } from "./check";
 import type { Connection } from "./connection";
 import { saveConnection } from "./connection";
 import { MODELS } from "./models";
 import { online } from "./online";
 
-/** Which model the user picked, and how each did in the model check. */
+/** Which model the user picked. */
 const CHOICE_KEY = "bb.ai.model";
-const checkKey = (id: string): string => `bb.ai.check.${id}`;
 
 export interface ModelEntry {
   model: AiModel;
@@ -82,7 +82,7 @@ export function useModels(): {
  * whatever was connected before. */
 export function connect(connection: Connection): void {
   saveConnection(connection);
-  localStorage.removeItem(checkKey(online.id));
+  forgetCheck(online.id);
   localStorage.setItem(CHOICE_KEY, online.id);
 }
 
@@ -100,18 +100,4 @@ export async function prepareModel(
     throw new Error(t("Offline mode is on, so nothing can be downloaded."));
   }
   await model.prepare(onProgress, signal);
-}
-
-export function readCheck(id: string): CheckResult | null {
-  try {
-    return JSON.parse(
-      localStorage.getItem(checkKey(id)) ?? "null",
-    ) as CheckResult | null;
-  } catch {
-    return null;
-  }
-}
-
-export function saveCheck(id: string, result: CheckResult): void {
-  localStorage.setItem(checkKey(id), JSON.stringify(result));
 }

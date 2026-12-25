@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 import type { AiModel } from "@betterbeaver/engine";
-import { prepareModel, readCheck } from "../ai/choice";
+import { readCheck } from "../ai/check";
+import { prepareModel } from "../ai/choice";
+import { gigabytes } from "../ai/litert";
 import { ProgressBar } from "../components/ProgressBar";
 import { formatPercent, t } from "../i18n";
 import { isOffline } from "../offline";
@@ -19,8 +21,26 @@ export function DownloadCard({
 }) {
   const [progress, setProgress] = useState<number | null>(null);
   const [error, setError] = useState<string | null>(null);
+  /** How much of the file an earlier try left here, from 0 to 1. */
+  const [kept, setKept] = useState(0);
   const controller = useRef<AbortController | null>(null);
   useEffect(() => () => controller.current?.abort(), []);
+
+  const { onDevice } = model;
+  const running = progress !== null;
+  useEffect(() => {
+    let live = true;
+    if (onDevice !== undefined && !running) {
+      void onDevice.stored().then((bytes) => {
+        if (live) {
+          setKept(bytes / onDevice.bytes);
+        }
+      });
+    }
+    return () => {
+      live = false;
+    };
+  }, [onDevice, running]);
 
   async function download(): Promise<void> {
     const mine = new AbortController();
@@ -31,14 +51,15 @@ export function DownloadCard({
       await prepareModel(model, setProgress, mine.signal);
       onReady();
     } catch (reason) {
+      setProgress(null);
       if (!mine.signal.aborted) {
-        setProgress(null);
         setError(reason instanceof Error ? reason.message : String(reason));
       }
     }
   }
 
   const offline = isOffline();
+  const shown = progress ?? (kept > 0 ? kept : null);
   return (
     <section className="card chat-card">
       <h2>
@@ -49,26 +70,49 @@ export function DownloadCard({
           "Nothing you ask leaves this device, and it works offline. Small models make more mistakes.",
         )}
       </p>
-      <p className="status">{model.about}</p>
-      {progress === null ? (
+      <p className="status">
+        {onDevice !== undefined && <b>{model.name}. </b>}
+        {model.about}
+      </p>
+      {onDevice !== undefined && (
+        <p className="status">
+          {t(
+            "{size} GB from {host}, licence {licence}. Use Wi-Fi and keep this page open: the download pauses when you leave it.",
+            {
+              size: gigabytes(onDevice.bytes),
+              host: onDevice.from,
+              licence: onDevice.licence,
+            },
+          )}
+        </p>
+      )}
+      {shown !== null && (
+        <>
+          <ProgressBar value={shown} max={1} />
+          <p className="status">
+            {shown < 1
+              ? t("{percent} downloaded", {
+                  percent: formatPercent(Math.floor(shown * 100)),
+                })
+              : t("Getting ready…")}
+          </p>
+        </>
+      )}
+      {!running && (
         <button
           className="primary"
           disabled={offline}
           onClick={() => void download()}
         >
-          {started ? t("Continue the download") : t("Download")}
+          {started || kept > 0 ? t("Continue the download") : t("Download")}
         </button>
-      ) : (
-        <>
-          <ProgressBar value={progress} max={1} />
-          <p className="status">
-            {progress < 1
-              ? t("{percent} downloaded", {
-                  percent: formatPercent(Math.floor(progress * 100)),
-                })
-              : t("Getting ready…")}
-          </p>
-        </>
+      )}
+      {running && onDevice !== undefined && (
+        <div className="grade-buttons">
+          <button onClick={() => controller.current?.abort()}>
+            {t("Pause")}
+          </button>
+        </div>
       )}
       {offline && (
         <p className="setting-hint">

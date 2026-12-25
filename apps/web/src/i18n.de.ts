@@ -1313,8 +1313,8 @@ export const de = {
   "AI on this device": "KI auf diesem Gerät",
   "“Ask” answers questions about a Book with an AI model that runs on your device. Your questions, the answers and the Book’s content are not sent anywhere. Chats are saved in your browser until you delete them in the chat or in Settings, and they are not part of an export.":
     "„Fragen“ beantwortet Fragen zu einem Buch mit einem KI-Modell, das auf deinem Gerät läuft. Deine Fragen, die Antworten und die Inhalte des Buchs werden nirgendwohin gesendet. Chats werden in deinem Browser gespeichert, bis du sie im Chat oder in den Einstellungen löschst, und sie sind nicht Teil eines Exports.",
-  "The model comes from the maker of your browser: Chrome downloads it from Google when you tap Download, and Google sees your IP address while it does. We get no data from this. If you copy a question to another AI app instead, what you paste there goes to that app’s provider under its own rules.":
-    "Das Modell kommt vom Hersteller deines Browsers: Chrome lädt es von Google herunter, wenn du auf „Herunterladen“ tippst, und Google sieht dabei deine IP-Adresse. Wir erhalten dadurch keine Daten. Wenn du eine Frage stattdessen in eine andere KI-App kopierst, geht das, was du dort einfügst, an deren Anbieter, und es gelten dessen Regeln.",
+  "Nothing is downloaded before you tap Download. The model built into Chrome then comes from Google. A model that this app keeps itself comes from Hugging Face, a company in the USA. Hugging Face sees your IP address and that you use this app, and Google sees your IP address. We get no data from this. You can remove the model in Settings. If you copy a question to another AI app instead, what you paste there goes to that app’s provider under its own rules.":
+    "Es wird nichts heruntergeladen, bevor du auf „Herunterladen“ tippst. Das in Chrome eingebaute Modell kommt dann von Google. Ein Modell, das diese App selbst speichert, kommt von Hugging Face, einem Unternehmen in den USA. Hugging Face sieht deine IP-Adresse und dass du diese App nutzt, Google sieht deine IP-Adresse. Wir erhalten dadurch keine Daten. Du kannst das Modell in den Einstellungen entfernen. Wenn du eine Frage stattdessen in eine andere KI-App kopierst, geht das, was du dort einfügst, an deren Anbieter, und es gelten dessen Regeln.",
   "Online AI is off until you turn it on in Settings or in a chat. You then choose a service and use your own account there. Your browser talks to that service directly, not through us, and we never see your questions, the answers or your key.":
     "Online-KI ist aus, bis du sie in den Einstellungen oder in einem Chat einschaltest. Du wählst dann einen Dienst und nutzt dort dein eigenes Konto. Dein Browser spricht direkt mit diesem Dienst, nicht über uns, und wir sehen nie deine Fragen, die Antworten oder deinen Schlüssel.",
   "With every question the service gets the question, earlier messages of the same chat, the parts of the Book picked to answer it, and the model’s name. Like any website it also gets your IP address, the address of this app and the usual technical data about your browser. “What was sent” under each question shows the text. The app never adds your name, email address, learning progress, exams or other Books, and it sends parts of a private Book only if you allow it for that Book. Parts of a source file you added are sent only if the licence you picked for it allows that.":
@@ -1323,8 +1323,8 @@ export const de = {
     "Die Dienste sind {openrouter} (OpenRouter, Inc., USA), der den Text an den Anbieter des gewählten Modells weitergibt, und jeder andere Dienst, dessen Adresse du eingibst. Autorinnen und Autoren können auch {anthropic} (Anthropic, PBC, USA) wählen. Deine Daten können außerhalb der EU verarbeitet werden, zum Beispiel in den USA. Wie lange sie aufbewahrt und wofür sie verwendet werden, bestimmt der Dienst, den du wählst.",
   "Legal basis: your consent, Art. 6(1)(a) GDPR. You can withdraw it at any time with “Turn off and forget key” in Settings, or pause it with Offline mode. That doesn’t undo what was already sent. Your key stays in your browser: until you close the app, or until you delete it if you chose to remember it. It is never part of an export.":
     "Rechtsgrundlage: deine Einwilligung, Art. 6 Abs. 1 lit. a DSGVO. Du kannst sie jederzeit mit „Ausschalten und Schlüssel vergessen“ in den Einstellungen widerrufen oder mit dem Offline-Modus pausieren. Was bereits gesendet wurde, macht das nicht rückgängig. Dein Schlüssel bleibt in deinem Browser: bis du die App schließt, oder bis du ihn löschst, falls du ihn dort merken lässt. Er ist nie Teil eines Exports.",
-  "This erases all your progress, settings, drafts, AI chats, source files and your AI key on this device, including any Books you created here — those can't be downloaded again. Export first if you want a backup. Continue?":
-    "Dadurch werden dein gesamter Fortschritt, alle Einstellungen, Entwürfe, KI-Chats, Quelldateien und dein KI-Schlüssel auf diesem Gerät gelöscht, auch Bücher, die du hier erstellt hast – die lassen sich nicht erneut herunterladen. Exportiere vorher, wenn du eine Sicherung möchtest. Fortfahren?",
+  "This erases all your progress, settings, drafts, AI chats, source files, a downloaded AI model and your AI key on this device, including any Books you created here — those can't be downloaded again. Export first if you want a backup. Continue?":
+    "Dadurch werden dein gesamter Fortschritt, alle Einstellungen, Entwürfe, KI-Chats, Quelldateien, ein heruntergeladenes KI-Modell und dein KI-Schlüssel auf diesem Gerät gelöscht, auch Bücher, die du hier erstellt hast – die lassen sich nicht erneut herunterladen. Exportiere vorher, wenn du eine Sicherung möchtest. Fortfahren?",
   "No content updates, no connection to the database, no online AI and no AI model downloads. Your downloaded Books, vocabulary and progress all keep working, and so does an AI model that is already on this device; the Library, content editing and feedback are hidden while this is on.":
     "Keine neuen Inhalte, keine Verbindung zur Datenbank, keine Online-KI und keine Downloads von KI-Modellen. Deine heruntergeladenen Bücher, Wörter und dein Fortschritt funktionieren weiter, ebenso ein KI-Modell, das schon auf diesem Gerät ist; Bibliothek, Bearbeiten und Feedback sind solange ausgeblendet.",
   "The export includes any Books you created on this device. Importing restores your progress and adds those Books back; it never deletes a Book you created since. AI chats and your AI key are never part of it.":
@@ -1541,4 +1541,44 @@ export const de = {
   Reword: "Neu fassen",
   "{n} words in a row match “{title}”: “{passage}”":
     "{n} Wörter in Folge stehen so in „{title}“: „{passage}“",
+  "Google’s open model for small devices, run by this app.":
+    "Googles offenes Modell für kleine Geräte. Diese App führt es selbst aus.",
+  "The model isn’t downloaded yet.":
+    "Das Modell ist noch nicht heruntergeladen.",
+  "Another tab of this app is using the model. Close it first.":
+    "Ein anderer Tab dieser App nutzt das Modell gerade. Schließ ihn zuerst.",
+  "This browser can’t run it. The newest Chrome or Edge on a computer can.":
+    "Dieser Browser kann es nicht ausführen. Das neueste Chrome oder Edge auf einem Computer kann es.",
+  "It needs this device’s graphics chip, and the browser can’t use that.":
+    "Es braucht den Grafikchip dieses Geräts, und der Browser kann ihn nicht nutzen.",
+  "The app closed the last time this model was loaded. This device may not have enough memory for it.":
+    "Beim letzten Laden dieses Modells ist die App abgestürzt. Vielleicht hat dieses Gerät nicht genug Arbeitsspeicher dafür.",
+  "It needs {needed} GB of free space, and the browser has {free} GB for this app.":
+    "Es braucht {needed} GB freien Speicherplatz, und der Browser hat {free} GB für diese App.",
+  "It stopped working. The device may be short of memory: close other tabs and apps, then try again.":
+    "Es ist stehen geblieben. Vielleicht fehlt dem Gerät Arbeitsspeicher: Schließ andere Tabs und Apps und versuch es dann noch einmal.",
+  "A part of the file arrived damaged. Try again.":
+    "Ein Teil der Datei kam beschädigt an. Versuch es noch einmal.",
+  "The host of the file said no (error {status}). Try again later.":
+    "Der Anbieter der Datei hat abgelehnt (Fehler {status}). Versuch es später noch einmal.",
+  "The connection broke off. What you have so far is kept, so you can go on later.":
+    "Die Verbindung ist abgebrochen. Was schon da ist, bleibt erhalten, du kannst also später weitermachen.",
+  "There isn’t enough free space on this device.":
+    "Auf diesem Gerät ist nicht genug Platz frei.",
+  "The file couldn’t be saved on this device.":
+    "Die Datei konnte auf diesem Gerät nicht gespeichert werden.",
+  "Remove the AI model from this device? You can download it again.":
+    "Das KI-Modell von diesem Gerät entfernen? Du kannst es wieder herunterladen.",
+  "Remove model ({size} GB)": "Modell entfernen ({size} GB)",
+  "The model couldn’t be removed. Try again.":
+    "Das Modell konnte nicht entfernt werden. Versuch es noch einmal.",
+  "{size} GB from {host}, licence {licence}. Use Wi-Fi and keep this page open: the download pauses when you leave it.":
+    "{size} GB von {host}, Lizenz {licence}. Nutze WLAN und lass diese Seite offen: Der Download pausiert, wenn du sie verlässt.",
+  Pause: "Pause",
+  "{host} sees your IP address and that you use this app.":
+    "{host} sieht deine IP-Adresse und dass du diese App nutzt.",
+  "The app was updated and needs internet once before the model runs again.":
+    "Die App wurde aktualisiert und braucht einmal Internet, bevor das Modell wieder läuft.",
+  "Delete the unfinished download ({size} GB)":
+    "Unfertigen Download löschen ({size} GB)",
 };

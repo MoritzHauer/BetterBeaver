@@ -1,4 +1,5 @@
 import { readFileSync } from "node:fs";
+import type { Plugin } from "vite";
 import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
 import { VitePWA } from "vite-plugin-pwa";
@@ -20,6 +21,58 @@ const commit = process.env.GITHUB_SHA ?? "";
 const httpsCert = process.env.PREVIEW_HTTPS_CERT;
 const httpsKey = process.env.PREVIEW_HTTPS_KEY;
 
+/** Puts LiteRT-LM's WebAssembly next to the app (`src/ai/engineFiles.ts` says
+ * why). Not an import: its loader looks for the other file by name, and a
+ * bundler would rename both. */
+function aiEngine(): Plugin {
+  const packageFolder = new URL(
+    "node_modules/@litert-lm/core/",
+    import.meta.url,
+  );
+  const { version } = JSON.parse(
+    readFileSync(new URL("package.json", packageFolder), "utf8"),
+  ) as { version: string };
+  const types: Record<string, string> = {
+    "litertlm_wasm_internal.js": "text/javascript",
+    "litertlm_wasm_internal.wasm": "application/wasm",
+  };
+  const read = (name: string) =>
+    readFileSync(new URL(`wasm/${name}`, packageFolder));
+  return {
+    name: "ai-engine",
+    configureServer(server) {
+      server.middlewares.use((request, response, next) => {
+        const [, name = ""] =
+          request.url?.split(`/ai-engine/${version}/`) ?? [];
+        const type = types[name];
+        if (type === undefined) {
+          next();
+        } else {
+          response.setHeader("Content-Type", type);
+          response.end(read(name));
+        }
+      });
+    },
+    generateBundle() {
+      for (const name of Object.keys(types)) {
+        this.emitFile({
+          type: "asset",
+          fileName: `ai-engine/${version}/${name}`,
+          source: read(name),
+        });
+      }
+      // Apache-2.0 asks for its text to come along with every copy.
+      this.emitFile({
+        type: "asset",
+        fileName: `ai-engine/${version}/LICENSE.txt`,
+        source: readFileSync(
+          new URL("../../third_party/litert-lm/LICENSE", import.meta.url),
+        ),
+      });
+    },
+  };
+}
+
 export default defineConfig({
   // Custom domain serves the repo at its root; CI sets BASE_PATH (deploy.yml).
   base: process.env.BASE_PATH,
@@ -37,6 +90,7 @@ export default defineConfig({
       : {},
   plugins: [
     react(),
+    aiEngine(),
     VitePWA({
       registerType: "autoUpdate",
       manifest: {
@@ -75,7 +129,24 @@ export default defineConfig({
         maximumFileSizeToCacheInBytes: 3 * 1024 * 1024,
         // Only content creators who connect Claude need Anthropic's package
         // (plan 0030), and it is useless without internet.
-        globIgnores: ["**/node_modules/**/*", "**/anthropic-*.js"],
+        // The same goes for the engine of downloaded models: `ai-engine/` is
+        // 25 MB. Whoever downloads a model gets it into the cache below.
+        globIgnores: [
+          "**/node_modules/**/*",
+          "**/anthropic-*.js",
+          "**/ai-engine/**",
+        ],
+        runtimeCaching: [
+          {
+            urlPattern: ({ url, sameOrigin }) =>
+              sameOrigin && url.pathname.includes("/ai-engine/"),
+            handler: "CacheFirst",
+            options: {
+              cacheName: "ai-engine",
+              matchOptions: { ignoreVary: true },
+            },
+          },
+        ],
       },
     }),
   ],

@@ -55,6 +55,18 @@ describe("runModelCheck", () => {
     expect(result.right).toBe(6);
   });
 
+  // Gemma 4 E2B's own words.
+  it.each([
+    "The text does not specify which tree a beaver likes best.",
+    "The provided passages do not state how old a beaver can get.",
+  ])("takes “%s” for the same", async (answer) => {
+    const result = await runModelCheck(
+      model(() => answer),
+      { signal, now: clock() },
+    );
+    expect(result.right).toBe(6);
+  });
+
   it("passes a model that does both, and measures its speed", async () => {
     const german = " Eisen. Rinde. Zwei Jahre.";
     const result = await runModelCheck(

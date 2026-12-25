@@ -47,6 +47,9 @@ importers:
       '@betterbeaver/srs':
         specifier: workspace:*
         version: link:../../packages/srs
+      '@litert-lm/core':
+        specifier: 0.21.0
+        version: 0.21.0
       '@supabase/supabase-js':
         specifier: ^2.110.7
         version: 2.110.7
@@ -787,6 +790,12 @@ packages:
 
   '@jridgewell/trace-mapping@0.3.31':
     resolution: {integrity: sha512-zzNR+SdQSDJzc8joaeP8QQoCQr8NuYx2dIIytl1QeBEZHJ9uW6hebsrYgbz8hJwUQao3TWCMtmfV8Nu1twOLAw==}
+
+  '@litert-lm/core@0.21.0':
+    resolution: {integrity: sha512-M/iVJujd5lLngyQ2cjhsA381Ooyax3IUQWn6Ec0bs5EOIHg0vt5/TPDCErcSQv3CClhvMz197McTbhUNkShc2w==}
+
+  '@litertjs/utils@2.6.0':
+    resolution: {integrity: sha512-eQCk6M2AadRXhPqVn0ax8g9Dgw790Q2cBXfkivBiuSWTUra68KSacglfdok96yKyxHcCDhQnm0wk+xLfNNIX3A==}
 
   '@napi-rs/wasm-runtime@1.1.6':
     resolution: {integrity: sha512-ZLv/JdUfkvOy9eCnnBaGfiO+XimbjebAeO+MRQqD/B+FR1tnRN0tpKSJHRbE8sFfS6aqsXZ67TQjfwfsxULVbg==}
@@ -3939,6 +3948,12 @@ snapshots:
     dependencies:
       '@jridgewell/resolve-uri': 3.1.2
       '@jridgewell/sourcemap-codec': 1.5.5
+
+  '@litert-lm/core@0.21.0':
+    dependencies:
+      '@litertjs/utils': 2.6.0
+
+  '@litertjs/utils@2.6.0': {}
 
   '@napi-rs/wasm-runtime@1.1.6(@emnapi/core@1.11.1)(@emnapi/runtime@1.11.1)':
     dependencies:

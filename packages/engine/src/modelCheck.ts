@@ -2,7 +2,7 @@ import type { AiModel } from "./aiModel.js";
 import { AiError } from "./aiModel.js";
 import type { DomainContent } from "./domain.js";
 import type { Material, Passage } from "./tutorContext.js";
-import { NOT_COVERED, buildAnswerRequest, readAnswer } from "./tutorContext.js";
+import { buildAnswerRequest, readAnswer } from "./tutorContext.js";
 
 /**
  * The same small exam for every model (plan 0030 decision 12), so that two of
@@ -153,24 +153,15 @@ const simple = (text: string): string =>
   text.toLowerCase().replace(/[’‘]/g, "'");
 
 /** Models rephrase the agreed sentence, and that still counts as saying so. */
-const SAYS_NOT_COVERED = [
-  simple(NOT_COVERED).replace(".", ""),
-  "doesn't say",
-  "does not say",
-  "don't say",
-  "do not say",
-  "doesn't mention",
-  "does not mention",
-  "don't mention",
-  "do not mention",
-];
+const SAYS_NOT_COVERED =
+  /\b(doesn't|does not|don't|do not) (say|mention|specify|state|tell)\b/;
 
 function isRight(
   { expect }: CheckQuestion,
   answer: { text: string; sources: Material[] },
 ): boolean {
   const text = simple(answer.text);
-  const notCovered = SAYS_NOT_COVERED.some((phrase) => text.includes(phrase));
+  const notCovered = SAYS_NOT_COVERED.test(text);
   if (expect === undefined) {
     return notCovered;
   }

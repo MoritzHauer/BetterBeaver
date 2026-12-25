@@ -254,6 +254,11 @@ describe("buildAnswerRequest", () => {
     expect(copyText(request)).toContain("Question: What is a dam?");
   });
 
+  it("ends with the rule that a small model otherwise forgets", () => {
+    const { system } = buildAnswerRequest(input).request;
+    expect(system.split("\n").at(-1)).toMatch(/language of the learner's/);
+  });
+
   it("drops old citations and starts the history with the user", () => {
     const { request } = buildAnswerRequest({
       ...input,

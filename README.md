@@ -55,3 +55,6 @@ PREVIEW_HTTPS_CERT=<lan-ip>.pem PREVIEW_HTTPS_KEY=<lan-ip>-key.pem \
 Then open `https://<lan-ip>:4173` on the phone. On iOS, first install and trust the `mkcert` root
 CA profile (`mkcert -CAROOT`) on the phone. On Android, you can skip TLS entirely by tunneling:
 `adb reverse tcp:4173 tcp:4173`, then open `http://localhost:4173` on the phone.
+
+The downloadable AI model is hidden on phones unless the app runs from its source. To try it there,
+see [spec 0030-5](docs/specs/0030-5-gemma-on-device.md#trying-it-on-a-phone).

@@ -321,7 +321,7 @@ export function ChatScreen({
   } else if (entries === null || sources.state === "loading") {
     body = <p>{t("Loading…")}</p>;
   } else if (current?.status.state === "ready") {
-    const { model } = current;
+    const { model, status } = current;
     const permission = isPrivate && model.to !== undefined && (
       <PrivateBookSwitch
         to={model.to}
@@ -342,6 +342,7 @@ export function ChatScreen({
         editing={editing}
         model={model}
         permission={permission}
+        warning={status.state === "ready" ? status.warning : undefined}
         locked={permission !== false && !allowed}
         {...(onDevice === undefined
           ? {}
@@ -455,7 +456,11 @@ export function ChatScreen({
             {t("Not now")}
           </button>
           <p className="setting-hint">
-            {t("Whoever hosts the download sees your IP address.")}{" "}
+            {current.model.onDevice === undefined
+              ? t("Whoever hosts the download sees your IP address.")
+              : t("{host} sees your IP address and that you use this app.", {
+                  host: current.model.onDevice.from,
+                })}{" "}
             <button className="plain link-button" onClick={onPrivacy}>
               Datenschutz
             </button>
@@ -496,6 +501,7 @@ function Chat({
   editing,
   model,
   permission,
+  warning,
   locked,
   onUseDevice,
   content,
@@ -519,6 +525,8 @@ function Chat({
   model: AiModel;
   /** The private Book's switch, where there is one. */
   permission: ReactNode;
+  /** What went wrong the last time this model ran. */
+  warning: string | undefined;
   /** That switch is off, so nothing can be asked. */
   locked: boolean;
   /** Lets the model on this device answer instead, if there is one. */
@@ -937,6 +945,9 @@ function Chat({
         </p>
       )}
       {permission}
+      {warning !== undefined && messages?.length === 0 && (
+        <p className="status">{warning}</p>
+      )}
       {sources.state === "failed" && (
         <p className="error-text" role="alert">
           {t("Your source files couldn’t be read. Reload the app.")}

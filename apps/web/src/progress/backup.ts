@@ -23,13 +23,20 @@ import {
 import { clearCachedDocuments } from "../content/cache";
 import { addSourceFiles, clearSources } from "../content/source-files";
 import { clearChats } from "../ai/chat-store";
+import { CHECK_KEYS } from "../ai/check";
 import { ONLINE_KEYS, turnOff } from "../ai/connection";
+import { deleteEngine } from "../ai/engineFiles";
+import { LOADING_KEY } from "../ai/loadGuard";
+import { deleteOtherFiles } from "../ai/partFile";
 
-/** What travels with a backup. Not what was agreed to for online AI: that
- * holds for the device it was agreed to on. The key for it isn't in
- * localStorage at all. */
+/** What is true for one device only: what was agreed to for online AI, and
+ * how a model ran there. The key for online AI isn't in localStorage at
+ * all. */
+const ONE_DEVICE = [ONLINE_KEYS, CHECK_KEYS, LOADING_KEY];
+
+/** What travels with a backup. */
 const inBackup = (key: string): boolean =>
-  key.startsWith("bb.") && !key.startsWith(ONLINE_KEYS);
+  key.startsWith("bb.") && !ONE_DEVICE.some((prefix) => key.startsWith(prefix));
 
 /** Every `bb.*` localStorage key that travels and its raw (already-JSON-stringified) value. */
 function readAllBbKeys(): Record<string, string> {
@@ -115,7 +122,7 @@ export async function importBackup(file: File): Promise<number> {
 /**
  * The nuclear "Erase all my data" action (Settings › Danger): drops every
  * `bb.*` key (progress, settings, author drafts), the content cache, the AI
- * chats, the user's source files, and the private-Book store (plan 0017 §6) — this is the one sweep
+ * chats, the user's source files, a downloaded AI model, and the private-Book store (plan 0017 §6) — this is the one sweep
  * allowed to take private Books with it, since it's already the explicit "erase everything"
  * action behind its own confirm, and it's the one thing here that can't be
  * re-downloaded afterwards. The caller must confirm and nudge an export
@@ -131,5 +138,7 @@ export async function eraseAllData(): Promise<void> {
   await clearPrivateBooks();
   await clearChats();
   await clearSources();
+  await deleteOtherFiles([]);
+  await deleteEngine();
   await turnOff();
 }

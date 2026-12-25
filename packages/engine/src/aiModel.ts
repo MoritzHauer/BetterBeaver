@@ -40,12 +40,25 @@ export class AiError extends Error {
 }
 
 export type ModelStatus =
-  | { state: "ready" }
+  /** `warning` is one sentence about the last time, shown as it is. */
+  | { state: "ready"; warning?: string | undefined }
   /** Can run here, but has to be downloaded first. */
   | { state: "download" }
   | { state: "downloading" }
   /** `reason` is one sentence, shown to the user as it is. */
   | { state: "unavailable"; reason: string };
+
+/** A model whose file the app itself keeps on the device. */
+export interface ModelOnDevice {
+  bytes: number;
+  /** Who the file comes from, and so sees the user's IP address. */
+  from: string;
+  licence: string;
+  /** How much of it is here, in bytes. More than none and less than all of it
+   * is a paused download: `prepare` goes on from there. */
+  stored(): Promise<number>;
+  remove(): Promise<void>;
+}
 
 export interface AiModel {
   /** Saved as the user's choice, so an id is never reused for another model. */
@@ -57,6 +70,8 @@ export interface AiModel {
   /** Who gets every question, for a model that isn't part of this app or the
    * browser: a company's name or an address. */
   to?: string | undefined;
+  /** Only for a model this app downloads. A browser looks after its own. */
+  onDevice?: ModelOnDevice;
   /** What one request may use in total, the answer included. Asked instead of
    * written down, because a browser can swap its model without telling us. */
   contextTokens(): Promise<number>;

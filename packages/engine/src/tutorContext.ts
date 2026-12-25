@@ -592,7 +592,7 @@ export function buildAnswerRequest(input: AnswerInput): {
     `You help a learner who is reading "${title}".`,
     `Answer only from the numbered passages below. After each statement, give the number of the passage it comes from in square brackets, like [2].`,
     `If the passages don't answer the question, reply "${notCovered}" and add nothing from elsewhere.`,
-    `Reply in the language of the question, in at most four short sentences and without headings.`,
+    `Reply in at most four short sentences and without headings.`,
     `If the learner asks to be quizzed, ask one question that the passages answer, wait for the reply, and check it against the passages.`,
     ...(language === undefined
       ? []
@@ -611,6 +611,10 @@ export function buildAnswerRequest(input: AnswerInput): {
       (p, index) =>
         `[${index + 1}] ${p.title}${p.kind === "source" ? " (source file)" : ""}\n${p.text}`,
     ),
+    "",
+    // Last, because a small model otherwise takes over the language of the
+    // passages (seen with Gemma 4 E2B and German questions).
+    `Reply in the language of the learner's question, even if the passages are in another one.`,
   ].join("\n");
 
   return {

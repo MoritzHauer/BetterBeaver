@@ -331,7 +331,7 @@ export function SettingsScreen({
     if (
       !window.confirm(
         t(
-          "This erases all your progress, settings, drafts, AI chats, source files and your AI key on this device, including any Books you created here — those can't be downloaded again. Export first if you want a backup. Continue?",
+          "This erases all your progress, settings, drafts, AI chats, source files, a downloaded AI model and your AI key on this device, including any Books you created here — those can't be downloaded again. Export first if you want a backup. Continue?",
         ),
       )
     ) {
